@@ -1,0 +1,122 @@
+// Definição das 4 funções do jogo e do menu de cada uma.
+// "fase" indica em qual fase do roadmap (docs/10-roadmap.md) a seção será construída.
+
+export type FuncaoId = 'rede' | 'produtora' | 'critico' | 'espectador';
+
+export interface ItemMenu {
+  slug: string;
+  nome: string;
+  icone: string;
+  fase: number;
+  descricao: string;
+}
+
+export interface Funcao {
+  id: FuncaoId;
+  nome: string;
+  titulo: string;
+  icone: string;
+  cor: string;
+  resumo: string;
+  recursos: string[];
+  indicadores: { nome: string; valor: string }[];
+  menu: ItemMenu[];
+}
+
+export const MENU_COMUM: ItemMenu[] = [
+  { slug: 'noticias', nome: 'Notícias', icone: '📰', fase: 10, descricao: 'Portal de notícias, artigos de opinião e entrevistas do mundo TVerso.' },
+  { slug: 'ranking', nome: 'Ranking', icone: '🏆', fase: 9, descricao: 'Ranking de audiência, emissoras, produções e críticos.' },
+  { slug: 'perfil', nome: 'Perfil', icone: '👤', fase: 2, descricao: 'Seus dados, prestígio, histórico e troca de função.' },
+];
+
+export const FUNCOES: Record<FuncaoId, Funcao> = {
+  rede: {
+    id: 'rede',
+    nome: 'CEO da Rede',
+    titulo: 'Sua emissora',
+    icone: '🏢',
+    cor: '#ff4d58',
+    resumo: 'Crie sua emissora aberta ou a cabo, monte a grade e dispute audiência e prestígio.',
+    recursos: ['TV aberta ou a cabo', 'Programas originais', 'Compra de programas de produtoras', 'Filmes, séries e documentários licenciados', 'Grade semanal', 'Gestão financeira'],
+    indicadores: [
+      { nome: 'Caixa', valor: 'R$ —' },
+      { nome: 'Audiência', valor: '— pts' },
+      { nome: 'Prestígio', valor: '—' },
+    ],
+    menu: [
+      { slug: 'grade', nome: 'Grade semanal', icone: '📅', fase: 7, descricao: 'Monte a programação da semana arrastando os programas para cada horário.' },
+      { slug: 'mercado', nome: 'Mercado de pilotos', icone: '🛒', fase: 6, descricao: 'Avalie pilotos das produtoras, faça propostas e encomende temporadas.' },
+      { slug: 'catalogo', nome: 'Licenciados', icone: '🎞️', fase: 6, descricao: 'Compre filmes, séries e documentários do catálogo do jogo.' },
+      { slug: 'estudio', nome: 'Estúdio próprio', icone: '🎬', fase: 4, descricao: 'Desenvolva programas originais da sua emissora.' },
+      { slug: 'talentos', nome: 'Talentos', icone: '⭐', fase: 3, descricao: 'Contrate apresentadores, diretores e elenco fixo.' },
+      { slug: 'financas', nome: 'Finanças', icone: '💰', fase: 9, descricao: 'Receitas de publicidade e assinaturas, custos e resultado.' },
+      { slug: 'audiencia', nome: 'Audiência', icone: '📈', fase: 9, descricao: 'Relatórios de audiência por programa, horário e público.' },
+    ],
+  },
+  produtora: {
+    id: 'produtora',
+    nome: 'Produtora',
+    titulo: 'Sua produtora',
+    icone: '🎬',
+    cor: '#f5c451',
+    resumo: 'Crie os programas que você sempre sonhou e negocie com as emissoras.',
+    recursos: ['Mais de 20 tipos de programa', 'Roteiro próprio ou roteirista com IA', 'Orçamento de produção', 'Seleção de elenco com filtros', 'Episódio piloto', 'Negociação com emissoras'],
+    indicadores: [
+      { nome: 'Caixa', valor: 'R$ —' },
+      { nome: 'Produções', valor: '0' },
+      { nome: 'Prestígio', valor: '—' },
+    ],
+    menu: [
+      { slug: 'nova', nome: 'Nova produção', icone: '➕', fase: 4, descricao: 'Assistente passo a passo: ideia, roteiro, ficha técnica, elenco, orçamento e piloto.' },
+      { slug: 'producoes', nome: 'Minhas produções', icone: '🎞️', fase: 4, descricao: 'Todas as suas produções e o status de cada uma.' },
+      { slug: 'roteirista', nome: 'Roteirista IA', icone: '✨', fase: 5, descricao: 'Contrate um roteirista e gere o roteiro com IA a partir da sua ideia.' },
+      { slug: 'elenco', nome: 'Elenco e equipe', icone: '🎭', fase: 3, descricao: 'Busque atores, diretores e produtores com filtros.' },
+      { slug: 'pitches', nome: 'Pitches', icone: '📣', fase: 6, descricao: 'Apresente suas ideias à comunidade e receba feedback.' },
+      { slug: 'negociacoes', nome: 'Negociações', icone: '🤝', fase: 6, descricao: 'Propostas das emissoras, contrapropostas e encomendas.' },
+      { slug: 'financas', nome: 'Finanças', icone: '💰', fase: 9, descricao: 'Receitas, cachês, custos de produção e resultado.' },
+    ],
+  },
+  critico: {
+    id: 'critico',
+    nome: 'Crítico',
+    titulo: 'Sua coluna',
+    icone: '✍️',
+    cor: '#7c8cff',
+    resumo: 'Avalie roteiros, escreva notícias, entreviste profissionais e dispute prestígio.',
+    recursos: ['Avaliação de produções por critério', 'Feedback em pitches', 'Notícias e artigos de opinião', 'Entrevistas com redes e produtoras', 'Análise de audiência'],
+    indicadores: [
+      { nome: 'Influência', valor: '—' },
+      { nome: 'Críticas', valor: '0' },
+      { nome: 'Prestígio', valor: '—' },
+    ],
+    menu: [
+      { slug: 'avaliar', nome: 'Avaliar produções', icone: '📝', fase: 8, descricao: 'Leia roteiros e dados das produções lançadas e dê sua nota por critério.' },
+      { slug: 'pitches', nome: 'Pitches', icone: '📣', fase: 6, descricao: 'Dê feedback às ideias antes de serem vendidas.' },
+      { slug: 'escrever', nome: 'Escrever matéria', icone: '🖋️', fase: 10, descricao: 'Notícias e artigos de opinião para o portal.' },
+      { slug: 'entrevistas', nome: 'Entrevistas', icone: '🎙️', fase: 10, descricao: 'Envie perguntas a redes e produtoras e publique as respostas.' },
+      { slug: 'audiencia', nome: 'Audiência', icone: '📈', fase: 9, descricao: 'Relatórios completos de audiência de todas as emissoras.' },
+    ],
+  },
+  espectador: {
+    id: 'espectador',
+    nome: 'Telespectador',
+    titulo: 'Seu sofá',
+    icone: '🛋️',
+    cor: '#3ddc97',
+    resumo: 'Vote nos seus programas favoritos e ganhe prêmios. Pode mudar de função depois.',
+    recursos: ['Votar nos programas favoritos', 'Dar feedback', 'Prêmios por votar regularmente', 'Trocar de função no futuro'],
+    indicadores: [
+      { nome: 'Votos na semana', valor: '0 / 10' },
+      { nome: 'Sequência', valor: '0 sem.' },
+      { nome: 'Fichas', valor: '0' },
+    ],
+    menu: [
+      { slug: 'programacao', nome: 'Programação', icone: '📺', fase: 7, descricao: 'O que está passando em cada emissora nesta semana.' },
+      { slug: 'votar', nome: 'Votar', icone: '🗳️', fase: 8, descricao: 'Leia as produções e vote nas suas favoritas.' },
+      { slug: 'favoritos', nome: 'Favoritos', icone: '❤️', fase: 8, descricao: 'Os programas que você acompanha.' },
+      { slug: 'premios', nome: 'Prêmios', icone: '🎁', fase: 10, descricao: 'Sua sequência de votos, fichas e recompensas.' },
+    ],
+  },
+};
+
+export const ORDEM_FUNCOES: FuncaoId[] = ['rede', 'produtora', 'critico', 'espectador'];

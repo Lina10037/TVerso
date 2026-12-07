@@ -3,8 +3,9 @@
 | Fase | Entrega |
 |---|---|
 | **0 — Estrutura** ✅ | Nome, documentação, pastas (este repositório) |
-| 1 — Base | Projeto React criado, tema visual, GitHub Pages + APK via Actions, login no Supabase |
-| 2 — Contas e funções | Cadastro, escolha de função, perfis, criação de emissora/produtora |
+| **1 — Base** ✅ | App web (React), tema visual, telas de entrada, escolha de função e painéis, publicação no GitHub Pages, PWA |
+| 1b — APK | Gerar TVerso.apk pelo GitHub Actions (quando quiser) |
+| 2 — Contas e funções | Login real no Supabase, perfis, criação de emissora/produtora |
 | 3 — Talentos | Geração do banco de talentos fictícios + tela de busca com filtros |
 | 4 — Produção | Assistente de nova produção, editor de roteiro, ficha técnica, elenco, orçamento, mídia |
 | 5 — Roteirista IA | Contratação de roteirista e geração de roteiro |

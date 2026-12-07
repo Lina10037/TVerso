@@ -1,0 +1,91 @@
+import { useState } from 'react';
+import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
+import Logo from './Logo';
+import { FUNCOES, MENU_COMUM, type ItemMenu } from '../modules/comum/funcoes';
+import type { Sessao } from '../services/sessao';
+
+interface Props {
+  sessao: Sessao;
+  onSair: () => void;
+}
+
+export default function Painel({ sessao, onSair }: Props) {
+  const funcao = FUNCOES[sessao.funcao!];
+  const [menuAberto, setMenuAberto] = useState(false);
+  const navigate = useNavigate();
+  const location = useLocation();
+
+  const itemAtual = [...funcao.menu, ...MENU_COMUM].find((i) => location.pathname.endsWith(`/${i.slug}`));
+
+  const link = (item: ItemMenu) => (
+    <NavLink
+      key={item.slug}
+      to={`/painel/${item.slug}`}
+      className={({ isActive }) => `menu__item ${isActive ? 'ativo' : ''}`}
+      onClick={() => setMenuAberto(false)}
+    >
+      <span className="menu__icone">{item.icone}</span>
+      {item.nome}
+    </NavLink>
+  );
+
+  return (
+    <div className="painel" style={{ '--cor-funcao': funcao.cor } as React.CSSProperties}>
+      <aside className={`lateral ${menuAberto ? 'aberta' : ''}`}>
+        <div className="lateral__topo">
+          <Logo />
+          <span className="ao-vivo">● NO AR</span>
+        </div>
+
+        <div className="cartao-funcao">
+          <span className="cartao-funcao__icone">{funcao.icone}</span>
+          <div>
+            <strong>{sessao.nome}</strong>
+            <small>{funcao.nome}</small>
+          </div>
+        </div>
+
+        <nav className="menu">
+          <NavLink end to="/painel" className={({ isActive }) => `menu__item ${isActive ? 'ativo' : ''}`} onClick={() => setMenuAberto(false)}>
+            <span className="menu__icone">🏠</span>
+            Início
+          </NavLink>
+          <p className="menu__grupo">{funcao.titulo}</p>
+          {funcao.menu.map(link)}
+          <p className="menu__grupo">TVerso</p>
+          {MENU_COMUM.map(link)}
+        </nav>
+
+        <div className="lateral__rodape">
+          <button className="botao botao--fantasma" onClick={() => navigate('/funcao')}>
+            🔁 Trocar função
+          </button>
+          <button className="botao botao--fantasma" onClick={onSair}>
+            ⏻ Sair
+          </button>
+        </div>
+      </aside>
+
+      {menuAberto && <div className="sombra" onClick={() => setMenuAberto(false)} />}
+
+      <div className="conteudo">
+        <header className="topo">
+          <button className="topo__menu" aria-label="Abrir menu" onClick={() => setMenuAberto(true)}>
+            ☰
+          </button>
+          <div className="topo__titulo">
+            <small>{funcao.nome}</small>
+            <h1>{itemAtual ? itemAtual.nome : 'Início'}</h1>
+          </div>
+          <div className="topo__semana">
+            <small>Semana</small>
+            <strong>1</strong>
+          </div>
+        </header>
+        <main className="principal">
+          <Outlet context={{ sessao }} />
+        </main>
+      </div>
+    </div>
+  );
+}
