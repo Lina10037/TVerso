@@ -1,0 +1,157 @@
+import type { FaixaId, Genero, GeneroId, Programa, Publico } from './tipos';
+
+/** População de telespectadores (milhões) */
+export const POP = 60;
+
+/** Horários no ar: 06h às 01h (20 faixas de 1 hora) */
+export const SLOTS = [6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 0, 1];
+export const DIAS = ['Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb', 'Dom'];
+export const DIAS_LONGO = ['Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado', 'Domingo'];
+export const PUBLICOS = ['Infantil', 'Jovem', 'Adulto', 'Sênior'];
+
+/** Fração das TVs ligadas por hora */
+export const TV_LIGADA: Record<number, number> = {
+  6: 0.08, 7: 0.12, 8: 0.14, 9: 0.14, 10: 0.14, 11: 0.17, 12: 0.27, 13: 0.28, 14: 0.19, 15: 0.18,
+  16: 0.19, 17: 0.23, 18: 0.31, 19: 0.43, 20: 0.53, 21: 0.58, 22: 0.48, 23: 0.32, 0: 0.18, 1: 0.1,
+};
+
+/** Composição do público por hora: [infantil, jovem, adulto, sênior] */
+export function mixPublico(h: number): Publico {
+  if (h >= 6 && h <= 8) return [0.25, 0.15, 0.35, 0.25];
+  if (h >= 9 && h <= 11) return [0.35, 0.1, 0.2, 0.35];
+  if (h >= 12 && h <= 13) return [0.15, 0.2, 0.35, 0.3];
+  if (h >= 14 && h <= 17) return [0.3, 0.25, 0.15, 0.3];
+  if (h >= 18 && h <= 19) return [0.15, 0.25, 0.35, 0.25];
+  if (h >= 20 && h <= 22) return [0.07, 0.28, 0.42, 0.23];
+  return [0.02, 0.4, 0.45, 0.13];
+}
+
+export const FAIXAS: Record<FaixaId, { nome: string; horas: number[]; preco: number }> = {
+  manha: { nome: 'Manhã (06h–11h)', horas: [6, 7, 8, 9, 10, 11], preco: 0.7 },
+  tarde: { nome: 'Tarde (12h–17h)', horas: [12, 13, 14, 15, 16, 17], preco: 1 },
+  nobre: { nome: 'Horário nobre (18h–22h)', horas: [18, 19, 20, 21, 22], preco: 1.8 },
+  noite: { nome: 'Noite (23h–01h)', horas: [23, 0, 1], preco: 1.1 },
+};
+
+export function faixaDaHora(h: number): FaixaId {
+  if (h >= 6 && h <= 11) return 'manha';
+  if (h >= 12 && h <= 17) return 'tarde';
+  if (h >= 18 && h <= 22) return 'nobre';
+  return 'noite';
+}
+
+/** Receita de comerciais por milhão de espectadores por hora */
+export const PRECO_MILHAO = 15000;
+
+export const GENEROS: Record<GeneroId, Genero> = {
+  telejornal: { id: 'telejornal', nome: 'Telejornal', emoji: '🗞️', formato: 'casa', afinidade: [0.1, 0.4, 1.1, 1.3], horasBoas: [7, 12, 13, 19, 20, 23], duracao: [1, 1], classificacao: [0],
+    palavrasA: ['Jornal', 'Notícias', 'Edição', 'Repórter', 'Plantão'], palavrasB: ['da Manhã', 'do Meio-Dia', 'da Noite', 'Nacional', 'em Foco', 'Brasil'] },
+  novela: { id: 'novela', nome: 'Novela', emoji: '💔', formato: 'serie', afinidade: [0.2, 0.7, 1.1, 1.3], horasBoas: [14, 18, 19, 20, 21], duracao: [1, 1], classificacao: [10, 12, 14],
+    palavrasA: ['Amor', 'Coração', 'Destino', 'Segredos', 'Paixão', 'Herança', 'Laços'], palavrasB: ['de Verão', 'Proibido', 'Selvagem', 'de Família', 'do Sertão', 'em Fuga', 'Eterno'] },
+  acao: { id: 'acao', nome: 'Filme de Ação', emoji: '💥', formato: 'filme', afinidade: [0.3, 1.3, 0.9, 0.5], horasBoas: [20, 21, 22, 23], duracao: [2, 2], classificacao: [12, 14, 16],
+    palavrasA: ['Operação', 'Fúria', 'Missão', 'Alvo', 'Impacto', 'Resgate'], palavrasB: ['Final', 'Noturna', 'em Chamas', 'Sem Volta', 'Mortal', 'Explosivo'] },
+  comedia: { id: 'comedia', nome: 'Filme de Comédia', emoji: '😂', formato: 'filme', afinidade: [0.6, 1.2, 0.9, 0.7], horasBoas: [14, 15, 16, 21, 22], duracao: [2, 2], classificacao: [0, 10, 12],
+    palavrasA: ['Confusão', 'Férias', 'Casamento', 'Trapalhadas', 'Vizinhos', 'Herdeiros'], palavrasB: ['Malucas', 'em Dobro', 'no Paraíso', 'do Barulho', 'à Brasileira', 'Sem Freio'] },
+  drama: { id: 'drama', nome: 'Filme de Drama', emoji: '🎭', formato: 'filme', afinidade: [0.1, 0.6, 1.2, 1.1], horasBoas: [21, 22, 23], duracao: [2, 2], classificacao: [10, 12, 14],
+    palavrasA: ['Silêncio', 'Memórias', 'Lágrimas', 'O Último', 'Cartas', 'Horizonte'], palavrasB: ['de Inverno', 'Perdidas', 'do Mar', 'Adeus', 'de um Pai', 'Distante'] },
+  terror: { id: 'terror', nome: 'Filme de Terror', emoji: '👻', formato: 'filme', afinidade: [0, 1.3, 0.7, 0.3], horasBoas: [23, 0, 1], duracao: [2, 2], classificacao: [16, 18],
+    palavrasA: ['A Casa', 'Sombras', 'O Ritual', 'Maldição', 'Pesadelo', 'O Porão'], palavrasB: ['Sangrenta', 'da Meia-Noite', 'Proibido', 'Eterno', 'do Lago', 'Esquecido'] },
+  policial: { id: 'policial', nome: 'Série Policial', emoji: '🚔', formato: 'serie', afinidade: [0.1, 0.9, 1.2, 1], horasBoas: [21, 22, 23], duracao: [1, 1], classificacao: [12, 14, 16],
+    palavrasA: ['Distrito', 'Delegacia', 'Investigação', 'Agentes', 'Divisão', 'Caso'], palavrasB: ['Central', 'Zero', 'Criminal', 'Especial', 'Aberto', '24h'] },
+  sitcom: { id: 'sitcom', nome: 'Sitcom', emoji: '🛋️', formato: 'serie', afinidade: [0.5, 1.2, 0.9, 0.6], horasBoas: [12, 13, 18, 19, 20], duracao: [1, 1], classificacao: [0, 10],
+    palavrasA: ['Família', 'Apartamento', 'Turma', 'República', 'Escritório', 'Vila'], palavrasB: ['Maluca', '302', 'do Barulho', 'Feliz', 'em Crise', 'da Esquina'] },
+  infantil: { id: 'infantil', nome: 'Desenho Infantil', emoji: '🧸', formato: 'serie', afinidade: [1.6, 0.4, 0.15, 0.2], horasBoas: [7, 8, 9, 10, 11, 15, 16, 17], duracao: [1, 1], classificacao: [0],
+    palavrasA: ['Turminha', 'Aventuras', 'Patrulha', 'Mundo', 'Clube', 'Planeta'], palavrasB: ['do Pipoca', 'Mágica', 'dos Bichos', 'Encantado', 'Estelar', 'da Floresta'] },
+  reality: { id: 'reality', nome: 'Reality Show', emoji: '📹', formato: 'serie', afinidade: [0.2, 1.3, 0.9, 0.5], horasBoas: [21, 22, 23], duracao: [1, 1], classificacao: [12, 14],
+    palavrasA: ['A Casa', 'Ilha', 'Desafio', 'Confinados', 'O Grande', 'Fazenda'], palavrasB: ['dos Famosos', 'Total', 'Extremo', 'Brasil', 'ao Vivo', 'Final'] },
+  auditorio: { id: 'auditorio', nome: 'Programa de Auditório', emoji: '🎤', formato: 'casa', afinidade: [0.5, 0.6, 0.9, 1.3], horasBoas: [12, 13, 14, 15, 16], duracao: [2, 2], classificacao: [0],
+    palavrasA: ['Domingo', 'Show', 'Programa', 'Tarde', 'Festa'], palavrasB: ['Legal', 'do Milhão', 'Animado', 'em Família', 'de Prêmios'] },
+  esporte: { id: 'esporte', nome: 'Esporte', emoji: '⚽', formato: 'casa', afinidade: [0.3, 1.1, 1.2, 0.8], horasBoas: [12, 13, 16, 17, 21, 22], duracao: [2, 2], classificacao: [0],
+    palavrasA: ['Futebol', 'Arena', 'Mesa', 'Gol', 'Esporte'], palavrasB: ['ao Vivo', 'Total', 'Redonda', 'de Placa', 'Show'] },
+  documentario: { id: 'documentario', nome: 'Documentário', emoji: '🌎', formato: 'filme', afinidade: [0.3, 0.5, 1, 1.1], horasBoas: [10, 11, 15, 23, 0], duracao: [1, 1], classificacao: [0, 10],
+    palavrasA: ['Planeta', 'Oceanos', 'Amazônia', 'Civilizações', 'Universo', 'Cidades'], palavrasB: ['Selvagem', 'Profundos', 'Viva', 'Perdidas', 'Infinito', 'Secretas'] },
+  talkshow: { id: 'talkshow', nome: 'Talk Show', emoji: '🛋️', formato: 'casa', afinidade: [0.1, 0.8, 1, 0.8], horasBoas: [23, 0], duracao: [1, 1], classificacao: [10, 12],
+    palavrasA: ['Papo', 'Conversa', 'Noite', 'Sofá', 'Prosa'], palavrasB: ['Franco', 'Afiada', 'Adentro', 'das Estrelas', 'Boa'] },
+  culinaria: { id: 'culinaria', nome: 'Culinária', emoji: '🍳', formato: 'casa', afinidade: [0.1, 0.4, 1, 1.2], horasBoas: [9, 10, 11, 12], duracao: [1, 1], classificacao: [0],
+    palavrasA: ['Cozinha', 'Panela', 'Sabor', 'Receitas', 'Mesa'], palavrasB: ['da Vovó', 'de Pressão', 'Brasil', 'Rápidas', 'Posta'] },
+  ficcao: { id: 'ficcao', nome: 'Ficção Científica', emoji: '🚀', formato: 'serie', afinidade: [0.4, 1.3, 0.8, 0.4], horasBoas: [22, 23, 0], duracao: [1, 1], classificacao: [10, 12, 14],
+    palavrasA: ['Galáxia', 'Órbita', 'Colônia', 'Androides', 'Portal', 'Estação'], palavrasB: ['Perdida', 'Zero', 'Marte', '2099', 'Infinita', 'Ômega'] },
+  minisserie: { id: 'minisserie', nome: 'Minissérie', emoji: '🎬', formato: 'serie', afinidade: [0.1, 0.7, 1.2, 1], horasBoas: [22, 23], duracao: [1, 1], classificacao: [12, 14, 16],
+    palavrasA: ['Os Anos', 'Coronel', 'A Revolta', 'Cangaço', 'Império', 'O Julgamento'], palavrasB: ['Rebeldes', 'de Ferro', 'do Sertão', 'Dourados', 'de Sangue', 'Final'] },
+  humor: { id: 'humor', nome: 'Humor', emoji: '🤡', formato: 'casa', afinidade: [0.3, 1.2, 1, 0.7], horasBoas: [20, 21, 22, 23], duracao: [1, 1], classificacao: [10, 12, 14],
+    palavrasA: ['Zorra', 'Risada', 'Escolinha', 'Praça', 'Gargalhada'], palavrasB: ['Geral', 'Nossa', 'do Professor', 'da Alegria', 'Total'] },
+};
+
+export const LISTA_GENEROS = Object.values(GENEROS);
+
+export const ANUNCIANTES = [
+  'Refrigerantes Brisa', 'Banco Solar', 'Lojas Tropicália', 'Supermercados Vitória', 'Sabão Nuvem',
+  'Carros Veloz', 'Pizzaria Napolitana', 'Brinquedos Pipoca', 'Cerveja Litoral', 'Seguros Âncora',
+  'Telefonia Conecta', 'Chocolates Doce Lar', 'Farmácias Bem-Estar', 'Moda Aurora', 'Café Serrano',
+  'Construtora Pilar', 'Eletro Faísca', 'Biscoitos Crocante', 'Companhia Aérea Céu Azul', 'Shampoo Seda Fina',
+];
+
+export const RIVAIS = [
+  { nome: 'Rede Aurora', cor: '#3aa0ff', tipo: 'aberta' as const },
+  { nome: 'Canal Horizonte', cor: '#a46bff', tipo: 'aberta' as const },
+  { nome: 'TV Cometa', cor: '#2fd3a3', tipo: 'aberta' as const },
+];
+
+export const EVENTOS = [
+  { texto: 'Feriado nacional: mais gente em casa vendo TV hoje.', tv: 1.25 },
+  { texto: 'Final do campeonato! Esporte em alta hoje.', tv: 1.1, genero: 'esporte' as GeneroId, bonus: 1.8 },
+  { texto: 'Chuva forte no país inteiro: TVs ligadas o dia todo.', tv: 1.2 },
+  { texto: 'Sol e calor: o público saiu de casa.', tv: 0.82 },
+  { texto: 'Crise política: telejornais disparam na audiência.', tv: 1.05, genero: 'telejornal' as GeneroId, bonus: 1.6 },
+  { texto: 'Dia das Crianças: desenhos com público em dobro.', tv: 1.05, genero: 'infantil' as GeneroId, bonus: 1.8 },
+  { texto: 'Onda de filmes de terror nas redes sociais.', tv: 1, genero: 'terror' as GeneroId, bonus: 1.5 },
+  { texto: 'Queda de energia em várias cidades.', tv: 0.85 },
+];
+
+// ---------- utilidades ----------
+export const sortear = <T,>(lista: T[]): T => lista[Math.floor(Math.random() * lista.length)];
+export const entre = (a: number, b: number) => a + Math.floor(Math.random() * (b - a + 1));
+export const limitar = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
+
+/** Qualidade com distribuição em sino (maioria entre 40 e 75) */
+function sortearQualidade(minimo = 15, maximo = 97) {
+  const r = (Math.random() + Math.random() + Math.random()) / 3;
+  return Math.round(limitar(minimo + r * (maximo - minimo), minimo, maximo));
+}
+
+const arred = (v: number, passo = 1000) => Math.round(v / passo) * passo;
+
+/** Gera um programa aleatório. O id precisa ser único (use o contador do estado). */
+export function gerarPrograma(id: string, generoId?: GeneroId, opcoes: { qMin?: number; qMax?: number } = {}): Programa {
+  const g = generoId ? GENEROS[generoId] : sortear(LISTA_GENEROS);
+  const qualidade = sortearQualidade(opcoes.qMin, opcoes.qMax);
+  const ano = entre(1985, 2026);
+  const novidade = 0.7 + ((ano - 1985) / 41) * 0.6; // mais novo = mais caro
+  const titulo = `${sortear(g.palavrasA)} ${sortear(g.palavrasB)}`;
+  const classificacao = sortear(g.classificacao);
+  const duracao = entre(g.duracao[0], g.duracao[1]);
+
+  if (g.formato === 'filme') {
+    const exibicoes = entre(3, 6);
+    const preco = arred((50000 + qualidade * qualidade * 80) * (exibicoes / 4) * novidade * (duracao === 1 ? 0.5 : 1), 5000);
+    return { id, titulo, genero: g.id, formato: 'filme', qualidade, ano, duracao, episodios: 1, exibicoes, classificacao, preco };
+  }
+  if (g.formato === 'serie') {
+    const episodios = g.id === 'novela' ? entre(30, 60) : g.id === 'minisserie' ? entre(5, 10) : entre(8, 26);
+    const preco = arred(episodios * (6000 + qualidade * qualidade * 5) * novidade, 5000);
+    return { id, titulo, genero: g.id, formato: 'serie', qualidade, ano, duracao, episodios, exibicoes: episodios, classificacao, preco };
+  }
+  // programa da casa: custo por exibição
+  const preco = arred((3000 + qualidade * qualidade * 2) * duracao, 1000);
+  return { id, titulo, genero: g.id, formato: 'casa', qualidade, ano: 2027, duracao, episodios: 0, exibicoes: -1, classificacao, preco };
+}
+
+export function dinheiro(v: number): string {
+  const s = v < 0 ? '-' : '';
+  const a = Math.abs(v);
+  if (a >= 1_000_000) return `${s}R$ ${(a / 1_000_000).toLocaleString('pt-BR', { maximumFractionDigits: 2 })} mi`;
+  if (a >= 1000) return `${s}R$ ${Math.round(a / 1000).toLocaleString('pt-BR')} mil`;
+  return `${s}R$ ${Math.round(a)}`;
+}
+
+export const horaTexto = (h: number) => `${String(h).padStart(2, '0')}:00`;

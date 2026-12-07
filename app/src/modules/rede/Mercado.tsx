@@ -1,0 +1,106 @@
+import { useState } from 'react';
+import { useJogo } from '../../jogo/JogoContext';
+import { GENEROS, dinheiro } from '../../jogo/dados';
+import { comprar, descartar, jogadorDe } from '../../jogo/motor';
+import type { Formato } from '../../jogo/tipos';
+import Fundar from './Fundar';
+
+const ABAS: { id: Formato | 'acervo'; nome: string }[] = [
+  { id: 'filme', nome: '🎞️ Filmes' },
+  { id: 'serie', nome: '📺 Séries e novelas' },
+  { id: 'casa', nome: '🎤 Programas da casa' },
+  { id: 'acervo', nome: '📦 Meu acervo' },
+];
+
+export default function Mercado() {
+  const { estado, agir } = useJogo();
+  const [aba, setAba] = useState<Formato | 'acervo'>('filme');
+  const [msg, setMsg] = useState<string | null>(null);
+  if (!estado) return <Fundar />;
+  const eu = jogadorDe(estado);
+
+  const ofertas = estado.mercado.map((id) => estado.programas[id]).filter((p) => p && p.formato === aba).sort((a, b) => b.qualidade - a.qualidade);
+
+  return (
+    <div className="mercado">
+      <div className="abas">
+        {ABAS.map((a) => (
+          <button key={a.id} className={`aba ${aba === a.id ? 'ativo' : ''}`} onClick={() => setAba(a.id)}>
+            {a.nome}{a.id === 'acervo' && ` (${eu.acervo.length})`}
+          </button>
+        ))}
+      </div>
+      <p className="dica">
+        Caixa: <strong>{dinheiro(eu.caixa)}</strong> ·{' '}
+        {aba === 'filme' && 'Filmes têm um número limitado de exibições e perdem frescor a cada reprise (recuperam com o tempo).'}
+        {aba === 'serie' && 'Séries e novelas: cada exibição é um episódio novo. Quando os episódios acabam, saem da grade.'}
+        {aba === 'casa' && 'Produções próprias: não têm custo de compra, mas cobram a cada exibição. Nunca acabam.'}
+        {aba === 'acervo' && 'Tudo o que você pode colocar na grade.'}
+        {' '}O mercado se renova toda segunda-feira.
+      </p>
+      {msg && <div className="alerta" onClick={() => setMsg(null)}>{msg}</div>}
+
+      {aba !== 'acervo' ? (
+        <div className="cartoes">
+          {ofertas.length === 0 && <div className="vazio">Nada disponível agora. Volte na próxima semana.</div>}
+          {ofertas.map((p) => {
+            const g = GENEROS[p.genero];
+            const pode = p.formato === 'casa' || eu.caixa >= p.preco;
+            return (
+              <div key={p.id} className="cartao-prog">
+                <div className="cartao-prog__topo">
+                  <span className="cartao-prog__emoji">{g.emoji}</span>
+                  <span className={`selo-classif c${p.classificacao}`}>{p.classificacao === 0 ? 'L' : p.classificacao}</span>
+                </div>
+                <strong>{p.titulo}</strong>
+                <small>{g.nome} · {p.formato === 'casa' ? 'produção própria' : p.ano} · {p.duracao}h</small>
+                <div className="qualidade"><span>Qualidade</span><span className="progresso"><i style={{ width: `${p.qualidade}%` }} /></span><b>{p.qualidade}</b></div>
+                <small>
+                  {p.formato === 'filme' && `${p.exibicoes} exibições`}
+                  {p.formato === 'serie' && `${p.episodios} episódios`}
+                  {p.formato === 'casa' && 'Exibições ilimitadas'}
+                  {' · melhor em: '}{g.horasBoas.slice(0, 3).map((h) => `${h}h`).join(', ')}
+                </small>
+                <div className="cartao-prog__preco">
+                  <span>{p.formato === 'casa' ? `${dinheiro(p.preco)}/exibição` : dinheiro(p.preco)}</span>
+                  <button className="botao botao--principal" disabled={!pode} onClick={() => setMsg(agir((e) => comprar(e, p.id)) || `"${p.titulo}" foi para o seu acervo. Coloque na grade!`)}>
+                    {p.formato === 'casa' ? 'Contratar' : 'Comprar'}
+                  </button>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      ) : (
+        <div className="cartoes">
+          {eu.acervo.length === 0 && <div className="vazio">Acervo vazio.</div>}
+          {eu.acervo.map((item) => {
+            const p = estado.programas[item.programaId];
+            if (!p) return null;
+            const g = GENEROS[p.genero];
+            return (
+              <div key={p.id} className="cartao-prog">
+                <div className="cartao-prog__topo">
+                  <span className="cartao-prog__emoji">{g.emoji}</span>
+                  <span className={`selo-classif c${p.classificacao}`}>{p.classificacao === 0 ? 'L' : p.classificacao}</span>
+                </div>
+                <strong>{p.titulo}</strong>
+                <small>{g.nome} · Qualidade {p.qualidade} · {p.duracao}h</small>
+                <div className="qualidade"><span>Frescor</span><span className="progresso"><i style={{ width: `${item.frescor * 100}%` }} /></span><b>{Math.round(item.frescor * 100)}%</b></div>
+                <small>
+                  {p.formato === 'serie' && `Episódio ${item.episodio} de ${p.episodios}`}
+                  {p.formato === 'filme' && `${item.restantes} exibições restantes`}
+                  {p.formato === 'casa' && `${dinheiro(p.preco)} por exibição`}
+                  {` · exibido ${item.exibidos}x`}
+                </small>
+                <button className="botao botao--fantasma" onClick={() => { if (confirm(`Tirar "${p.titulo}" do acervo? Ele sai da grade e não há reembolso.`)) agir((e) => descartar(e, p.id)); }}>
+                  Descartar
+                </button>
+              </div>
+            );
+          })}
+        </div>
+      )}
+    </div>
+  );
+}

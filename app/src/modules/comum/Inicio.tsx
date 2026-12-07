@@ -1,9 +1,11 @@
 import { Link, useOutletContext } from 'react-router-dom';
 import { FUNCOES } from './funcoes';
 import type { Sessao } from '../../services/sessao';
+import Central from '../rede/Central';
 
 export default function Inicio() {
   const { sessao } = useOutletContext<{ sessao: Sessao }>();
+  if (sessao.funcao === 'rede') return <Central />;
   const funcao = FUNCOES[sessao.funcao!];
 
   return (

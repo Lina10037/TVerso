@@ -1,14 +1,30 @@
+import type { ComponentType } from 'react';
 import { Navigate, useOutletContext, useParams } from 'react-router-dom';
-import { FUNCOES, MENU_COMUM } from './funcoes';
+import { FUNCOES, MENU_COMUM, type FuncaoId } from './funcoes';
 import type { Sessao } from '../../services/sessao';
+import Grade from '../rede/Grade';
+import Mercado from '../rede/Mercado';
+import Publicidade from '../rede/Publicidade';
+import Audiencia from '../rede/Audiencia';
+import Financas from '../rede/Financas';
+import Ranking from './Ranking';
 
-// Página genérica para as seções que ainda serão construídas.
+/** Seções que já funcionam, por função. */
+const PRONTAS: Partial<Record<FuncaoId, Record<string, ComponentType>>> = {
+  rede: { grade: Grade, mercado: Mercado, publicidade: Publicidade, audiencia: Audiencia, financas: Financas },
+};
+const COMUNS: Record<string, ComponentType> = { ranking: Ranking };
+
 export default function Secao() {
   const { secao } = useParams();
   const { sessao } = useOutletContext<{ sessao: Sessao }>();
-  const item = [...FUNCOES[sessao.funcao!].menu, ...MENU_COMUM].find((i) => i.slug === secao);
+  const funcao = sessao.funcao!;
+  const item = [...FUNCOES[funcao].menu, ...MENU_COMUM].find((i) => i.slug === secao);
 
-  if (!item) return <Navigate to="/painel" replace />;
+  if (!item || !secao) return <Navigate to="/painel" replace />;
+
+  const Pagina = PRONTAS[funcao]?.[secao] || COMUNS[secao];
+  if (Pagina) return <Pagina />;
 
   return (
     <div className="em-breve">

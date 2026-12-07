@@ -4,6 +4,7 @@
 |---|---|
 | **0 — Estrutura** ✅ | Nome, documentação, pastas (este repositório) |
 | **1 — Base** ✅ | App web (React), tema visual, telas de entrada, escolha de função e painéis, publicação no GitHub Pages, PWA |
+| **1.5 — Emissora jogável** ✅ | Modo CEO da Rede funcionando contra 3 emissoras do computador: relógio, grade, mercado, audiência, patrocínios, finanças, TV ao vivo (docs/11) |
 | 1b — APK | Gerar TVerso.apk pelo GitHub Actions (quando quiser) |
 | 2 — Contas e funções | Login real no Supabase, perfis, criação de emissora/produtora |
 | 3 — Talentos | Geração do banco de talentos fictícios + tela de busca com filtros |

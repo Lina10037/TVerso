@@ -3,6 +3,7 @@ import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import Logo from './Logo';
 import { FUNCOES, MENU_COMUM, type ItemMenu } from '../modules/comum/funcoes';
 import type { Sessao } from '../services/sessao';
+import Relogio from '../modules/rede/Relogio';
 
 interface Props {
   sessao: Sessao;
@@ -77,10 +78,14 @@ export default function Painel({ sessao, onSair }: Props) {
             <small>{funcao.nome}</small>
             <h1>{itemAtual ? itemAtual.nome : 'Início'}</h1>
           </div>
-          <div className="topo__semana">
-            <small>Semana</small>
-            <strong>1</strong>
-          </div>
+          {sessao.funcao === 'rede' ? (
+            <Relogio />
+          ) : (
+            <div className="topo__semana">
+              <small>Semana</small>
+              <strong>1</strong>
+            </div>
+          )}
         </header>
         <main className="principal">
           <Outlet context={{ sessao }} />

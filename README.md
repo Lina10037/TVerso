@@ -3,7 +3,7 @@
 **TVerso** é um jogo online de simulação da indústria da televisão (estilo *TV Tycoon*, mais avançado).
 Os jogadores comandam emissoras, criam produções, escrevem críticas ou votam como telespectadores — tudo num mundo compartilhado, competindo por **audiência** e **prestígio**.
 
-> Status: **Fase 1 — Base.** App web no ar com as telas e menus das 4 funções; as regras do jogo ainda serão construídas.
+> Status: **Emissora jogável.** O modo CEO da Rede já funciona contra 3 emissoras do computador (veja docs/11). As outras funções vêm a seguir.
 >
 > 🎮 Jogar: https://lina10037.github.io/TVerso/
 
@@ -31,6 +31,7 @@ A mídia de divulgação (**imagem** ou **vídeo**) é opcional; vídeo gera mai
 8. [Plataforma e tecnologia](docs/08-plataforma-e-tecnologia.md)
 9. [Telas e identidade visual](docs/09-telas-e-visual.md)
 10. [Roteiro de desenvolvimento](docs/10-roadmap.md)
+11. [Regras do modo Emissora (jogável)](docs/11-regras-emissora.md)
 
 ## Estrutura de pastas
 ```
