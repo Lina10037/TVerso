@@ -91,11 +91,46 @@ export function roteiroDe(e: Estado, p: Programa, episodio = 1): Linha[] {
   return linhas;
 }
 
+const PROVAS = ['resistência no sol', 'quiz relâmpago', 'equilíbrio na piscina', 'caça ao tesouro', 'prova de comida', 'corrida de obstáculos', 'memória'];
+const PARTICIPANTES = ['Kaká', 'Jéssica', 'Marcão', 'Lia', 'Dudu', 'Paty', 'Rodrigo', 'Bia', 'Tiago', 'Nanda'];
+
+/** Destaques da edição do dia (programas ao vivo): provas, atrações e convidados. */
+export function destaquesDaEdicao(p: Programa, edicao: string): string[] {
+  const r = aleatorio(semente(`${p.id}:ed:${edicao}`));
+  const esc = <T,>(l: T[]) => l[Math.floor(r() * l.length)];
+  switch (p.genero) {
+    case 'reality': {
+      const a = esc(PARTICIPANTES); let b = esc(PARTICIPANTES); if (b === a) b = PARTICIPANTES[(PARTICIPANTES.indexOf(a) + 3) % PARTICIPANTES.length];
+      return [`Prova do líder: ${esc(PROVAS)}`, `Paredão: ${a} × ${b}`, esc(['Festa temática', 'Castigo do monstro', 'Anjo da semana', 'Big fone'])];
+    }
+    case 'esporte': return [`${esc(['Atlético Estrela', 'União Serrana', 'Real Capital'])} × ${esc(['Litoral EC', 'Grêmio do Porto', 'Estrela do Norte'])} ao vivo`, 'Melhores momentos da rodada', 'Mesa redonda'];
+    case 'luta': return [`Luta principal: ${esc(PARTICIPANTES)} × ${esc(PARTICIPANTES)}`, 'Card preliminar', 'Pesagem'];
+    case 'game': return [`Rodada do milhão`, `Participante: ${esc(PARTICIPANTES)} de ${esc(['Recife', 'Curitiba', 'Manaus', 'Salvador'])}`, 'Roleta da sorte'];
+    case 'auditorio': case 'variedades': case 'humor': return [esc(['Show de calouros', 'Reencontro emocionante', 'Pegadinhas']), esc(['Atração musical', 'Roda de prêmios', 'Concurso de dança']), `Convidado: ${esc(PARTICIPANTES)} ${esc(['Montenegro', 'Calixto', 'Prado'])}`];
+    case 'telejornal': case 'policialesco': return ['Manchetes do dia', 'Previsão do tempo', 'Entrevista ao vivo'];
+    default: return [esc(['Abertura especial', 'Quadro novo', 'Participação da plateia']), esc(['Convidado surpresa', 'Ao vivo de outra cidade', 'Votação do público'])];
+  }
+}
+
 function gerarRoteiro(e: Estado, p: Programa, episodio: number): Linha[] {
   const r = aleatorio(semente(`${p.id}:${p.titulo}:${episodio}`));
   const esc = <T,>(l: T[]) => l[Math.floor(r() * l.length)];
   const g = GENEROS[p.genero];
   const el = elencoDe(e, p);
+  if (p.genero === 'reality') {
+    const ano = new Date(e.dia * 86_400_000).getUTCFullYear();
+    const d = destaquesDaEdicao(p, `${ano}-${episodio}`);
+    return [
+      { tipo: 'cena', texto: `AO VIVO · ${p.titulo.toUpperCase()} · EDIÇÃO ${ano}-${episodio}` },
+      { tipo: 'fala', quem: 'APRESENTADOR', texto: `Boa noite! Hoje tem ${d[0].toLowerCase()}!` },
+      { tipo: 'acao', texto: 'Câmeras mostram a casa. Os participantes se reúnem na sala.' },
+      { tipo: 'fala', quem: PARTICIPANTES[episodio % PARTICIPANTES.length].toUpperCase(), texto: esc(FALAS.reality) },
+      { tipo: 'cena', texto: d[1].toUpperCase() },
+      { tipo: 'fala', quem: 'APRESENTADOR', texto: 'O público decide! Vote no site.' },
+      { tipo: 'fala', quem: PARTICIPANTES[(episodio + 3) % PARTICIPANTES.length].toUpperCase(), texto: esc(FALAS.reality) },
+      { tipo: 'acao', texto: d[2] },
+    ];
+  }
   if (g.formato === 'casa') {
     const ap = el.apresentador?.nome.split(' ')[0].toUpperCase() || 'APRESENTADOR';
     return [

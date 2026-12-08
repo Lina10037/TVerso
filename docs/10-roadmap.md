@@ -14,8 +14,8 @@
 | 6 — Licenciamento | ✅ (parcial) Royalty no Mercado e licenciamento dos originais para outras emissoras (taxa + royalty). Falta: território, exclusividade e licenças entre jogadores |
 | 7 — Avaliação | Críticas por critério, votos do público, nota técnica |
 | 8 — TV completa | Tipo de TV (aberta por região / cabo), loja de apps, portal de notícias |
-| 9 — Programadora e Headend | Executivo de Rede (grupos de canais fechados) e operadora (pacotes, preço, instalação, atendimento) |
-| 10 — Streaming | Plataformas de streaming e migração de emissoras |
+| 9 — Programadora e Headend | ✅ Headend (operadora de cabo) jogável no single. Falta: Executivo de Rede |
+| 10 — Streaming | ✅ Streaming jogável no single (catálogo, originais, servidores, suporte). Falta: migração de emissoras |
 | 11 — Figurinhas | Criação e venda de figurinhas para robôs e jogadores, álbuns |
 | **12 — Tecnologia** ✅ | Laboratório com 29 tecnologias em 8 áreas (câmeras, sinal, nicho, áudio, jornalismo, comercial, estúdio) |
 | 13 — Expansão | Emissora abre novos canais e rede própria (com sócios/amigos) |

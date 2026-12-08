@@ -120,6 +120,7 @@ export function aceitarOfertaProducao(e: Estado, ofertaId: string): string | nul
     id: novoId(e, 'p'), titulo: p.titulo, genero: p.genero, formato: filme ? 'filme' : 'serie', qualidade: p.qualidade || 40,
     ano: new Date(e.dia * 86_400_000).getUTCFullYear(), duracao: p.duracao, episodios: filme ? 1 : p.episodios,
     exibicoes: filme ? 4 : p.episodios, classificacao: p.classificacao, preco: receita, producaoId: p.id,
+    tech: p.efeitos >= 3 ? '4K' : p.efeitos >= 2 ? 'HD' : 'SD',
   };
   e.programas[programa.id] = programa;
   const contrato = contratoVendaProdutora(e, p.titulo, p.genero, programa.id, canal, receita, programa.exibicoes);

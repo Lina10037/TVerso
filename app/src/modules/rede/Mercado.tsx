@@ -4,6 +4,7 @@ import { GENEROS, dinheiro } from '../../jogo/dados';
 import { dataTexto, duracaoTexto } from '../../jogo/tempo';
 import { comprar, condicoesRoyalty, descartar, jogadorDe, precoPreEstreia } from '../../jogo/motor';
 import ApresentadorTom from './ApresentadorTom';
+import { ehAoVivo, ehProprio } from '../../jogo/pauta';
 import FolhaContrato from '../../components/FolhaContrato';
 import { propostaMercado, type Proposta } from '../../jogo/contratos';
 import type { Formato } from '../../jogo/tipos';
@@ -113,7 +114,7 @@ export default function Mercado() {
                 <small>{g.nome} · Qualidade {p.qualidade} · {duracaoTexto(p.duracao)}</small>
                 <div className="qualidade"><span>Frescor</span><span className="progresso"><i style={{ width: `${item.frescor * 100}%` }} /></span><b>{Math.round(item.frescor * 100)}%</b></div>
                 <small>
-                  {p.formato === 'serie' && `Episódio ${item.episodio} de ${p.episodios}`}
+                  {p.formato === 'serie' && (ehAoVivo(p) ? `🔴 Ao vivo · ${item.exibidos} edições exibidas` : `Episódio ${item.episodio} de ${p.episodios}`)}
                   {p.formato === 'filme' && `${item.restantes} exibições restantes`}
                   {p.formato === 'casa' && `${dinheiro(p.preco)} por exibição`}
                   {` · exibido ${item.exibidos}x`}
@@ -121,7 +122,7 @@ export default function Mercado() {
                   {(() => { const k = item.contrato ? estado.contratosLic?.find((x) => x.id === item.contrato) : null; return k ? ` · 📄 contrato até ${dataTexto(k.fim, false)}` : ''; })()}
                 </small>
                 {item.aguardando && item.aguardando > estado.dia && <small className="selo-mini">🎬 chega em {dataTexto(item.aguardando, false)} · pré-estreia exclusiva</small>}
-                {p.formato === 'casa' && <ApresentadorTom programaId={p.id} />}
+                {p.formato === 'casa' && (ehProprio(estado, eu, p) ? <ApresentadorTom programaId={p.id} /> : <small className="dica">🎬 Apresentador, quadros e roteiro são da produtora{p.fonte ? ` ${p.fonte}` : ''}.</small>)}
                 <button className="botao botao--fantasma" onClick={() => { if (confirm(`Tirar "${p.titulo}" do acervo? Ele sai da grade e não há reembolso.`)) agir((e) => descartar(e, p.id)); }}>
                   Descartar
                 </button>

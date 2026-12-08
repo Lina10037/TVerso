@@ -945,10 +945,10 @@ textarea.roteiro { font-family: 'Courier New', monospace; font-size: 14px; line-
 .piloto--meu { border-color: var(--ouro); }
 
 /* roteiro, legenda, fotos e comentários */
-.tv__legenda { position: absolute; left: 6%; right: 6%; bottom: 30px; z-index: 3; padding: 5px 10px; border-radius: 6px; background: #000c; color: #fff; font-size: 12.5px; line-height: 1.35; text-align: center; animation: legendaEntra .35s ease-out; }
-.tv__legenda b { color: #ffd84d; }
-.tv__legenda--cena { color: #9fd3ff; font-size: 11.5px; letter-spacing: .5px; text-transform: uppercase; }
-.tv__legenda--acao { color: #cfcfcf; }
+.tv__sub { position: absolute; left: 6%; right: 6%; bottom: 30px; z-index: 3; padding: 5px 10px; border-radius: 6px; background: #000c; color: #fff; font-size: 12.5px; line-height: 1.35; text-align: center; animation: legendaEntra .35s ease-out; }
+.tv__sub b { color: #ffd84d; }
+.tv__sub--cena { color: #9fd3ff; font-size: 11.5px; letter-spacing: .5px; text-transform: uppercase; }
+.tv__sub--acao { color: #cfcfcf; }
 @keyframes legendaEntra { from { opacity: 0; transform: translateY(6px); } }
 .tv__pauta--materia { animation: legendaEntra .5s ease-out; white-space: normal; max-height: 3.2em; }
 .foto-noticia { position: relative; width: 150px; height: 86px; border-radius: 8px; overflow: hidden; background: linear-gradient(160deg, var(--cor-foto), #0a0f1c); box-shadow: 0 6px 16px #0008; display: grid; place-items: center; margin: 0 auto 6px; flex-shrink: 0; }
@@ -969,3 +969,32 @@ textarea.roteiro { font-family: 'Courier New', monospace; font-size: 14px; line-
 .materia-redacao__foto small { font-size: 10.5px; }
 .materia-redacao__roteiro { flex-basis: 100%; font-size: 12.5px; }
 .materia-redacao__roteiro p { margin: 3px 0; }
+.edicao-ao-vivo { display: flex; flex-direction: column; gap: 2px; font-size: 12.5px; padding: 6px 10px; border-radius: 10px; background: #ff4d6d14; border: 1px solid #ff4d6d40; }
+.edicao-ao-vivo small { color: var(--suave); }
+.pauta-chip--terceiro { border-style: solid; cursor: default; }
+.anuncio-figura { width: 170px; height: 96px; }
+.tv__titulo--anuncio { font-size: 22px !important; }
+.bloco-anuncio.chamada { background: color-mix(in srgb, var(--azul) 22%, var(--painel-2)); }
+.tv__sinal { position: absolute; right: 10px; top: 44px; z-index: 4; font-size: 10.5px; padding: 2px 6px; border-radius: 6px; background: #000a; color: #7cf2c4; font-family: monospace; }
+.tv__sinal.fraco { color: #ffb347; }
+.tv__tech { position: absolute; left: 10px; top: 44px; z-index: 4; font-size: 10px; font-weight: 800; padding: 1px 6px; border-radius: 4px; border: 1px solid #fff8; color: #fff; background: #0007; }
+.tv__chuvisco { position: absolute; inset: 0; z-index: 2; pointer-events: none; background-image: repeating-radial-gradient(circle at 17% 32%, #fff3 0 1px, transparent 1px 3px), repeating-linear-gradient(0deg, #fff2 0 1px, transparent 1px 3px); animation: chuvisco .15s steps(3) infinite; mix-blend-mode: screen; }
+@keyframes chuvisco { 33% { background-position: 3px 2px, 0 1px; } 66% { background-position: -2px 3px, 0 2px; } }
+.tv__semsinal .tv__titulo { color: #ff8a95; }
+.operadora { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 12px; background: var(--painel); border: 1px solid var(--borda); margin-bottom: 6px; }
+.operadora > div { flex: 1; display: flex; flex-direction: column; gap: 2px; }
+.operadora small { color: var(--suave); font-size: 12px; }
+.operadora--falha { border-color: #ff4d6d88; background: #ff4d6d10; }
+.estrelas-ouro { color: var(--ouro); letter-spacing: 1px; }
+.alerta--falha { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; border-color: #ff4d6d88; background: #ff4d6d18; }
+.avaliacao { flex-direction: column; align-items: flex-start !important; }
+.avaliacao.nota1, .avaliacao.nota2 { border-color: #ff4d6d55; }
+.avaliacao.nota5, .avaliacao.nota4 { border-color: #3ddc9755; }
+.catalogo { display: flex; flex-direction: column; gap: 16px; }
+.catalogo__fileira h3 { margin: 0 0 8px; font-size: 16px; }
+.catalogo__linha { display: flex; gap: 10px; overflow-x: auto; padding-bottom: 6px; }
+.catalogo__poster { flex: 0 0 140px; height: 200px; border-radius: 10px; display: flex; flex-direction: column; justify-content: flex-end; gap: 4px; padding: 10px; box-shadow: 0 6px 14px #0008; transition: transform .15s; }
+.catalogo__poster:hover { transform: scale(1.04); }
+.catalogo__poster span { font-size: 40px; margin-bottom: auto; }
+.catalogo__poster b { font-size: 14px; line-height: 1.15; }
+.catalogo__poster small { font-size: 10.5px; color: #ddd; }

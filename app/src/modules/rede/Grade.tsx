@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useJogo } from '../../jogo/JogoContext';
 import { DIAS, DIAS_LONGO, FAIXAS, GENEROS, dinheiro, faixaDaHora } from '../../jogo/dados';
-import { ANUNCIO, SPOTS, TELEVENDAS, minutosDe, segundosDe, segundosTexto, type Anuncio } from '../../jogo/anuncios';
+import { ANUNCIO, SPOTS, TELEVENDAS, idChamada, minutosDe, segundosDe, segundosTexto, type Anuncio } from '../../jogo/anuncios';
 import {
   DIA_MIN, adicionarAnuncio, ajustarEpisodios, conteudoSlot, sessaoSugerida, adicionarIntervalo, colocarAnuncios, colocarPrograma, copiarDia, diaSemana, duracaoSlot, encaixe,
   horasDoSlot, jogadorDe, limparDia, limparHora, linhaDoDia, montarGradeAuto, moverIntervalo, ocupadaPor, removerAnuncio,
@@ -12,7 +12,8 @@ import { duracaoTexto, hhmm } from '../../jogo/tempo';
 import type { Slot } from '../../jogo/tipos';
 import Fundar from './Fundar';
 import Pauta from './Pauta';
-import { diaDaGrade, tipoDePauta } from '../../jogo/pauta';
+import { avaliarPauta, codigoEdicao, diaDaGrade, ehAoVivo, ehProprio, tipoDePauta } from '../../jogo/pauta';
+import { destaquesDaEdicao } from '../../jogo/roteiro';
 
 function Estrelas({ n }: { n: number }) {
   const cheias = Math.round(n);
@@ -85,7 +86,7 @@ export default function Grade() {
                 const a = ANUNCIO[id];
                 return a ? (
                   <span key={i} className={`bloco-anuncio ${a.tipo}`} title={`${a.anunciante}: ${a.produto}`}>
-                    {a.emoji} {a.anunciante} <small>{segundosTexto(a.segundos)}</small>
+                    {a.emoji} {nomeAn(a)} <small>{segundosTexto(a.segundos)}</small>
                     <button onClick={() => fazer((e) => removerAnuncio(jogadorDe(e), dia, h, i))}>✕</button>
                   </span>
                 ) : null;
@@ -120,7 +121,13 @@ export default function Grade() {
             </span>
             {violaClassificacao(eu, p, h) ? <em className="multa">⚠️ multa</em> : <Estrelas n={encaixe(estado, eu, p, item, h)} />}
           </div>
-          {p.formato === 'serie' && (() => {
+          {ehAoVivo(p) && (
+            <div className="edicao-ao-vivo">
+              <b>🔴 Ao vivo · Edição {codigoEdicao(estado, p, item)}</b>
+              <small>{destaquesDaEdicao(p, codigoEdicao(estado, p, item)).join(' · ')}</small>
+            </div>
+          )}
+          {p.formato === 'serie' && !ehAoVivo(p) && (() => {
             const n = slot.eps || 1;
             const primeiro = slot.ep || item.episodio;
             return (
@@ -140,7 +147,11 @@ export default function Grade() {
               </div>
             );
           })()}
-          {tipoDePauta(p) && (() => {
+          {tipoDePauta(p) && !ehProprio(estado, eu, p) && (() => {
+            const r = avaliarPauta(estado, eu, slot, p, h, diaDaGrade(estado, dia));
+            return <small className="pauta-chip pauta-chip--terceiro">🎬 Conteúdo da produtora{p.fonte ? ` ${p.fonte}` : ''}: {r.itens.map((x) => `${x.emoji} ${x.texto}`).join(' · ') || 'definido por ela'}</small>;
+          })()}
+          {tipoDePauta(p) && ehProprio(estado, eu, p) && (() => {
             const t = tipoDePauta(p);
             const pa = slot.pauta;
             const valida = pa && (t !== 'jornal' || pa.dia === diaDaGrade(estado, dia));
@@ -161,7 +172,7 @@ export default function Grade() {
           </div>
         </div>
         <div className="hora-grade__ctrl">
-          {tipoDePauta(p) && <button title="Pauta" onClick={() => { setMsg(null); setModal({ tipo: 'pauta', hora: h }); }}>📝</button>}
+          {tipoDePauta(p) && ehProprio(estado, eu, p) && <button title="Pauta" onClick={() => { setMsg(null); setModal({ tipo: 'pauta', hora: h }); }}>📝</button>}
           <button title="Intervalos e anúncios" onClick={() => { setMsg(null); setModal({ tipo: 'intervalos', hora: h }); }}>⏸</button>
           <button title="Trocar programa" onClick={() => { setMsg(null); setModal({ tipo: 'programa', hora: h }); }}>⇄</button>
           <button title="Liberar esta hora" onClick={() => fazer((e) => limparHora(jogadorDe(e), dia, h))}>✕</button>
@@ -178,9 +189,11 @@ export default function Grade() {
     .map((x) => ({ ...x, nota: encaixe(estado, eu, x.p, x.item, horaModal), multa: violaClassificacao(eu, x.p, horaModal) }))
     .sort((a, b) => b.nota - a.nota) : [];
 
+  const nomeAn = (a: Anuncio) => (a.programa ? `Chamada: ${estado.programas[a.programa]?.titulo || 'programa'}` : a.anunciante);
   const contrato = (a: Anuncio) => eu.contratos.find((k) => k.anunciante === a.anunciante && k.faixa === faixaDaHora(horaModal));
   const catalogo = modal?.tipo === 'anuncio'
-    ? [...(slotAberto?.tipo === 'anuncios' ? TELEVENDAS : []), ...SPOTS].sort((a, b) => Number(!!contrato(b)) - Number(!!contrato(a)) || b.valor * b.atencao - a.valor * a.atencao)
+    ? [...[...new Set(eu.acervo.map((i) => i.programaId))].filter((id) => estado.programas[id]).map((id) => ANUNCIO[idChamada(id)]),
+      ...(slotAberto?.tipo === 'anuncios' ? TELEVENDAS : []), ...SPOTS].sort((a, b) => Number(!!b.programa) - Number(!!a.programa) || Number(!!contrato(b)) - Number(!!contrato(a)) || b.valor * b.atencao - a.valor * a.atencao)
     : [];
 
   return (
@@ -214,6 +227,7 @@ export default function Grade() {
 
       <p className="dica">
         Cada programa começa na hora escolhida. Os <b>intervalos</b> interrompem o programa, passam os anúncios e ele volta de onde parou, sem mudar o roteiro.
+        Você escolhe o horário e o episódio; o conteúdo de programas comprados ou licenciados é responsabilidade da produtora (só jornalismo e produções do seu estúdio têm pauta sua). Programas ao vivo não têm episódios: cada exibição é uma edição nova (ex.: 2026-12).
         Séries com episódios curtos (como sitcoms e desenhos de 23 min) entram em <b>sessão dupla</b> ou tripla para completar a hora; você pode escolher o episódio e quantos passam seguidos.
         Uma <b>hora de anúncios</b> recebe blocos (cada bloco é um anúncio) até completar 60 min. Cada anúncio rende dinheiro, mas os chatos espantam o público; acima de 12 min por hora, a audiência cai.
         {eu.acervo.length < 6 && <> Seu acervo está pequeno: <Link className="link" to="/painel/mercado">compre programas no Mercado</Link>.</>}
@@ -278,7 +292,7 @@ export default function Grade() {
                         {iv.anuncios.map((id, k) => {
                           const a = ANUNCIO[id];
                           return a ? (
-                            <span key={k} className="bloco-anuncio spot">{a.emoji} {a.anunciante} <small>{segundosTexto(a.segundos)}</small>
+                            <span key={k} className={`bloco-anuncio spot ${a.programa ? 'chamada' : ''}`}>{a.emoji} {nomeAn(a)} <small>{segundosTexto(a.segundos)}</small>
                               <button onClick={() => fazer((e) => removerAnuncio(jogadorDe(e), dia, horaModal, k, i))}>✕</button>
                             </span>
                           ) : null;
@@ -303,10 +317,10 @@ export default function Grade() {
                   {catalogo.map((a) => {
                     const k = contrato(a);
                     return (
-                      <button key={a.id} className="opcao" onClick={() => fazer((e) => adicionarAnuncio(e, jogadorDe(e), dia, horaModal, a.id, modal.intervalo), `${a.anunciante} adicionado.`)}>
+                      <button key={a.id} className="opcao" onClick={() => fazer((e) => adicionarAnuncio(e, jogadorDe(e), dia, horaModal, a.id, modal.intervalo), `${nomeAn(a)} adicionado.`)}>
                         <span className="faixa__emoji">{a.emoji}</span>
                         <span className="opcao__txt">
-                          <strong>{a.anunciante}{k && <em className="selo-mini">contrato {k.feitos}/{k.total}</em>}</strong>
+                          <strong>{nomeAn(a)}{k && <em className="selo-mini">contrato {k.feitos}/{k.total}</em>}{a.programa && <em className="selo-mini">sem receita · +3% de público no programa por chamada</em>}</strong>
                           <small>{a.produto} · {segundosTexto(a.segundos)}{a.tipo === 'televenda' ? ` · paga fixo ${dinheiro(Math.round(a.fixo * estado.pop / 13))}` : ''}</small>
                         </span>
                         <span className="anuncio-notas">

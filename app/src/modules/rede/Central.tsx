@@ -4,6 +4,7 @@ import Fundar from './Fundar';
 import Implantacao from './Implantacao';
 import LogoEmissora from '../../components/LogoEmissora';
 import SeletorPublico from '../../components/SeletorPublico';
+import SeletorOperadora from '../../components/SeletorOperadora';
 import { useJogo } from '../../jogo/JogoContext';
 import { FAIXAS, HORAS, REGIOES, dinheiro } from '../../jogo/dados';
 import { dataTexto } from '../../jogo/tempo';
@@ -41,6 +42,7 @@ export default function Central() {
         </div>
         <span className={`selo ${eu.noAr ? '' : 'selo--vermelho'}`}>{eu.noAr ? '● NO AR' : 'FORA DO AR'}</span>
       </div>
+      <SeletorOperadora />
       {eu.tipo === 'cabo' && <SeletorPublico tipo={eu.tipo} publico={eu.publico} onMudar={(p) => agir((e) => definirPublico(e, p))} />}
 
       {!eu.noAr && <Implantacao />}

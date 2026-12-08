@@ -171,6 +171,7 @@ export const ANUNCIANTES = [
   'Carros Veloz', 'Pizzaria Napolitana', 'Brinquedos Pipoca', 'Cerveja Litoral', 'Seguros Âncora',
   'Telefonia Conecta', 'Chocolates Doce Lar', 'Farmácias Bem-Estar', 'Moda Aurora', 'Café Serrano',
   'Construtora Pilar', 'Eletro Faísca', 'Biscoitos Crocante', 'Companhia Aérea Céu Azul', 'Shampoo Seda Fina',
+  'Motos Trovão', 'Viagens Horizonte', 'Games Arena', 'Fast Burger',
 ];
 
 /** Nichos para organizar os formatos (um formato pode estar em mais de um). */
@@ -267,3 +268,13 @@ export function dinheiro(v: number): string {
 }
 
 export const horaTexto = (h: number) => `${String(h).padStart(2, '0')}:00`;
+
+/** Tecnologia de imagem de um programa: a definida na produção ou a da época (ano) e do orçamento (qualidade). */
+export function techDe(p: Programa): 'SD' | 'HD' | '4K' | '8K' {
+  if (p.tech) return p.tech;
+  if (p.formato === 'casa') return p.qualidade >= 75 ? '4K' : 'HD';
+  if (p.ano < 2000) return 'SD';
+  if (p.ano < 2014) return 'HD';
+  return p.qualidade >= 85 ? '8K' : p.qualidade >= 55 ? '4K' : 'HD';
+}
+export const TECH_FATOR = { SD: 0.92, HD: 1, '4K': 1.04, '8K': 1.07 } as const;

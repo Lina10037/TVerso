@@ -104,6 +104,7 @@ export function lancarNaEmissora(e: Estado, id: string): string | null {
     ano: new Date(e.dia * 86_400_000).getUTCFullYear(), duracao: p.duracao,
     episodios: g.formato === 'casa' ? 0 : p.episodios, exibicoes: g.formato === 'casa' ? -1 : p.episodios * 3,
     classificacao: p.classificacao, preco: g.formato === 'casa' ? custo : 0, producaoId: p.id,
+    tech: techDaEmissora(e),
   };
   e.programas[prog.id] = prog;
   eu.acervo.push({ programaId: prog.id, restantes: prog.exibicoes, episodio: 1, frescor: 1, exibidos: 0 });
@@ -161,4 +162,10 @@ export function licenciarPara(e: Estado, programaId: string, canalId: string): s
   montarGradeAuto(e, c, false);
   noticiar(e, `"${p.titulo}" licenciado para a ${c.nome}: ${dinheiro(k.taxa)} agora e ${dinheiro(k.royalty)} de royalty por exibição.`, 'bom');
   return null;
+}
+
+/** Tecnologia de imagem que o laboratório da emissora já domina. */
+export function techDaEmissora(e: Estado): 'SD' | 'HD' | '4K' | '8K' {
+  const f = e.pesquisa?.feitas || [];
+  return f.includes('cam_8k') ? '8K' : f.includes('cam_4k') ? '4K' : f.includes('cam_hd') ? 'HD' : 'SD';
 }

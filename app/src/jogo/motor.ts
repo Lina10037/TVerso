@@ -4,7 +4,7 @@
 // Todas as funções recebem uma cópia do estado e a alteram diretamente.
 import {
   ANUNCIANTES, PRODUTORAS_NPC, CARREGAMENTO_CABO, EVENTOS, FAIXAS, GENEROS, NUMEROS_CANAL, POP, PRECO_MILHAO, REGIOES, RIVAIS,
-  TRANSMISSORES, TV_LIGADA, PUBLICOS_CANAL, TONS, bonusConcessao, entre, faixaDaHora, gerarPrograma, limitar, mixPublico, precoConcessao, sortear, dinheiro,
+  TRANSMISSORES, TV_LIGADA, PUBLICOS_CANAL, TONS, TECH_FATOR, techDe, bonusConcessao, entre, faixaDaHora, gerarPrograma, limitar, mixPublico, precoConcessao, sortear, dinheiro,
 } from './dados';
 import { agoraNaRegiao, dataTexto, diaDaSemana, hhmm, segundaDe } from './tempo';
 import { diaDaProdutora, registrarAudienciaProducao, rodadaDeOfertas, semanaDaProdutora } from './produtoraSingle';
@@ -12,6 +12,7 @@ import type { Canal, Categoria, Contrato, Estado, FaixaId, GeneroId, Intervalo, 
 import { porId } from './talentos';
 import { TEC, efeito, lab, pontosPorHora, SALARIO_PESQUISADOR, MAX_PESQUISADORES, custoNivelLab } from './pesquisa';
 import { EQUIPES, interesseDe, novoPlantao, type TipoEquipe } from './plantao';
+import { fatorRede, garantirRedes, passoPesquisaRede, passoRedes, redePorId, semanaRedes, trocarOperadora } from './redes';
 import { diaDosContratos, registrarExibicaoContrato, semanaDosContratos } from './contratos';
 import { avaliarPauta, ehDesenho, tipoDePauta, type ResultadoPauta } from './pauta';
 import { aplicarPremios, cerimonia, mesDoDia, nomeDoMes, registrarMes } from './premios';
@@ -55,7 +56,7 @@ export function lancar(c: Canal, cat: Categoria, valor: number) {
 /** Fração do público da região que a emissora alcança. */
 export function alcance(e: Estado, c: Canal) {
   if (!c.noAr) return 0;
-  const cabo = c.assinantes / e.pop;
+  const cabo = (c.assinantes / e.pop) * (c.operadora ? fatorRede(e, c) : 1);
   if (c.tipo === 'aberta') return c.cobertura;
   if (c.tipo === 'cabo') return cabo;
   return Math.min(1, c.cobertura + cabo * 0.5);
@@ -544,7 +545,7 @@ export function comprarTransmissor(e: Estado, id: string): string | null {
 
 export const precoCarregamento = (e: Estado) => mil(CARREGAMENTO_CABO * fator(e));
 
-export function contratarOperadora(e: Estado): string | null {
+export function contratarOperadora(e: Estado, redeId?: string): string | null {
   const eu = jogadorDe(e);
   if (!temCabo(eu)) return 'Só emissoras a cabo precisam de operadora.';
   if (eu.contratoCabo) return 'Contrato já assinado.';
@@ -552,6 +553,8 @@ export function contratarOperadora(e: Estado): string | null {
   if (eu.caixa < preco) return 'Caixa insuficiente.';
   lancar(eu, 'investimentos', -preco);
   eu.contratoCabo = true;
+  const redes = garantirRedes(e).filter((r) => r.tipo === 'cabo');
+  trocarOperadora(e, eu, (redes.find((r) => r.id === redeId) || redes.find((r) => !r.jogador) || redes[0]).id);
   if (!temAberta(eu)) eu.numero = entre(30, 99);
   eu.assinantes = Math.round(e.pop * 0.25 * 100) / 100;
   noticiar(e, `Contrato de carregamento assinado: seu canal entra no pacote de ${eu.assinantes.toFixed(1)} mi de assinantes.`, 'bom');
@@ -586,6 +589,10 @@ export function atratividade(e: Estado, c: Canal, p: Programa | null, item: Item
   if (p.formato === 'serie' && item.exibidos > 0) a *= 1.05; // público fiel
   if (item.estreia && item.exibidos === 0) a *= 1.35; // estreia exclusiva (pré-estreia encomendada)
   if (item.exclusivo) a *= 1.05;
+  // tecnologia da produção (SD envelhece; 4K/8K impressionam), exceto num canal nostálgico
+  if (!(c.publico === 'nostalgico' && c.tipo === 'cabo')) a *= TECH_FATOR[techDe(p)];
+  const ch = e.chamadas?.dia === e.dia && c.jogador ? e.chamadas.n[p.id] || 0 : 0;
+  if (ch) a *= 1 + Math.min(0.15, ch * 0.03); // chamadas exibidas hoje
   if (g.formato === 'casa') {
     // quem exibe escolhe o apresentador e o tipo de conteúdo (vale também para formatos licenciados)
     if (item.tom) a *= TONS[item.tom].publico[publico];
@@ -680,6 +687,12 @@ export function calcularMinuto(e: Estado) {
       for (const id of pos.tr.anuncios || []) {
         const an = ANUNCIO[id];
         if (!an) continue;
+        if (an.programa) {
+          // chamada do próprio programa: sem receita, mas o público fica sabendo
+          if (!e.chamadas || e.chamadas.dia !== e.dia) e.chamadas = { dia: e.dia, n: {} };
+          e.chamadas.n[an.programa] = (e.chamadas.n[an.programa] || 0) + (pontos > 0 ? 1 : 0);
+          continue;
+        }
         if (c.jogador && cumprirContratos(e, c, an.anunciante, pontos, h)) continue;
         const receita = an.tipo === 'televenda'
           ? an.fixo * f
@@ -712,6 +725,12 @@ export function calcularMinuto(e: Estado) {
   if (m % 60 === 15) rodadaDeOfertas(e);
   if (m % 60 === 5) novidadesDoMercado(e);
   if (m % 60 === 0) passoPesquisa(e);
+  if (m % 60 === 30) {
+    passoRedes(e, noticiar);
+    passoPesquisaRede(e, noticiar);
+    const eu = e.canais.find((c) => c.jogador);
+    if (eu && temCabo(eu) && eu.contratoCabo && !redePorId(e, eu.operadora)) trocarOperadora(e, eu, garantirRedes(e).find((r) => r.tipo === 'cabo' && !r.jogador)!.id);
+  }
   passoPlantao(e);
 }
 
@@ -1104,6 +1123,7 @@ function fecharSemana(e: Estado) {
 
   semanaDaProdutora(e);
   semanaDosContratos(e);
+  semanaRedes(e, noticiar);
   renovarMercado(e, false);
   renovarOfertas(e);
 }

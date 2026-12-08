@@ -134,6 +134,38 @@ export const QUADROS: Partial<Record<GeneroId, Quadro[]>> = {
   bloco_infantil: [Q('brincadeira', 'Brincadeira no estúdio', '🎈', [1.5, 0.3, 0.2, 0.3]), Q('musica', 'Musiquinha', '🎶', [1.4, 0.2, 0.3, 0.4]), Q('ligacao', 'Ligue e ganhe', '☎️', [1.3, 0.4, 0.3, 0.4]), Q('desenhe', 'Desenho do telespectador', '🖍️', [1.3, 0.2, 0.3, 0.5]), Q('fantoches', 'Teatro de fantoches', '🧸', [1.5, 0.1, 0.2, 0.4]), Q('ciencia', 'Experiência de ciência', '🧪', [1.3, 0.6, 0.3, 0.3])],
 };
 
+/** Programas ao vivo: não têm episódios, têm a edição do dia (que muda sempre). */
+export const AO_VIVO: GeneroId[] = ['reality', 'auditorio', 'talkshow', 'esporte', 'luta', 'telejornal', 'policialesco', 'variedades', 'revista', 'game', 'musical', 'debate', 'religioso', 'rural', 'culinaria', 'humor', 'bloco_infantil', 'educativo'];
+export const ehAoVivo = (p?: Programa | null) => !!p && AO_VIVO.includes(p.genero);
+/** Código da edição: ano + número (ex.: 2026-14). */
+export function codigoEdicao(e: Estado, p: Programa, item?: ItemAcervo | null, noAr = false) {
+  const ano = new Date(e.dia * 86_400_000).getUTCFullYear();
+  return `${ano}-${Math.max(1, (item?.exibidos || 0) + (noAr ? 0 : 1))}`;
+}
+
+/** A emissora configura o conteúdo só do que é dela: jornalismo e produções do próprio estúdio.
+ * O resto (comprado ou licenciado) vem pronto: a produtora responsável define quadros, convidados e roteiro. */
+export function ehProprio(e: Estado, c: Canal, p: Programa) {
+  if (!c.jogador) return true;
+  if (p.genero === 'telejornal' || p.genero === 'policialesco') return true;
+  return !!p.producaoId && !!e.estudio?.some((x) => x.id === p.producaoId);
+}
+
+const DESENHOS_NPC = ['Patrulha Estelar', 'Turma do Pipoca', 'Dino Dudu', 'Pequena Bruxa Lili', 'Robozinho Zé', 'Planeta Bichos', 'As Aventuras de Kiko', 'Fadinhas do Lago'];
+
+/** Conteúdo que a produtora responsável preparou para a edição (programas de terceiros). */
+function pautaDaProdutora(e: Estado, p: Programa, t: 'quadros' | 'bloco', diaAbs: number): ResultadoPauta {
+  const r = aleatorio(semente(`${p.id}:${diaAbs}`));
+  const fator = limitar(0.92 + (p.qualidade / 100) * 0.16, 0.9, 1.1);
+  if (t === 'bloco') {
+    const n = 3 + Math.floor(r() * 3);
+    const itens = Array.from({ length: n }, () => DESENHOS_NPC[Math.floor(r() * DESENHOS_NPC.length)]).map((nome, i) => ({ id: `npc${i}`, emoji: '🧸', texto: nome }));
+    return { fator, auto: true, custo: 0, itens };
+  }
+  const quadros = [...(QUADROS[p.genero] || [])].sort(() => r() - 0.5).slice(0, 3);
+  return { fator, auto: true, custo: 0, itens: quadros.map((q) => ({ id: `q:${q.id}`, emoji: q.emoji, texto: q.nome })) };
+}
+
 /** Programa que usa pauta de notícias, quadros ou desenhos? */
 export function tipoDePauta(p: Programa): 'jornal' | 'quadros' | 'bloco' | null {
   if (p.genero === 'telejornal' || p.genero === 'policialesco') return 'jornal';
@@ -170,6 +202,7 @@ export function avaliarPauta(e: Estado, c: Canal, slot: SlotPrograma, p: Program
   const t = tipoDePauta(p);
   if (!t) return { fator: 1, itens: [], auto: true, custo: 0 };
   if (slot.fator) return { fator: slot.fator, itens: [], auto: true, custo: 0 }; // emissora de outro jogador (já calculado lá)
+  if (t !== 'jornal' && !ehProprio(e, c, p)) return pautaDaProdutora(e, p, t, diaAbs);
   const mix = mixPublico(hora);
   const cap = capacidade(p, slot.eps || 1);
   const pauta = slot.pauta;

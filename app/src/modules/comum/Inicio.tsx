@@ -5,12 +5,15 @@ import Central from '../rede/Central';
 import AreaProdutora from '../produtora/AreaProdutora';
 import { FonteProvider } from '../produtora/fonte';
 import { useNavigate } from 'react-router-dom';
+import AreaRede from '../operadora/AreaRede';
 
 export default function Inicio() {
   const { sessao } = useOutletContext<{ sessao: Sessao }>();
   const navigate = useNavigate();
   if (sessao.funcao === 'rede') return <Central />;
   if (sessao.funcao === 'produtora') return <FonteProvider modo="single"><AreaProdutora secao="inicio" onIr={(s) => navigate(`/painel/${s}`)} /></FonteProvider>;
+  if (sessao.funcao === 'operadora') return <AreaRede tipo="cabo" />;
+  if (sessao.funcao === 'streaming') return <AreaRede tipo="streaming" />;
   const funcao = FUNCOES[sessao.funcao!];
 
   return (

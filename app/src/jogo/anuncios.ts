@@ -12,6 +12,8 @@ export interface Anuncio {
   valor: number; // multiplicador de receita do spot (0,6 – 1,6)
   atencao: number; // quanto segura o público (0,5 – 1,15)
   fixo: number; // televenda: valor fixo por exibição (antes do fator da região)
+  /** chamada de um programa da própria emissora (sem receita, atrai público para ele) */
+  programa?: string;
 }
 
 const PRODUTOS: [string, string][] = [
@@ -19,6 +21,7 @@ const PRODUTOS: [string, string][] = [
   ['🚗', 'Carro zero com taxa zero'], ['🍕', 'Pizza em 30 minutos'], ['🧸', 'Boneco que fala'], ['🍺', 'Cerveja do verão'], ['🛡️', 'Seguro residencial'],
   ['📱', 'Plano 5G ilimitado'], ['🍫', 'Chocolate recheado'], ['💊', 'Vitaminas para a família'], ['👗', 'Coleção nova'], ['☕', 'Café torrado na hora'],
   ['🏠', 'Apartamento na planta'], ['📺', 'TV 8K em 12x'], ['🍪', 'Biscoito crocante'], ['✈️', 'Passagens em promoção'], ['🧴', 'Shampoo brilho intenso'],
+  ['🏍️', 'Moto 160cc em 48x'], ['🧳', 'Pacote Nordeste com tudo incluso'], ['🎮', 'Console novo na pré-venda'], ['🍔', 'Combo duplo por R$ 19,90'],
 ];
 
 function semente(n: number) {
@@ -55,7 +58,67 @@ function gerar(): Anuncio[] {
 }
 
 export const ANUNCIOS = gerar();
-export const ANUNCIO = Object.fromEntries(ANUNCIOS.map((a) => [a.id, a])) as Record<string, Anuncio>;
+const BASE = Object.fromEntries(ANUNCIOS.map((a) => [a.id, a])) as Record<string, Anuncio>;
+/** Chamada (propaganda) de um programa da emissora: id "ch:<programa>". */
+export const idChamada = (programaId: string) => `ch:${programaId}`;
+function chamada(id: string): Anuncio {
+  return { id, anunciante: 'Chamada', produto: 'Não perca!', emoji: '📣', segundos: 30, tipo: 'spot', valor: 0, atencao: 1.05, fixo: 0, programa: id.slice(3) };
+}
+/** Catálogo (inclui chamadas, que são criadas na hora). */
+export const ANUNCIO = new Proxy(BASE, {
+  get: (t, k) => (typeof k === 'string' && k.startsWith('ch:') ? chamada(k) : t[k as string]),
+}) as Record<string, Anuncio>;
+
+// ---------- roteiro e figura dos comerciais ----------
+type Categoria = 'carro' | 'moto' | 'banco' | 'comida' | 'bebida' | 'moda' | 'tecnologia' | 'viagem' | 'casa' | 'saude' | 'brinquedo' | 'limpeza' | 'televenda' | 'chamada';
+const CATEGORIA: Record<string, Categoria> = {
+  '🚗': 'carro', '🏍️': 'moto', '🏦': 'banco', '🛡️': 'banco', '🍕': 'comida', '🍪': 'comida', '🍫': 'comida', '🍔': 'comida', '🛒': 'comida', '☕': 'bebida', '🥤': 'bebida', '🍺': 'bebida',
+  '👗': 'moda', '🛍️': 'moda', '🧴': 'moda', '📱': 'tecnologia', '📺': 'tecnologia', '🎮': 'tecnologia', '✈️': 'viagem', '🧳': 'viagem', '🏠': 'casa', '💊': 'saude', '🧸': 'brinquedo', '🧼': 'limpeza', '📣': 'chamada',
+};
+export const categoriaDo = (a: Anuncio): Categoria => (a.tipo === 'televenda' ? 'televenda' : CATEGORIA[a.emoji] || 'casa');
+export const CENARIO_ANUNCIO: Record<Categoria, { cor: string; extras: string }> = {
+  carro: { cor: '#2b4a7a', extras: '🛣️🏁✨' }, moto: { cor: '#7a2b2b', extras: '🛣️💨🔥' }, banco: { cor: '#1f5a4a', extras: '💳📈🔒' }, comida: { cor: '#8a4a1f', extras: '😋🔥🍟' },
+  bebida: { cor: '#1f6a8a', extras: '🧊🎉☀️' }, moda: { cor: '#7a2b6a', extras: '✨👠💄' }, tecnologia: { cor: '#3a2f8a', extras: '⚡📶✨' }, viagem: { cor: '#1f7a8a', extras: '🏖️🌴☀️' },
+  casa: { cor: '#5a4a2b', extras: '🔑🛋️🌳' }, saude: { cor: '#1f6a5a', extras: '💪❤️🌿' }, brinquedo: { cor: '#8a6a1f', extras: '🎈⭐🎁' }, limpeza: { cor: '#2b6a8a', extras: '🫧✨🧺' },
+  televenda: { cor: '#6a1f5a', extras: '📞💳🎁' }, chamada: { cor: '#1f3a8a', extras: '📺⭐🔴' },
+};
+const SLOGANS: Record<Categoria, string[]> = {
+  carro: ['Potência que te leva mais longe.', 'Taxa zero, só hoje!', 'Seu próximo carro está esperando.'],
+  moto: ['Liberdade sobre duas rodas.', 'Econômica, rápida e sua em 48x.', 'Chegue antes do trânsito.'],
+  banco: ['Sem tarifa, sem fila, sem complicação.', 'Seu dinheiro rendendo de verdade.', 'Proteja quem você ama.'],
+  comida: ['Bateu a fome? A gente resolve.', 'Sabor que vicia!', 'Em 30 minutos na sua porta.'],
+  bebida: ['Abre que a felicidade vem junto!', 'Gelada do jeito que você gosta.', 'O sabor do verão.'],
+  moda: ['A coleção que todo mundo vai querer.', 'Brilho que não passa despercebido.', 'Liquidação imperdível!'],
+  tecnologia: ['Rápido como você.', 'O futuro chegou em 12x.', 'Conectado o tempo todo.'],
+  viagem: ['Suas férias começam agora.', 'O Nordeste está te chamando!', 'Passagem barata, memória para sempre.'],
+  casa: ['O lar dos seus sonhos.', 'Entrada facilitada!', 'Mais conforto para a família.'],
+  saude: ['Mais energia para o seu dia.', 'Cuide de você.', 'Saúde que cabe no bolso.'],
+  brinquedo: ['A diversão que as crianças pedem!', 'O presente perfeito.', 'Ele fala, canta e brinca!'],
+  limpeza: ['Limpeza que você vê.', 'Lava mais, gasta menos.', 'Cheirinho de roupa limpa.'],
+  televenda: ['Ligue agora! As primeiras 100 ligações ganham brinde!', 'Mas não é só isso!', 'Em até 10x sem juros!'],
+  chamada: ['Não perca, hoje!', 'É logo mais, aqui!', 'Você não vai acreditar no que vem aí!'],
+};
+
+export interface LinhaAnuncio { tipo: 'cena' | 'fala' | 'acao'; texto: string; quem?: string }
+/** Roteiro do comercial (cena, locutor, cliente e chamada para comprar). */
+export function roteiroDoAnuncio(a: Anuncio, tituloPrograma?: string): LinhaAnuncio[] {
+  const cat = categoriaDo(a);
+  const sl = SLOGANS[cat];
+  const n = a.id.length + a.segundos;
+  if (a.programa) {
+    return [
+      { tipo: 'cena', texto: `📣 CHAMADA · ${tituloPrograma || 'PROGRAMA'}` },
+      { tipo: 'fala', quem: 'LOCUTOR', texto: `Hoje, ${tituloPrograma || 'o programa'}: ${sl[n % sl.length]}` },
+      { tipo: 'fala', quem: 'LOCUTOR', texto: 'Fique ligado, é aqui!' },
+    ];
+  }
+  return [
+    { tipo: 'cena', texto: `🎬 COMERCIAL · ${a.anunciante.toUpperCase()}` },
+    { tipo: 'fala', quem: 'LOCUTOR', texto: sl[n % sl.length] },
+    { tipo: 'fala', quem: cat === 'brinquedo' ? 'CRIANÇA' : 'CLIENTE', texto: ['Eu comprei e amei!', 'Mudou a minha vida!', 'Não troco por nada!', 'Super recomendo!'][n % 4] },
+    { tipo: 'fala', quem: 'LOCUTOR', texto: `${a.produto}. ${sl[(n + 1) % sl.length]} ${a.anunciante}!` },
+  ];
+}
 export const SPOTS = ANUNCIOS.filter((a) => a.tipo === 'spot');
 export const TELEVENDAS = ANUNCIOS.filter((a) => a.tipo === 'televenda');
 

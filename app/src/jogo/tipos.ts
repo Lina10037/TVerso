@@ -45,6 +45,8 @@ export interface Programa {
   premios?: number; // troféus do Tapete Vermelho
   /** produtora/distribuidora que lançou no mercado */
   fonte?: string;
+  /** tecnologia de imagem da produção */
+  tech?: 'SD' | 'HD' | '4K' | '8K';
   /** filmes: dia (absoluto) do lançamento; antes disso só por encomenda de pré-estreia */
   lancamento?: number;
 }
@@ -129,6 +131,8 @@ export interface Canal {
   contratados?: { talento: string; salario: number; desde: number }[];
   /** emissora de outro jogador (multiplayer): só a grade publicada, sem decisões locais */
   remoto?: boolean;
+  /** operadora de cabo onde o canal é transmitido */
+  operadora?: string;
   /** público-alvo (só canais a cabo escolhem; aberta = livre) */
   publico?: PublicoCanal;
   /** dono (usuário) no multiplayer */
@@ -232,6 +236,10 @@ export interface Estado {
   pesquisa?: { nivel: number; pesquisadores: number; atual?: { id: string; pontos: number }; feitas: string[] };
   /** jornalismo: plantão ativo, matérias da equipe e plantão no ar */
   redacao?: { ativo: import('./plantao').Plantao | null; materias: import('./plantao').MateriaExclusiva[]; noArAte?: number; furos: number; ignorado?: string };
+  /** operadoras de cabo e plataformas de streaming da região */
+  redes?: import('./redes').Rede[];
+  /** chamadas dos programas exibidas hoje */
+  chamadas?: { dia: number; n: Record<string, number> };
   /** contratos de licença (folhas assinadas) */
   contratosLic?: import('./contratos').ContratoLicenca[];
   /** pilotos das produtoras à venda */

@@ -164,3 +164,21 @@ Como o jogo não tem vídeo, **tudo passa pelo roteiro**:
 **Notícias.** Cada matéria tem **bloco de foto** (ilustração da agência por editoria ou a foto que a sua redação enviar) e um **roteiro do repórter** (cabeça do apresentador, off, entrevistado e nota pé). No telejornal, cada matéria fica **15 segundos** na tela para dar tempo de ler.
 
 **Reações.** A cada segundo chega um comentário de um telespectador com nome, falando do que está passando (das falas, do cenário, da notícia ou do comercial). A cada minuto o humor do público e a **crítica** mudam. A crítica usa o roteiro (qualidade dos diálogos), o estilo configurado (tom do programa) e a tecnologia da emissora (câmeras HD/4K/8K, som surround).
+
+## Atualização: responsabilidade do conteúdo, ao vivo, chamadas, comerciais, sinal, operadoras e streaming
+
+**Quem cuida do conteúdo.** A sua emissora só configura pauta, quadros, convidado, apresentador e tom do que é dela: jornalismo (telejornal e policial) e produções do seu estúdio. Programas comprados ou licenciados vêm prontos da produtora responsável (a grade mostra "Conteúdo da produtora"): você escolhe o horário e o episódio.
+
+**Ao vivo.** Reality, auditório, talk show, esporte, luta, game show, variedades, revista, telejornal e outros programas ao vivo não têm episódio: cada exibição é uma **edição** (ano + número, ex.: 2026-14) com destaques e roteiro próprios (provas e paredão no reality, jogo do dia no esporte, convidados no auditório). A edição seguinte gera tudo de novo; conteúdo licenciado (séries e filmes) mantém os episódios.
+
+**Chamadas.** No catálogo de anúncios aparecem chamadas dos seus programas (30 s, sem receita). Cada chamada exibida hoje dá +3% de público para aquele programa (até +15%).
+
+**Comerciais com roteiro.** Cada comercial tem figura (carro, moto, viagem, comida, tecnologia…) e roteiro (locutor, cliente e chamada para comprar), que passa como legenda. A TV mostra quantas pessoas se interessaram e quantas compraram, e os telespectadores comentam o anúncio.
+
+**Tecnologia da produção.** Cada programa tem tecnologia de imagem (SD, HD, 4K, 8K): a da época e do orçamento, ou a do seu laboratório nas produções do estúdio. SD perde público (menos num canal nostálgico); 4K e 8K ganham e a crítica comenta.
+
+**Sinal.** A TV mostra o sinal de cada canal (📶 e %). Na TV aberta depende da cobertura, do transmissor, das pesquisas de sinal, da região e do clima; sinal fraco faz chuvisco na imagem. No cabo, depende da **rede da operadora** onde o canal está: falhas na operadora (rompimento de fibra, tempestade, falha no headend…) derrubam o canal para os assinantes dela ("SEM SINAL"). Na Central, a emissora a cabo vê a avaliação e a situação da operadora e pode trocar.
+
+**Operadora de cabo (função jogável).** Clientes, capacidade e saúde da rede, cobertura de bairros, mensalidade, técnicos e atendentes, fila de chamados, avaliações e reclamações dos clientes, pacote de canais (popularidade × custo por assinante), falhas com equipe de emergência, pesquisa (monitoramento 24h, CRM, atendimento automático, fibra, DOCSIS 3.1, rede redundante, decodificador 4K), expansão e concorrência. Com a rede mal avaliada, canais desistem do contrato.
+
+**Streaming (função jogável).** Catálogo estilo vitrine (em alta, originais, adicionados), licenciamento de títulos do mercado por 180 dias, produção de originais por orçamento, servidores e engenheiros, suporte, falhas (pico de acesso, ataque hacker, falha no data center), avaliações e pesquisa (CDN própria, recomendação, 4K HDR, download offline, nuvem elástica).

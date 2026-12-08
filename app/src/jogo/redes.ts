@@ -1,0 +1,392 @@
+// Redes de distribuição: operadoras de TV a cabo e plataformas de streaming.
+// Cada rede tem clientes, capacidade, saúde da rede, equipe (técnicos/atendentes ou engenheiros/suporte),
+// chamados, avaliação com reclamações, pesquisa, expansão e eventos que derrubam o sinal de verdade.
+// As emissoras a cabo dependem da rede da operadora onde estão: se a rede cai, o canal cai.
+import { GENEROS, REGIOES, dinheiro, entre, sortear } from './dados';
+import type { Canal, Estado, GeneroId } from './tipos';
+
+export type TipoRede = 'cabo' | 'streaming';
+export interface EventoRede { titulo: string; emoji: string; severidade: number; ate: number; inicio: number; emergencia?: boolean }
+export interface Reclamacao { id: string; nome: string; nota: number; texto: string; dia: number }
+export interface CanalPacote { id: string; nome: string; nicho: string; popularidade: number; custo: number; incluido: boolean; emissora?: string }
+export interface TituloCatalogo { id: string; titulo: string; genero: GeneroId; qualidade: number; ate: number; original?: boolean; views: number }
+
+export interface Rede {
+  id: string;
+  tipo: TipoRede;
+  nome: string;
+  cor: string;
+  logo?: string;
+  jogador?: boolean;
+  clientes: number; // milhões
+  capacidade: number; // milhões suportados
+  qualidade: number; // saúde da rede 0–100
+  cobertura: number; // cabo: fração da cidade com cabo passando
+  preco: number; // mensalidade (R$)
+  tecnicos: number; // cabo: técnicos de campo · streaming: engenheiros
+  atendentes: number; // cabo: atendentes · streaming: suporte
+  fila: number; // chamados abertos
+  resolvidosSemana: number;
+  chamadosSemana: number;
+  avaliacao: number; // 1–5
+  reclamacoes: Reclamacao[];
+  evento?: EventoRede;
+  pesquisas: string[];
+  pesquisando?: { id: string; pontos: number };
+  pacote: CanalPacote[]; // cabo
+  catalogo: TituloCatalogo[]; // streaming
+  caixa: number;
+  fin: Record<string, number>;
+  historico: { semana: number; clientes: number; avaliacao: number; resultado: number }[];
+}
+
+export const NOMES_EQUIPE: Record<TipoRede, { a: string; b: string; ia: string; ib: string }> = {
+  cabo: { a: 'Técnicos de campo', b: 'Atendentes', ia: '🧰', ib: '🎧' },
+  streaming: { a: 'Engenheiros', b: 'Suporte', ia: '🧑‍💻', ib: '💬' },
+};
+export const SALARIO: Record<TipoRede, [number, number]> = { cabo: [900, 600], streaming: [2500, 700] };
+/** Clientes que cada pessoa da equipe dá conta (em milhões). */
+const POR_PESSOA: Record<TipoRede, [number, number]> = { cabo: [0.008, 0.005], streaming: [0.02, 0.006] };
+
+export interface TecRede { id: string; nome: string; emoji: string; tipo: TipoRede | 'ambos'; desc: string; custo: number; pontos: number; requer: string[] }
+export const TECS_REDE: TecRede[] = [
+  { id: 'monitor', nome: 'Centro de monitoramento 24h', emoji: '🖥️', tipo: 'ambos', desc: 'Falhas são vistas na hora: eventos duram menos.', custo: 1_500_000, pontos: 80, requer: [] },
+  { id: 'crm', nome: 'Sistema de atendimento (CRM)', emoji: '📇', tipo: 'ambos', desc: 'Cada atendente resolve 50% mais chamados.', custo: 1_200_000, pontos: 70, requer: [] },
+  { id: 'chatbot', nome: 'Atendimento automático', emoji: '🤖', tipo: 'ambos', desc: 'Parte dos chamados se resolve sozinha.', custo: 2_500_000, pontos: 140, requer: ['crm'] },
+  { id: 'fibra', nome: 'Fibra óptica', emoji: '🧵', tipo: 'cabo', desc: 'Rede mais estável e com mais capacidade.', custo: 6_000_000, pontos: 220, requer: [] },
+  { id: 'docsis', nome: 'DOCSIS 3.1', emoji: '📶', tipo: 'cabo', desc: 'Mais canais em HD na mesma rede.', custo: 3_500_000, pontos: 160, requer: [] },
+  { id: 'redundancia', nome: 'Rede redundante', emoji: '🔁', tipo: 'cabo', desc: 'Se um cabo rompe, o sinal desvia: eventos 60% mais fracos.', custo: 8_000_000, pontos: 300, requer: ['fibra', 'monitor'] },
+  { id: 'decoder4k', nome: 'Decodificador 4K', emoji: '📦', tipo: 'cabo', desc: 'Clientes pagam mais e reclamam menos.', custo: 4_500_000, pontos: 200, requer: ['docsis'] },
+  { id: 'cdn', nome: 'CDN própria', emoji: '🌐', tipo: 'streaming', desc: 'Vídeo mais perto do cliente: menos travamentos.', custo: 5_000_000, pontos: 200, requer: [] },
+  { id: 'recomendacao', nome: 'Algoritmo de recomendação', emoji: '🧠', tipo: 'streaming', desc: 'Cada título do catálogo rende mais assinantes.', custo: 4_000_000, pontos: 180, requer: [] },
+  { id: 'stream4k', nome: 'Streaming 4K HDR', emoji: '🎞️', tipo: 'streaming', desc: 'Plano premium: mensalidade maior sem perder clientes.', custo: 5_500_000, pontos: 220, requer: ['cdn'] },
+  { id: 'offline', nome: 'Download para ver offline', emoji: '⬇️', tipo: 'streaming', desc: 'Clientes cancelam menos.', custo: 2_500_000, pontos: 120, requer: [] },
+  { id: 'nuvem', nome: 'Servidores na nuvem elástica', emoji: '☁️', tipo: 'streaming', desc: 'Picos de acesso não derrubam a plataforma.', custo: 7_000_000, pontos: 280, requer: ['cdn', 'monitor'] },
+];
+export const TEC_REDE = Object.fromEntries(TECS_REDE.map((t) => [t.id, t]));
+
+const mil = (v: number) => Math.round(v / 1000) * 1000;
+const tem = (r: Rede, id: string) => r.pesquisas.includes(id);
+const agoraAbs = (e: Estado) => e.dia * 1440 + e.minuto;
+const limitar = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
+
+const CANAIS_NPC: [string, string, number][] = [
+  ['Kids TV', 'Infantil', 70], ['Esporte Max', 'Esporte', 85], ['Notícias 24h', 'Jornalismo', 60], ['Cine Prime', 'Filmes', 80], ['Série+', 'Séries', 72],
+  ['Retrô TV', 'Nostalgia', 45], ['Teen Hits', 'Música', 55], ['Discovery Brasil', 'Documentários', 58], ['Cozinha & Cia', 'Culinária', 40], ['Fé TV', 'Religioso', 30],
+];
+
+export function novaRede(e: Estado, tipo: TipoRede, nome: string, cor: string, jogador = false): Rede {
+  const pop = e.pop;
+  const clientes = Math.round(pop * (jogador ? 0.03 : tipo === 'cabo' ? 0.12 : 0.18) * 100) / 100;
+  const pp = POR_PESSOA[tipo];
+  const r: Rede = {
+    id: `${tipo}${++e.seq}`, tipo, nome, cor, jogador, clientes, capacidade: Math.round(clientes * 1.3 * 100) / 100 + 0.05,
+    qualidade: jogador ? 80 : entre(72, 92), cobertura: tipo === 'cabo' ? (jogador ? 0.25 : 0.55) : 1, preco: tipo === 'cabo' ? 119 : 34,
+    tecnicos: Math.round(clientes / pp[0]), atendentes: Math.round(clientes / pp[1]), fila: 0, resolvidosSemana: 0, chamadosSemana: 0,
+    avaliacao: jogador ? 3.8 : 3 + Math.random() * 1.4, reclamacoes: [], pesquisas: [], pacote: [], catalogo: [],
+    caixa: jogador ? mil(25_000_000 * (pop / 13)) : 0, fin: {}, historico: [],
+  };
+  if (tipo === 'cabo') {
+    r.pacote = CANAIS_NPC.map(([n, nicho, pop2], i) => ({ id: `cp${i}`, nome: n, nicho, popularidade: pop2, custo: Math.round(1 + pop2 / 25), incluido: i < 7 }));
+  } else {
+    const generos = Object.keys(GENEROS).filter((g) => GENEROS[g as GeneroId].formato !== 'casa') as GeneroId[];
+    const n = jogador ? 8 : 40;
+    for (let i = 0; i < n; i++) {
+      const g = sortear(generos);
+      r.catalogo.push({ id: `t${++e.seq}`, titulo: `${sortear(GENEROS[g].palavrasA)} ${sortear(GENEROS[g].palavrasB)}`, genero: g, qualidade: entre(30, 90), ate: e.dia + entre(60, 365), views: 0 });
+    }
+  }
+  return r;
+}
+
+/** Garante as redes NPC da região (2 operadoras de cabo e 2 streamings). */
+export function garantirRedes(e: Estado) {
+  if (e.redes?.length) return e.redes;
+  e.redes = [
+    novaRede(e, 'cabo', 'NetMax Cabo', '#e5484d'),
+    novaRede(e, 'cabo', 'ConectaTV', '#2f9e44'),
+    novaRede(e, 'streaming', 'Streamflix', '#e50914'),
+    novaRede(e, 'streaming', 'PlayBR', '#7c3aed'),
+  ];
+  return e.redes;
+}
+
+export const redePorId = (e: Estado, id?: string) => (id ? e.redes?.find((r) => r.id === id) : undefined);
+export const minhaRede = (e: Estado | null) => e?.redes?.find((r) => r.jogador) || null;
+
+/** Sinal que chega na casa do telespectador (0–100) e o motivo, para a TV mostrar. */
+export function sinalDe(e: Estado, c: Canal, tipoTV: 'aberta' | 'cabo'): { pct: number; motivo: string } {
+  if (!c.noAr) return { pct: 0, motivo: 'Fora do ar' };
+  if (tipoTV === 'cabo') {
+    const r = redePorId(e, c.operadora);
+    if (!r) return { pct: c.contratoCabo || c.remoto ? 88 : 0, motivo: c.contratoCabo ? 'Operadora' : 'Sem operadora' };
+    const ev = r.evento && r.evento.ate > agoraAbs(e) ? r.evento : null;
+    const pct = Math.round(limitar(r.qualidade * (ev ? 1 - ev.severidade : 1), 0, 100));
+    return { pct, motivo: ev ? `${ev.emoji} ${ev.titulo} na rede da ${r.nome}` : `Rede da ${r.nome}` };
+  }
+  if (!c.transmissor && !c.remoto && c.jogador) return { pct: 0, motivo: 'Sem transmissor' };
+  const regiao = { mao: -8, sp: -4, rj: -2 }[e.regiao as 'mao' | 'sp' | 'rj'] || 0;
+  const tec = c.jogador ? ['sin_digital', 'sin_repetidora', 'sin_hd', 'sin_satelite'].filter((x) => e.pesquisa?.feitas.includes(x)).length * 4 : 6;
+  const chuva = e.evento && /chuva|temporal/i.test(e.evento.texto) ? -10 : 0;
+  const pct = Math.round(limitar(38 + c.cobertura * 70 + tec + regiao + chuva + (c.transmissor === 'digital' ? 6 : c.transmissor === 'basico' ? -6 : 0), 0, 100));
+  return { pct, motivo: `Antena · cobertura ${Math.round(c.cobertura * 100)}%${chuva ? ' · chuva atrapalha' : ''}` };
+}
+
+/** Fração do público de cabo que recebe o canal agora (falhas na operadora derrubam). */
+export function fatorRede(e: Estado, c: Canal) {
+  const r = redePorId(e, c.operadora);
+  if (!r) return 1;
+  const ev = r.evento && r.evento.ate > agoraAbs(e) ? r.evento : null;
+  return limitar((0.6 + r.qualidade / 250) * (ev ? 1 - ev.severidade : 1), 0, 1);
+}
+
+// ---------- eventos ----------
+const EVENTOS_CABO: [string, string, number, number, number][] = [
+  ['Rompimento de fibra', '✂️', 0.85, 90, 300], ['Tempestade derrubou postes', '⛈️', 0.5, 60, 240], ['Falha no headend', '🔥', 1, 40, 150],
+  ['Furto de cabos', '🦹', 0.6, 90, 240], ['Queda de energia na central', '🔌', 0.9, 30, 120], ['Obra cortou a rede', '🚧', 0.45, 60, 200],
+];
+const EVENTOS_STREAM: [string, string, number, number, number][] = [
+  ['Pico de acesso derrubou servidores', '📈', 0.6, 20, 90], ['Ataque hacker', '🛡️', 0.8, 40, 180], ['Falha no data center', '🔥', 1, 30, 120], ['Atualização com bug no app', '🐞', 0.4, 60, 240],
+];
+
+const NOMES = ['Ana', 'Beto', 'Carla', 'Dona Lurdes', 'Edu', 'Fernanda', 'Gil', 'Helena', 'Igor', 'Júlia', 'Kleber', 'Lia', 'Marcos', 'Neide', 'Otávio', 'Paula', 'Rui', 'Sandra', 'Tião', 'Vera'];
+function reclamar(e: Estado, r: Rede, nota: number, texto: string) {
+  r.reclamacoes.unshift({ id: `rc${++e.seq}`, nome: `${sortear(NOMES)} ${String.fromCharCode(65 + entre(0, 25))}.`, nota, texto, dia: e.dia });
+  if (r.reclamacoes.length > 40) r.reclamacoes.length = 40;
+}
+
+// ---------- hora a hora ----------
+export function passoRedes(e: Estado, noticiar: (e: Estado, t: string, tipo?: 'bom' | 'ruim' | 'info') => void) {
+  garantirRedes(e);
+  const agora = agoraAbs(e);
+  for (const r of e.redes!) {
+    const pp = POR_PESSOA[r.tipo];
+    const cabo = r.tipo === 'cabo';
+    // evento acabou?
+    if (r.evento && r.evento.ate <= agora) {
+      if (r.jogador || e.canais.some((c) => c.jogador && c.operadora === r.id)) noticiar(e, `✅ ${r.nome}: ${r.evento.titulo.toLowerCase()} resolvido. Sinal normalizado.`, 'bom');
+      r.evento = undefined;
+    }
+    // novo evento
+    if (!r.evento && Math.random() < (cabo ? 0.025 : 0.02) * (1.4 - r.qualidade / 100) * (tem(r, 'nuvem') ? 0.5 : 1)) {
+      const [titulo, emoji, sev, a, b] = sortear(cabo ? EVENTOS_CABO : EVENTOS_STREAM);
+      const ideal = r.clientes / pp[0];
+      const rapidez = limitar(r.tecnicos / Math.max(1, ideal), 0.3, 1.5) * (tem(r, 'monitor') ? 1.4 : 1);
+      const dur = Math.round(entre(a, b) / rapidez);
+      r.evento = { titulo, emoji, severidade: Math.round(sev * (tem(r, 'redundancia') ? 0.4 : 1) * 100) / 100, inicio: agora, ate: agora + dur };
+      const afetadas = e.canais.filter((c) => c.operadora === r.id && c.noAr);
+      if (r.jogador) noticiar(e, `🚨 ${emoji} ${titulo} na sua rede! Previsão: ${Math.round(dur / 60 * 10) / 10} h. Mande a equipe de emergência.`, 'ruim');
+      else if (afetadas.some((c) => c.jogador)) noticiar(e, `🚨 ${emoji} ${titulo} na ${r.nome}: seu canal está fora do ar para os assinantes dela.`, 'ruim');
+      reclamar(e, r, 1, `${emoji} ${cabo ? 'Sem sinal' : 'Não carrega nada'} desde ${String(e.hora).padStart(2, '0')}h. ${titulo}?!`);
+    }
+    // chamados
+    const ev = r.evento && r.evento.ate > agora ? r.evento : null;
+    const novos = r.clientes * 1e6 * (cabo ? 0.00002 : 0.000014) * (1.6 - r.qualidade / 100) * (ev ? 1 + ev.severidade * 4 : 1) * (tem(r, 'decoder4k') ? 0.85 : 1);
+    const auto = tem(r, 'chatbot') ? 0.3 : 0;
+    const capac = (r.tecnicos * 0.12 + r.atendentes * 0.08 * (tem(r, 'crm') ? 1.5 : 1)) * (cabo ? 1 : 1.2);
+    r.fila = Math.max(0, r.fila + novos * (1 - auto) - capac);
+    r.chamadosSemana += Math.round(novos);
+    r.resolvidosSemana += Math.round(Math.min(capac, r.fila + novos));
+    // saúde da rede: sobrecarga e falta de técnicos derrubam; manutenção recupera
+    const carga = r.clientes / Math.max(0.01, r.capacidade);
+    const manutencao = limitar(r.tecnicos / Math.max(1, r.clientes / pp[0]), 0, 1.5);
+    r.qualidade = limitar(r.qualidade + (manutencao - 0.9) * 0.6 - Math.max(0, carga - 0.95) * 8 + (tem(r, 'fibra') || tem(r, 'cdn') ? 0.15 : 0), 20, 100);
+    // avaliação
+    const espera = r.fila / Math.max(1, novos * 4);
+    const alvo = limitar(4.7 - espera * 0.9 - (100 - r.qualidade) / 35 - (ev ? ev.severidade * 1.2 : 0) - Math.max(0, r.preco / (cabo ? 119 : 34) - 1) * 1.5, 1, 5);
+    r.avaliacao = Math.round((r.avaliacao + (alvo - r.avaliacao) * 0.08) * 100) / 100;
+    if (Math.random() < 0.25) {
+      if (alvo < 2.5) reclamar(e, r, entre(1, 2), sortear(cabo
+        ? ['Técnico não apareceu na visita marcada.', 'Fiquei 40 minutos esperando no atendimento.', 'Canal travando o dia inteiro.', 'Cobraram a mais na fatura!', 'Já é a terceira vez que cai esse mês.']
+        : ['O filme fica carregando…', 'App travou no meio da série.', 'Suporte não responde.', 'Catálogo fraco pelo preço.']));
+      else if (alvo > 3.8) reclamar(e, r, entre(4, 5), sortear(cabo
+        ? ['Instalação rápida, técnico educado. Nota 10!', 'Sinal perfeito, nem lembro que existe operadora.', 'Atendimento resolveu em 5 minutos.']
+        : ['Catálogo excelente!', 'Nunca travou, imagem linda.', 'As recomendações acertam sempre.']));
+      else reclamar(e, r, 3, sortear(['Ok, mas podia ser mais barato.', 'Funciona, às vezes oscila.', 'Atendimento mediano.']));
+    }
+  }
+}
+
+// ---------- semana ----------
+export function semanaRedes(e: Estado, noticiar: (e: Estado, t: string, tipo?: 'bom' | 'ruim' | 'info') => void) {
+  garantirRedes(e);
+  const semana = Math.floor(e.dia / 7);
+  for (const r of e.redes!) {
+    const cabo = r.tipo === 'cabo';
+    const atracao = cabo
+      ? r.pacote.filter((x) => x.incluido).reduce((t, x) => t + x.popularidade, 0) / 400
+      : (r.catalogo.filter((x) => x.ate >= e.dia).sort((a, b) => b.qualidade - a.qualidade).slice(0, 60).reduce((t, x) => t + x.qualidade, 0) / 2500) * (tem(r, 'recomendacao') ? 1.3 : 1);
+    const precoBase = cabo ? 119 : 34;
+    const premium = (cabo && tem(r, 'decoder4k')) || (!cabo && tem(r, 'stream4k')) ? 1.25 : 1;
+    const elasticidade = Math.max(0.2, 1 - (r.preco / (precoBase * premium) - 1) * 1.2);
+    const mercado = e.pop * (cabo ? 0.66 * r.cobertura : 0.6);
+    const entrada = Math.max(0, (mercado - r.clientes) * 0.02 * (r.avaliacao / 4) * Math.min(1.5, atracao) * elasticidade);
+    const churn = r.clientes * limitar(0.012 + (3.4 - r.avaliacao) * 0.012, 0.003, 0.08) * (tem(r, 'offline') ? 0.8 : 1);
+    r.clientes = Math.round(limitar(r.clientes + entrada - churn, 0.01, Math.max(r.capacidade * 1.1, 0.02)) * 1000) / 1000;
+    // dinheiro (só a rede do jogador tem caixa de verdade)
+    const receita = r.clientes * 1e6 * r.preco / 4.3;
+    const custoConteudo = cabo
+      ? r.clientes * 1e6 * r.pacote.filter((x) => x.incluido).reduce((t, x) => t + x.custo, 0) / 4.3
+      : r.catalogo.length * 15_000;
+    const infra = receita * 0.35;
+    const salarios = r.tecnicos * SALARIO[r.tipo][0] + r.atendentes * SALARIO[r.tipo][1];
+    const resultado = Math.round(receita - custoConteudo - infra - salarios);
+    if (r.jogador) {
+      r.fin = { assinaturas: Math.round(receita), conteudo: -Math.round(custoConteudo), infraestrutura: -Math.round(infra), salarios: -Math.round(salarios) };
+      r.caixa += resultado;
+      noticiar(e, `📊 ${r.nome}: semana com ${r.clientes.toFixed(2)} mi de clientes, avaliação ${r.avaliacao.toFixed(1)} ⭐ e resultado de ${dinheiro(resultado)}.`, resultado >= 0 ? 'bom' : 'ruim');
+    }
+    r.historico.push({ semana, clientes: r.clientes, avaliacao: r.avaliacao, resultado });
+    if (r.historico.length > 20) r.historico.shift();
+    r.chamadosSemana = 0;
+    r.resolvidosSemana = 0;
+    // NPC: ajusta equipe e capacidade sozinho
+    if (!r.jogador) {
+      const pp = POR_PESSOA[r.tipo];
+      r.tecnicos = Math.round(r.clientes / pp[0] * (0.8 + Math.random() * 0.4));
+      r.atendentes = Math.round(r.clientes / pp[1] * (0.8 + Math.random() * 0.4));
+      if (r.clientes / r.capacidade > 0.9) r.capacidade = Math.round(r.capacidade * 1.15 * 100) / 100;
+    }
+    // canais insatisfeitos saem do pacote da operadora mal avaliada
+    if (cabo && r.avaliacao < 2.6) {
+      for (const k of r.pacote) {
+        if (k.incluido && !k.emissora && Math.random() < 0.25) {
+          k.incluido = false;
+          if (r.jogador) noticiar(e, `📺 ${k.nome} desistiu do contrato com a ${r.nome} por causa da qualidade da rede.`, 'ruim');
+        }
+      }
+    }
+  }
+}
+
+// ---------- ações do jogador (dono da rede) ----------
+export function fundarRede(e: Estado, tipo: TipoRede, nome: string, cor: string, logo?: string) {
+  garantirRedes(e);
+  e.redes = e.redes!.filter((r) => !r.jogador);
+  const r = novaRede(e, tipo, nome, cor, true);
+  r.logo = logo;
+  e.redes.unshift(r);
+  return r;
+}
+
+export function contratarEquipe(e: Estado, quem: 'tecnicos' | 'atendentes', delta: number): string | null {
+  const r = minhaRede(e);
+  if (!r) return 'Funde sua rede primeiro.';
+  const novo = r[quem] + delta;
+  if (novo < 0) return 'Ninguém para dispensar.';
+  const custo = delta > 0 ? delta * 2000 : 0; // treinamento
+  if (r.caixa < custo) return 'Caixa insuficiente.';
+  r.caixa -= custo;
+  r[quem] = novo;
+  return null;
+}
+
+export const custoExpansaoRede = (e: Estado, r: Rede) => mil((r.tipo === 'cabo' ? 4_000_000 : 3_000_000) * (e.pop / 13) * (1 + r.capacidade / 3));
+export function expandirRede(e: Estado, alvo: 'capacidade' | 'cobertura'): string | null {
+  const r = minhaRede(e);
+  if (!r) return 'Funde sua rede primeiro.';
+  if (alvo === 'cobertura' && r.tipo !== 'cabo') return 'Streaming chega em todo lugar com internet.';
+  if (alvo === 'cobertura' && r.cobertura >= 1) return 'A cidade inteira já tem seu cabo.';
+  const custo = custoExpansaoRede(e, r);
+  if (r.caixa < custo) return `Caixa insuficiente: ${dinheiro(custo)}.`;
+  r.caixa -= custo;
+  if (alvo === 'capacidade') r.capacidade = Math.round((r.capacidade * 1.25 + 0.05) * 100) / 100;
+  else r.cobertura = Math.min(1, Math.round((r.cobertura + 0.1) * 100) / 100);
+  return null;
+}
+
+export function mudarPreco(e: Estado, preco: number): string | null {
+  const r = minhaRede(e);
+  if (!r) return 'Funde sua rede primeiro.';
+  r.preco = limitar(Math.round(preco), r.tipo === 'cabo' ? 49 : 9, r.tipo === 'cabo' ? 399 : 99);
+  return null;
+}
+
+/** Equipe de emergência: corta pela metade o tempo de um evento (custa caro). */
+export function emergencia(e: Estado): string | null {
+  const r = minhaRede(e);
+  if (!r?.evento) return 'Nenhuma falha agora.';
+  if (r.evento.emergencia) return 'A equipe de emergência já está lá.';
+  const custo = mil(300_000 * (e.pop / 13));
+  if (r.caixa < custo) return 'Caixa insuficiente.';
+  r.caixa -= custo;
+  const agora = agoraAbs(e);
+  r.evento.ate = agora + Math.max(5, Math.round((r.evento.ate - agora) / 2));
+  r.evento.emergencia = true;
+  return null;
+}
+
+export function pesquisarRede(e: Estado, id: string): string | null {
+  const r = minhaRede(e);
+  const t = TEC_REDE[id];
+  if (!r || !t) return 'Indisponível.';
+  if (tem(r, id)) return 'Já pesquisado.';
+  if (r.pesquisando) return 'Já há uma pesquisa em andamento.';
+  if (!t.requer.every((x) => tem(r, x))) return 'Pesquise os requisitos antes.';
+  const custo = mil(t.custo * (e.pop / 13));
+  if (r.caixa < custo) return `Caixa insuficiente: ${dinheiro(custo)}.`;
+  r.caixa -= custo;
+  r.pesquisando = { id, pontos: 0 };
+  return null;
+}
+
+/** Pesquisa anda 1 ponto por hora para cada 10 engenheiros/técnicos (mínimo 2). */
+export function passoPesquisaRede(e: Estado, noticiar: (e: Estado, t: string, tipo?: 'bom' | 'ruim' | 'info') => void) {
+  const r = minhaRede(e);
+  if (!r?.pesquisando) return;
+  const t = TEC_REDE[r.pesquisando.id];
+  r.pesquisando.pontos += Math.max(2, r.tecnicos / 10);
+  if (r.pesquisando.pontos < t.pontos) return;
+  r.pesquisas.push(t.id);
+  r.pesquisando = undefined;
+  if (t.id === 'fibra' || t.id === 'docsis') r.capacidade = Math.round(r.capacidade * 1.3 * 100) / 100;
+  if (t.id === 'cdn' || t.id === 'fibra') r.qualidade = Math.min(100, r.qualidade + 8);
+  noticiar(e, `🔬 ${r.nome} concluiu: ${t.emoji} ${t.nome}.`, 'bom');
+}
+
+export function alternarCanal(e: Estado, id: string): string | null {
+  const r = minhaRede(e);
+  const k = r?.pacote.find((x) => x.id === id);
+  if (!r || !k) return 'Canal não encontrado.';
+  k.incluido = !k.incluido;
+  return null;
+}
+
+/** Streaming: licencia um título do mercado para o catálogo (180 dias). */
+export function licenciarParaCatalogo(e: Estado, programaId: string): string | null {
+  const r = minhaRede(e);
+  const p = e.programas[programaId];
+  if (!r || r.tipo !== 'streaming' || !p) return 'Indisponível.';
+  if (r.catalogo.some((x) => x.titulo === p.titulo)) return 'Esse título já está no catálogo.';
+  const custo = mil(p.preco * 0.6);
+  if (r.caixa < custo) return `Caixa insuficiente: ${dinheiro(custo)}.`;
+  r.caixa -= custo;
+  r.catalogo.unshift({ id: `t${++e.seq}`, titulo: p.titulo, genero: p.genero, qualidade: p.qualidade, ate: e.dia + 180, views: 0 });
+  return null;
+}
+
+/** Streaming: produz um original (quanto maior o orçamento, melhor). */
+export function produzirOriginal(e: Estado, genero: GeneroId, orcamento: number): string | null {
+  const r = minhaRede(e);
+  if (!r || r.tipo !== 'streaming') return 'Indisponível.';
+  if (r.caixa < orcamento) return 'Caixa insuficiente.';
+  r.caixa -= orcamento;
+  const q = Math.round(limitar(30 + Math.log10(orcamento / 100_000 + 1) * 28 + entre(-10, 10) + (tem(r, 'stream4k') ? 5 : 0), 15, 98));
+  const g = GENEROS[genero];
+  r.catalogo.unshift({ id: `t${++e.seq}`, titulo: `${sortear(g.palavrasA)} ${sortear(g.palavrasB)}`, genero, qualidade: q, ate: e.dia + 3650, original: true, views: 0 });
+  return null;
+}
+
+/** Emissora: escolhe (ou troca) a operadora de cabo. */
+export function trocarOperadora(e: Estado, c: Canal, redeId: string): string | null {
+  const r = redePorId(e, redeId);
+  if (!r || r.tipo !== 'cabo') return 'Operadora não encontrada.';
+  if (c.operadora === redeId) return null;
+  const antiga = redePorId(e, c.operadora);
+  if (antiga) antiga.pacote = antiga.pacote.filter((k) => k.emissora !== c.id);
+  c.operadora = redeId;
+  r.pacote.push({ id: `em-${c.id}`, nome: c.nome, nicho: 'Emissora', popularidade: Math.round(c.prestigio), custo: 0, incluido: true, emissora: c.id });
+  return null;
+}
+
+export const nomeRegiao = (e: Estado) => REGIOES.find((r) => r.id === e.regiao)?.nome || '';
