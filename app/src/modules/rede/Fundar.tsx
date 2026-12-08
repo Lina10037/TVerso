@@ -5,7 +5,7 @@ import type { TipoEmissora } from '../../jogo/tipos';
 import type { ConfigJogo } from '../../jogo/motor';
 import LogoEmissora, { lerLogo } from '../../components/LogoEmissora';
 
-const CORES = ['#ff4d58', '#f5c451', '#ff8a3d', '#e84393', '#3ddc97', '#00b8d9'];
+const CORES = ['#2f7bff', '#7b5cff', '#00b8d9', '#3ddc97', '#f5c451', '#ff8a3d', '#e84393', '#ff4d58'];
 
 const TIPOS: { id: TipoEmissora | 'web'; nome: string; desc: string; breve?: boolean }[] = [
   { id: 'aberta', nome: '📡 TV Aberta', desc: 'Comerciais e público grande na região. Precisa de concessão de canal e transmissor. Segue a classificação indicativa.' },

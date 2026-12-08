@@ -1,12 +1,16 @@
 /* ===== TVerso — tema escuro de estúdio ===== */
 :root {
-  --fundo: #0b0d12;
-  --painel: #131720;
-  --painel-2: #1a1f2b;
-  --borda: #262c3a;
+  --fundo: #070b14;
+  --painel: #0f1524;
+  --painel-2: #162036;
+  --borda: #222d45;
   --texto: #eef0f5;
   --suave: #8b93a7;
-  --vermelho: #ff4d58;
+  --vermelho: #2f7bff; /* cor de destaque (azul) */
+  --azul: #2f7bff;
+  --roxo: #7b5cff;
+  --ciano: #19d3c5;
+  --rosa: #ff3d9a;
   --ouro: #f5c451;
   --raio: 16px;
   --cor-funcao: var(--vermelho);
@@ -30,7 +34,7 @@ h1, h2, h3 { margin: 0; }
 
 /* ----- Logo ----- */
 .logo { display: inline-flex; align-items: center; font-family: var(--titulo); font-size: 30px; letter-spacing: 1px; line-height: 1; }
-.logo__tv { background: linear-gradient(180deg, #ff5b65, #c8102e); color: #fff; padding: 4px 8px 2px; border-radius: 8px; margin-right: 3px; box-shadow: 0 4px 18px rgba(255, 77, 88, .35); }
+.logo__tv { background: linear-gradient(180deg, #4d8fff, #1546b8); color: #fff; padding: 4px 8px 2px; border-radius: 8px; margin-right: 3px; box-shadow: 0 4px 18px rgba(47, 123, 255, .35); }
 .logo__erso { color: var(--texto); }
 .logo--grande { font-size: 64px; }
 .logo--grande .logo__tv { border-radius: 14px; padding: 6px 14px 2px; }
@@ -42,13 +46,13 @@ h1, h2, h3 { margin: 0; }
 .botao { border: 0; border-radius: 12px; padding: 12px 18px; font-weight: 600; transition: transform .1s, background .2s, opacity .2s; }
 .botao:active { transform: scale(.97); }
 .botao:disabled { opacity: .4; cursor: not-allowed; }
-.botao--principal { background: linear-gradient(180deg, #ff5b65, #d91f35); color: #fff; box-shadow: 0 8px 24px rgba(255, 77, 88, .3); }
+.botao--principal { background: linear-gradient(180deg, #4d8fff, #1d5fe6); color: #fff; box-shadow: 0 8px 24px rgba(47, 123, 255, .3); }
 .botao--fantasma { background: transparent; border: 1px solid var(--borda); color: var(--suave); text-align: left; }
 .botao--fantasma:hover { color: var(--texto); background: var(--painel-2); }
 
 /* ----- Entrada ----- */
 .entrada { min-height: 100vh; display: grid; place-items: center; padding: 24px; position: relative; overflow: hidden; }
-.entrada__luz { position: absolute; inset: -30%; background: radial-gradient(circle at 30% 20%, rgba(255, 77, 88, .22), transparent 45%), radial-gradient(circle at 75% 80%, rgba(245, 196, 81, .14), transparent 45%); pointer-events: none; }
+.entrada__luz { position: absolute; inset: -30%; background: radial-gradient(circle at 30% 20%, rgba(47, 123, 255, .22), transparent 45%), radial-gradient(circle at 75% 80%, rgba(245, 196, 81, .14), transparent 45%); pointer-events: none; }
 .entrada__caixa { position: relative; width: 100%; max-width: 440px; background: rgba(19, 23, 32, .85); backdrop-filter: blur(12px); border: 1px solid var(--borda); border-radius: 24px; padding: 32px 28px; display: flex; flex-direction: column; gap: 12px; text-align: center; align-items: center; }
 .entrada__slogan { font-family: var(--titulo); font-size: 26px; letter-spacing: 1px; color: var(--ouro); margin: 4px 0 0; }
 .entrada__texto { color: var(--suave); margin: 0; }
@@ -92,7 +96,7 @@ h1, h2, h3 { margin: 0; }
 .lateral__rodape { display: flex; flex-direction: column; gap: 8px; }
 
 .conteudo { flex: 1; min-width: 0; display: flex; flex-direction: column; }
-.topo { display: flex; align-items: center; gap: 14px; padding: 16px 28px; border-bottom: 1px solid var(--borda); background: rgba(11, 13, 18, .85); backdrop-filter: blur(10px); position: sticky; top: 0; z-index: 5; }
+.topo { display: flex; align-items: center; gap: 14px; padding: 16px 28px; border-bottom: 1px solid var(--borda); background: rgba(7, 11, 20, .85); backdrop-filter: blur(10px); position: sticky; top: 0; z-index: 5; }
 .topo__menu { display: none; background: var(--painel-2); border: 1px solid var(--borda); border-radius: 10px; width: 40px; height: 40px; font-size: 18px; }
 .topo__titulo { flex: 1; }
 .topo__titulo small { color: var(--cor-funcao); font-weight: 600; font-size: 12px; text-transform: uppercase; letter-spacing: 1px; }

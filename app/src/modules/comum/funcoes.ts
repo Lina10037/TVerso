@@ -36,7 +36,7 @@ export const FUNCOES: Record<FuncaoId, Funcao> = {
     nome: 'CEO da Rede',
     titulo: 'Sua emissora',
     icone: '🏢',
-    cor: '#ff4d58',
+    cor: '#2f7bff',
     resumo: 'Crie sua emissora aberta ou a cabo, monte a grade e dispute audiência e prestígio.',
     recursos: ['TV aberta ou a cabo', 'Programas originais', 'Compra de programas de produtoras', 'Filmes, séries e documentários licenciados', 'Grade semanal', 'Gestão financeira'],
     indicadores: [
