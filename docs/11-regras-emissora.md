@@ -126,3 +126,17 @@ Em cada telejornal da grade, o botão 📝 abre a pauta da data daquele dia: esc
 **Bloco infantil.** O programa de bloco exibe desenhos do seu acervo (séries infantis, animes e filmes de animação). Sem desenhos, ele rende pouco. Cada desenho exibido conta episódio, licença e royalty.
 
 **Royalties.** No Mercado, séries e filmes podem ser licenciados de dois jeitos: compra da licença (paga tudo agora) ou com **royalty** (entrada de 20% + um valor a cada exibição). No Estúdio, seus originais (séries e filmes) podem ser **licenciados para outras emissoras**: elas pagam a taxa de licenciamento (mínimo garantido) e um royalty a cada exibição, que entra no seu caixa.
+
+## Atualização: mercado vivo, pré-estreia, formatos, plantão, reações e laboratório
+
+**Concessão.** Digite o número do canal (2 a 69) e o jogo mostra na hora se está livre ou de quem é. VHF (2–13) dá +5% de cobertura e custa mais. No multiplayer precisa do script 007.
+
+**Mercado vivo.** Toda hora as produtoras (Estúdios Lumen, Aurora Filmes, Sakura Distribuidora…) lançam novidades. Alguns filmes chegam **antes da estreia**: dá para **encomendar a pré-estreia** (35% mais caro). O filme chega no dia do lançamento, ninguém mais compra e a primeira exibição é exclusiva (+35% de público). Depois do lançamento, compra normal.
+
+**Programas da casa e formatos licenciados.** Quem exibe escolhe o **apresentador** (do elenco fixo, sem cachê, ou do banco de talentos, com cachê por programa e contraproposta) e o **tipo de conteúdo**: Família, Popular (mais barato), Jovem ou Premium (mais caro). Também dá para licenciar programas da casa (formatos) para outras emissoras: elas escolhem o próprio apresentador e conteúdo e pagam royalty.
+
+**Reações ao vivo.** A TV mostra quantas pessoas assistem cada canal agora (👀), o humor do público (😍 👍 😐 👎 😴) e um comentário da crítica (muda a cada 10 min).
+
+**Plantão.** Acontecimentos importantes (incêndio, assalto, temporal, celebridade…) disparam a tela de alerta em qualquer página. Mande uma equipe (repórter, equipe completa ou helicóptero). Se chegar antes da concorrência é **furo**: plantão ao vivo (+40% de audiência por alguns minutos), prestígio e uma matéria **exclusiva** na pauta do telejornal de hoje e amanhã. Se ninguém for, a concorrência dá o furo. Matérias polêmicas podem virar processo; na Redação dá para apagar qualquer matéria.
+
+**Laboratório.** 29 tecnologias em 8 áreas (câmeras, sinal, nicho, áudio, jornalismo, comercial, estúdio e laboratório), com pré-requisitos. Pague para começar; os pesquisadores geram pontos toda hora até concluir. Contrate pesquisadores (salário semanal) e amplie o laboratório (até nível 5) para pesquisar mais rápido.

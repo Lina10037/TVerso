@@ -3,13 +3,15 @@
 // duração real e os intervalos comerciais ocupam minutos da grade.
 // Todas as funções recebem uma cópia do estado e a alteram diretamente.
 import {
-  ANUNCIANTES, CARREGAMENTO_CABO, EVENTOS, FAIXAS, GENEROS, NUMEROS_CANAL, POP, PRECO_MILHAO, REGIOES, RIVAIS,
-  TRANSMISSORES, TV_LIGADA, PUBLICOS_CANAL, bonusConcessao, entre, faixaDaHora, gerarPrograma, limitar, mixPublico, precoConcessao, sortear, dinheiro,
+  ANUNCIANTES, PRODUTORAS_NPC, CARREGAMENTO_CABO, EVENTOS, FAIXAS, GENEROS, NUMEROS_CANAL, POP, PRECO_MILHAO, REGIOES, RIVAIS,
+  TRANSMISSORES, TV_LIGADA, PUBLICOS_CANAL, TONS, bonusConcessao, entre, faixaDaHora, gerarPrograma, limitar, mixPublico, precoConcessao, sortear, dinheiro,
 } from './dados';
-import { agoraNaRegiao, diaDaSemana, hhmm, segundaDe } from './tempo';
+import { agoraNaRegiao, dataTexto, diaDaSemana, hhmm, segundaDe } from './tempo';
 import { diaDaProdutora, registrarAudienciaProducao, rodadaDeOfertas, semanaDaProdutora } from './produtoraSingle';
-import type { Canal, Categoria, Contrato, Estado, FaixaId, GeneroId, Intervalo, ItemAcervo, ItemGrade, Noticia, Post, Programa, PublicoCanal, Slot, TipoEmissora } from './tipos';
+import type { Canal, Categoria, Contrato, Estado, FaixaId, GeneroId, Intervalo, ItemAcervo, ItemGrade, Noticia, Post, Programa, PublicoCanal, Slot, TipoEmissora, TomConteudo } from './tipos';
 import { porId } from './talentos';
+import { TEC, efeito, lab, pontosPorHora, SALARIO_PESQUISADOR, MAX_PESQUISADORES, custoNivelLab } from './pesquisa';
+import { EQUIPES, interesseDe, novoPlantao, type TipoEquipe } from './plantao';
 import { avaliarPauta, ehDesenho, tipoDePauta, type ResultadoPauta } from './pauta';
 import { aplicarPremios, cerimonia, mesDoDia, nomeDoMes, registrarMes } from './premios';
 import { ANUNCIO, TELEVENDAS, atencaoMedia, melhoresAnuncios, minutosDe, preencherAnuncios, segundosDe } from './anuncios';
@@ -466,6 +468,13 @@ export function novoJogo(cfg: ConfigJogo, quando = new Date()): Estado {
 }
 
 // ---------- implantação (antes de entrar no ar) ----------
+/** Número de canal: 2 a 69 e sem dono na região. */
+export function situacaoCanal(e: Estado, numero: number): string | null {
+  if (!Number.isInteger(numero) || numero < 2 || numero > 69) return 'Número inválido: use de 2 a 69.';
+  const dono = e.canais.find((c) => c.concessao && c.numero === numero && !c.jogador);
+  return dono ? `O canal ${numero} já é da ${dono.nome}.` : null;
+}
+
 export function numerosLivres(e: Estado) {
   const usados = new Set(e.canais.filter((c) => c.concessao).map((c) => c.numero));
   return NUMEROS_CANAL.filter((n) => !usados.has(n));
@@ -503,7 +512,8 @@ export function comprarConcessao(e: Estado, numero: number): string | null {
   const eu = jogadorDe(e);
   if (!temAberta(eu)) return 'Só emissoras de TV aberta precisam de concessão.';
   if (eu.concessao) return 'Você já tem uma concessão.';
-  if (!numerosLivres(e).includes(numero)) return 'Esse canal já tem dono.';
+  const ocupado = situacaoCanal(e, numero);
+  if (ocupado) return ocupado;
   const preco = mil(precoConcessao(numero) * fator(e));
   if (eu.caixa < preco) return 'Caixa insuficiente.';
   lancar(eu, 'investimentos', -preco);
@@ -558,19 +568,30 @@ export function colocarNoAr(e: Estado): string | null {
 export function atratividade(e: Estado, c: Canal, p: Programa | null, item: ItemAcervo | null, h: number, publico: number): number {
   if (!p || !item) return 0.08; // programação local / preenchimento
   const g = GENEROS[p.genero];
-  const q = p.qualidade / 100;
+  const q = Math.min(100, p.qualidade + (g.formato === 'casa' ? efeito(e, c, 'qualidadeCasa') : 0)) / 100;
   let a = (0.15 + Math.pow(q, 1.3)) * g.afinidade[publico];
+  if (c.jogador && e.pesquisa?.feitas.length) {
+    a *= 1 + efeito(e, c, 'audiencia');
+    if (p.genero === 'esporte' || p.genero === 'documentario') a *= 1 + efeito(e, c, 'esporte');
+  }
   a *= 0.35 + 0.65 * item.frescor;
   a *= g.horasBoas.includes(h) ? 1.15 : 0.85;
   if (publico === 0 && p.classificacao >= 14) a *= 0.1;
   a *= 0.85 + 0.3 * (c.prestigio / 100);
   if (e.evento?.genero === p.genero) a *= e.evento.bonus || 1;
   if (p.formato === 'serie' && item.exibidos > 0) a *= 1.05; // público fiel
+  if (item.estreia && item.exibidos === 0) a *= 1.35; // estreia exclusiva (pré-estreia encomendada)
+  if (g.formato === 'casa') {
+    // quem exibe escolhe o apresentador e o tipo de conteúdo (vale também para formatos licenciados)
+    if (item.tom) a *= TONS[item.tom].publico[publico];
+    const ap = item.apresentador ? porId(item.apresentador) : null;
+    if (ap) a *= 0.92 + (ap.fama / 100) * 0.2 + (ap.talento / 100) * 0.08;
+  }
   if (p.premios) a *= 1 + Math.min(0.12, p.premios * 0.04); // premiado no Tapete Vermelho
   if (c.publico && c.publico !== 'livre' && c.tipo === 'cabo') {
     // canal segmentado: o seu público vira fã; os outros quase não aparecem
     const alvo = PUBLICOS_CANAL[c.publico].idx;
-    a *= alvo === publico ? 1.45 : 0.55;
+    a *= alvo === publico ? 1.45 + efeito(e, c, 'nicho') : 0.55;
     if (c.publico === 'nostalgico' && p.ano <= 2000) a *= 1.3;
     if (c.publico === 'infantil' && p.classificacao >= 12) a *= 0.3;
     if (c.publico === 'adulto' && p.classificacao >= 16) a *= 1.15;
@@ -613,7 +634,10 @@ export function calcularMinuto(e: Estado) {
     const pos = posicoes[i];
     if (!c.noAr) return null;
     const sat = 1 - Math.max(0, minutosComerciaisNaHora(linhas[i], m) - LIMITE_COMERCIAL) * 0.03;
+    if (pos?.item?.aguardando && pos.item.aguardando > e.dia) return { p: null, item: null, mult: 1 }; // filme ainda não chegou
     const pauta = pos?.p ? pautaDoTrecho(e, c, d, pos.tr.hora) : null;
+    const plantao = c.jogador && (e.redacao?.noArAte || 0) > agoraAbs(e) ? 1.4 + efeito(e, c, 'plantao') : 1;
+    if (plantao > 1) return { p: pos?.p || null, item: pos?.item || null, mult: plantao, plantao: true };
     if (pos?.it.tipo === 'prog' && pos.p && pos.item) return { p: pos.p, item: pos.item, mult: sat * (pauta?.fator ?? 1) };
     if (pos?.it.tipo === 'intervalo') {
       const aten = atencaoMedia(pos.tr.anuncios || []);
@@ -629,7 +653,8 @@ export function calcularMinuto(e: Estado) {
     const atr = e.canais.map((c, i) => {
       const b = bases[i];
       if (!b) return 0;
-      return Math.pow(atratividade(e, c, b.p, b.item, h, pub) * b.mult, 2);
+      const base = 'plantao' in b && b.plantao ? Math.max(0.5, atratividade(e, c, b.p, b.item, h, pub)) : atratividade(e, c, b.p, b.item, h, pub);
+      return Math.pow(base * b.mult, 2);
     });
     const soma = atr.reduce((a, b) => a + b, 0) + OUTROS * OUTROS;
     e.canais.forEach((c, i) => { aud[i] += espectadores * (atr[i] / soma) * alcance(e, c); });
@@ -653,7 +678,7 @@ export function calcularMinuto(e: Estado) {
         if (c.jogador && cumprirContratos(e, c, an.anunciante, pontos, h)) continue;
         const receita = an.tipo === 'televenda'
           ? an.fixo * f
-          : aud[i] * PRECO_MILHAO * FAIXAS[faixaDaHora(h)].preco * (an.segundos / 60) / 10 * an.valor * (c.tipo === 'cabo' ? 0.6 : 1);
+          : aud[i] * PRECO_MILHAO * FAIXAS[faixaDaHora(h)].preco * (an.segundos / 60) / 10 * an.valor * (c.tipo === 'cabo' ? 0.6 : 1) * (1 + efeito(e, c, 'comerciais'));
         lancar(c, 'comerciais', Math.round(receita));
       }
     }
@@ -680,13 +705,19 @@ export function calcularMinuto(e: Estado) {
   }
   if (m % 60 === 30 && Math.random() < 0.35) postRobo(e, d, m, agora);
   if (m % 60 === 15) rodadaDeOfertas(e);
+  if (m % 60 === 5) novidadesDoMercado(e);
+  if (m % 60 === 0) passoPesquisa(e);
+  passoPlantao(e);
 }
 
 function exibir(e: Estado, c: Canal, p: Programa, item: ItemAcervo, h: number, f: number, ep?: number) {
+  if (item.aguardando && item.aguardando > e.dia) return;
+  if (item.estreia && item.exibidos === 0 && c.jogador) noticiar(e, `🌟 Estreia exclusiva de "${p.titulo}" agora na ${c.nome}!`, 'bom');
   item.exibidos++;
   pagarRoyalty(e, c, item);
   if (p.formato === 'casa') {
-    lancar(c, 'producao', -Math.round(p.preco * (c.tipo === 'cabo' ? 0.4 : 1)));
+    lancar(c, 'producao', -Math.round(p.preco * (c.tipo === 'cabo' ? 0.4 : 1) * (item.tom ? TONS[item.tom].custo : 1) * (1 - efeito(e, c, 'custoProducao'))));
+    if (item.apresentador && !c.contratados?.some((k) => k.talento === item.apresentador)) lancar(c, 'producao', -(item.apresentadorCache ?? porId(item.apresentador)?.cache ?? 0));
     item.frescor = Math.max(0.3, item.frescor - 0.02);
   }
   if (violaClassificacao(c, p, h)) {
@@ -778,6 +809,155 @@ function exibirDesenhos(e: Estado, c: Canal, slotIds: string[]) {
   }
 }
 
+// ---------- laboratório de pesquisa ----------
+export const agoraAbs = (e: Estado) => e.dia * DIA_MIN + e.minuto;
+
+function passoPesquisa(e: Estado) {
+  const l = e.pesquisa;
+  if (!l?.atual) return;
+  const t = TEC[l.atual.id];
+  if (!t) { l.atual = undefined; return; }
+  l.atual.pontos += pontosPorHora(e);
+  if (l.atual.pontos < t.pontos) return;
+  l.feitas.push(t.id);
+  l.atual = undefined;
+  const eu = jogadorDe(e);
+  if (t.efeito.cobertura && temAberta(eu) && eu.transmissor) eu.cobertura = Math.min(1, eu.cobertura + t.efeito.cobertura);
+  if (t.efeito.assinantes && temCabo(eu) && eu.contratoCabo) eu.assinantes *= 1 + t.efeito.assinantes;
+  eu.prestigio = Math.min(100, eu.prestigio + 1);
+  noticiar(e, `🔬 Pesquisa concluída: ${t.emoji} ${t.nome}! ${t.desc}`, 'bom');
+}
+
+export function pesquisar(e: Estado, id: string): string | null {
+  const l = lab(e);
+  const t = TEC[id];
+  const eu = jogadorDe(e);
+  if (!t) return 'Tecnologia não encontrada.';
+  if (l.feitas.includes(id)) return 'Já pesquisada.';
+  if (l.atual) return `O laboratório já está pesquisando ${TEC[l.atual.id]?.nome}. Espere terminar ou cancele.`;
+  if (!t.requer.every((r) => l.feitas.includes(r))) return `Precisa antes: ${t.requer.filter((r) => !l.feitas.includes(r)).map((r) => TEC[r]?.nome).join(', ')}.`;
+  const custo = mil(t.custo * fator(e));
+  if (eu.caixa < custo) return `Caixa insuficiente: começar custa ${dinheiro(custo)}.`;
+  lancar(eu, 'investimentos', -custo);
+  l.atual = { id, pontos: 0 };
+  noticiar(e, `🔬 O laboratório começou a pesquisar ${t.nome}.`, 'info');
+  return null;
+}
+
+export function cancelarPesquisa(e: Estado) {
+  if (e.pesquisa) e.pesquisa.atual = undefined;
+}
+
+export function mudarPesquisadores(e: Estado, delta: number): string | null {
+  const l = lab(e);
+  const novo = l.pesquisadores + delta;
+  if (novo < 0) return 'Nenhum pesquisador para dispensar.';
+  if (novo > MAX_PESQUISADORES(l.nivel)) return `O laboratório nível ${l.nivel} comporta ${MAX_PESQUISADORES(l.nivel)} pesquisadores. Amplie o laboratório.`;
+  l.pesquisadores = novo;
+  return null;
+}
+
+export function ampliarLaboratorio(e: Estado): string | null {
+  const l = lab(e);
+  if (l.nivel >= 5) return 'O laboratório já está no nível máximo.';
+  const custo = mil(custoNivelLab(l.nivel) * fator(e));
+  const eu = jogadorDe(e);
+  if (eu.caixa < custo) return `Caixa insuficiente: a ampliação custa ${dinheiro(custo)}.`;
+  lancar(eu, 'investimentos', -custo);
+  l.nivel++;
+  noticiar(e, `🔬 Laboratório ampliado para o nível ${l.nivel}: cabem ${MAX_PESQUISADORES(l.nivel)} pesquisadores e as pesquisas andam mais rápido.`, 'bom');
+  return null;
+}
+
+// ---------- plantão (jornalismo) ----------
+function redacao(e: Estado) {
+  if (!e.redacao) e.redacao = { ativo: null, materias: [], furos: 0 };
+  return e.redacao;
+}
+
+function passoPlantao(e: Estado) {
+  const r = redacao(e);
+  const agora = agoraAbs(e);
+  const eu = jogadorDe(e);
+  if (!r.ativo) {
+    // em média, um acontecimento importante a cada ~3 horas (de dia)
+    if (e.hora >= 6 && e.hora <= 23 && Math.random() < 0.25 / 60) {
+      r.ativo = novoPlantao(`pl${++e.seq}`, agora, e.regiao);
+      noticiar(e, `🚨 PLANTÃO: ${r.ativo.titulo}. Mande uma equipe antes da concorrência!`, 'info');
+    }
+    return;
+  }
+  const p = r.ativo;
+  if (p.equipe && agora >= p.equipe.chega) {
+    const exclusiva = p.equipe.chega <= p.rival;
+    const eq = EQUIPES[p.equipe.tipo];
+    r.materias.unshift({
+      id: `x${++e.seq}`, titulo: p.titulo, emoji: p.emoji, editoria: p.editoria, dia: e.dia, exclusiva,
+      qualidade: Math.min(100, eq.qualidade + p.gravidade * 3), polemica: Math.random() < 0.18, interesse: interesseDe(p.editoria),
+    });
+    if (r.materias.length > 30) r.materias.length = 30;
+    r.noArAte = agora + 8 + p.gravidade * 4;
+    if (exclusiva) { r.furos++; eu.prestigio = Math.min(100, eu.prestigio + p.gravidade); }
+    noticiar(e, exclusiva
+      ? `📡 FURO! Sua equipe chegou primeiro: "${p.titulo}". Plantão no ar e matéria exclusiva para o telejornal.`
+      : `📡 Sua equipe chegou, mas a concorrência já estava lá: "${p.titulo}". A matéria entra no telejornal, sem exclusividade.`, exclusiva ? 'bom' : 'info');
+    r.ativo = null;
+    return;
+  }
+  if (!p.equipe && agora >= p.expira) {
+    const rivais = e.canais.filter((c) => !c.jogador && c.noAr);
+    const rival = rivais.length ? rivais[Math.floor(Math.random() * rivais.length)] : null;
+    if (rival && !rival.remoto) rival.prestigio = Math.min(100, rival.prestigio + 1);
+    noticiar(e, `${rival ? rival.nome : 'A concorrência'} deu o furo: "${p.titulo}". Sua emissora ficou de fora.`, 'ruim');
+    r.ativo = null;
+  }
+}
+
+export function enviarEquipe(e: Estado, tipo: TipoEquipe): string | null {
+  const r = redacao(e);
+  const p = r.ativo;
+  const eu = jogadorDe(e);
+  if (!p) return 'Nenhum plantão agora.';
+  if (p.equipe) return 'Sua equipe já está a caminho.';
+  const eq = EQUIPES[tipo];
+  if (eq.requer && !e.pesquisa?.feitas.includes(eq.requer)) return `Precisa pesquisar ${TEC[eq.requer]?.nome} no laboratório.`;
+  const custo = mil(eq.custo * fator(e));
+  if (eu.caixa < custo) return 'Caixa insuficiente.';
+  lancar(eu, 'producao', -custo);
+  const minutos = Math.max(5, Math.round(eq.minutos * (1 - Math.min(0.6, efeito(e, eu, 'jornalismo')))));
+  p.equipe = { tipo, chega: agoraAbs(e) + minutos };
+  return null;
+}
+
+export function ignorarPlantao(e: Estado) {
+  const r = redacao(e);
+  if (r.ativo) r.ignorado = r.ativo.id;
+}
+
+export function apagarMateria(e: Estado, id: string): string | null {
+  const r = redacao(e);
+  if (!r.materias.some((m) => m.id === id)) return 'Matéria não encontrada.';
+  r.materias = r.materias.filter((m) => m.id !== id);
+  return null;
+}
+
+/** Matérias polêmicas que ficam no ar podem virar processo. */
+function processosDoDia(e: Estado) {
+  const r = e.redacao;
+  if (!r) return;
+  const eu = jogadorDe(e);
+  for (const m of r.materias) {
+    if (!m.polemica || e.dia - m.dia < 1) continue;
+    m.polemica = false;
+    if (Math.random() < 0.4) {
+      const multa = mil(150_000 * fator(e));
+      lancar(eu, 'multas', -multa);
+      eu.prestigio = Math.max(0, eu.prestigio - 3);
+      noticiar(e, `⚖️ A matéria "${m.titulo}" gerou um processo: multa de ${dinheiro(multa)} e −3 de prestígio. (Dava para ter apagado a matéria.)`, 'ruim');
+    }
+  }
+}
+
 // ---------- relógio em tempo real ----------
 /** Avança a simulação até o horário real da região. Devolve true se algo mudou. */
 export function sincronizar(e: Estado, quando = new Date()): boolean {
@@ -823,6 +1003,9 @@ function novoDia(e: Estado) {
   if (e.mes && e.mes.id !== mesDoDia(e.dia)) tapeteVermelho(e);
 
   e.canais.forEach((c) => c.acervo.forEach((i) => { i.frescor = Math.min(1, i.frescor + 0.06); }));
+  for (const i of jogadorDe(e).acervo) {
+    if (i.aguardando === e.dia) noticiar(e, `🎬 "${e.programas[i.programaId]?.titulo}" estreou hoje e já está liberado no seu acervo.`, 'bom');
+  }
 
   const eu = jogadorDe(e);
   eu.contratos = eu.contratos.filter((k) => {
@@ -836,6 +1019,7 @@ function novoDia(e: Estado) {
   e.evento = Math.random() < 0.3 ? sortear(EVENTOS) : null;
   if (e.evento) noticiar(e, e.evento.texto, 'info');
 
+  processosDoDia(e);
   diaDaProdutora(e);
   if (diaSemana(e) === 0) fecharSemana(e);
   else if (Math.random() < 0.4) renovarOfertas(e, 2);
@@ -876,6 +1060,7 @@ function fecharSemana(e: Estado) {
     if (c.emprestimo > 0) lancar(c, 'juros', -Math.round(c.emprestimo * 0.02));
     // elenco fixo: salário semanal; estrelas dão prestígio
     for (const k of c.contratados || []) lancar(c, 'producao', -k.salario);
+    if (c.jogador && e.pesquisa?.pesquisadores) lancar(c, 'investimentos', -mil(e.pesquisa.pesquisadores * SALARIO_PESQUISADOR * fator(e)));
     if ((c.contratados || []).some((k) => (porId(k.talento)?.fama || 0) >= 70)) c.prestigio = Math.min(100, c.prestigio + 1);
     const media = c.horasMedidas ? c.somaPontos / c.horasMedidas : 0;
     const resultado = Object.values(c.fin).reduce((a, b) => a + (b || 0), 0) - (c.fin.emprestimos || 0);
@@ -918,6 +1103,34 @@ function qualidadeGrade(e: Estado, c: Canal) {
 }
 
 // ---------- mercado e contratos ----------
+/** Toda hora as produtoras lançam algo novo no mercado (às vezes filmes que ainda vão estrear). */
+export function novidadesDoMercado(e: Estado) {
+  if (Math.random() > 0.7) return;
+  const n = Math.random() < 0.25 ? 2 : 1;
+  for (let i = 0; i < n; i++) {
+    const p = criarPrograma(e, undefined, { qMin: 20, qMax: 95 });
+    p.fonte = sortear(PRODUTORAS_NPC);
+    if (p.formato === 'filme' && Math.random() < 0.55) {
+      p.lancamento = e.dia + entre(2, 12);
+      p.ano = new Date(p.lancamento * 86_400_000).getUTCFullYear();
+      p.preco = mil(p.preco * 1.4); // lançamento é mais caro
+    }
+    e.mercado.unshift(p.id);
+    if (i === 0 && p.qualidade >= 70) {
+      noticiar(e, p.lancamento
+        ? `🎬 ${p.fonte} anunciou "${p.titulo}" (${GENEROS[p.genero].nome}), com estreia em ${dataTexto(p.lancamento, false)}. Dá para encomendar a pré-estreia!`
+        : `🆕 ${p.fonte} colocou "${p.titulo}" (${GENEROS[p.genero].nome}, nota ${p.qualidade}) no mercado.`, 'info');
+    }
+  }
+  // o mercado guarda no máximo 44 títulos: os mais antigos saem
+  if (e.mercado.length > 44) {
+    const sai = e.mercado.splice(44);
+    const emUso = new Set<string>();
+    e.canais.forEach((c) => c.acervo.forEach((x) => emUso.add(x.programaId)));
+    sai.forEach((id) => { if (!emUso.has(id)) delete e.programas[id]; });
+  }
+}
+
 export function renovarMercado(e: Estado, inicial: boolean) {
   const manter = inicial ? [] : e.mercado.filter(() => Math.random() < 0.5);
   const novos: string[] = [];
@@ -994,10 +1207,45 @@ export function publicarNoSocial(e: Estado, texto: string, autor: string) {
 /** Licença com royalty: entrada de 20% e um valor por exibição (no fim sai 20% mais caro, mas o caixa agradece). */
 export const condicoesRoyalty = (p: Programa) => ({ entrada: mil(p.preco * 0.2), royalty: Math.max(1000, mil((p.preco * 1.0) / Math.max(1, p.exibicoes))) });
 
-export function comprar(e: Estado, programaId: string, modo: 'licenca' | 'royalty' = 'licenca'): string | null {
+/** Apresentador de um programa da casa do acervo (null = o da casa, sem cachê extra). */
+export function escolherApresentador(e: Estado, programaId: string, talentoId: string | null, cache?: number): string | null {
+  const item = jogadorDe(e).acervo.find((i) => i.programaId === programaId);
+  if (!item || e.programas[programaId]?.formato !== 'casa') return 'Programa da casa não encontrado.';
+  if (!talentoId) { delete item.apresentador; delete item.apresentadorCache; return null; }
+  const t = porId(talentoId);
+  if (!t) return 'Talento não encontrado.';
+  item.apresentador = t.id;
+  item.apresentadorCache = cache ?? t.cache;
+  return null;
+}
+
+export function escolherTom(e: Estado, programaId: string, tom: TomConteudo | null): string | null {
+  const item = jogadorDe(e).acervo.find((i) => i.programaId === programaId);
+  if (!item || e.programas[programaId]?.formato !== 'casa') return 'Programa da casa não encontrado.';
+  if (tom) item.tom = tom; else delete item.tom;
+  return null;
+}
+
+/** Preço da encomenda de pré-estreia (exclusividade da estreia). */
+export const precoPreEstreia = (p: Programa) => mil(p.preco * 1.35);
+
+export function comprar(e: Estado, programaId: string, modo: 'licenca' | 'royalty' | 'preestreia' = 'licenca'): string | null {
   const eu = jogadorDe(e);
   const p = e.programas[programaId];
   if (!p || !e.mercado.includes(programaId)) return 'Programa indisponível.';
+  const futuro = !!p.lancamento && p.lancamento > e.dia;
+  if (futuro && modo !== 'preestreia') return `"${p.titulo}" só estreia em ${dataTexto(p.lancamento!, false)}. Encomende a pré-estreia.`;
+  if (modo === 'preestreia') {
+    if (!futuro) return 'Esse filme já foi lançado: compre normalmente.';
+    const preco = precoPreEstreia(p);
+    if (eu.caixa < preco) return 'Caixa insuficiente.';
+    lancar(eu, 'licencas', -preco);
+    adicionarAoAcervo(eu, p);
+    Object.assign(eu.acervo[eu.acervo.length - 1], { aguardando: p.lancamento, estreia: true });
+    e.mercado = e.mercado.filter((id) => id !== programaId);
+    noticiar(e, `Pré-estreia de "${p.titulo}" garantida por ${dinheiro(preco)}! Chega em ${dataTexto(p.lancamento!, false)} com exclusividade.`, 'bom');
+    return null;
+  }
   let royalty = 0;
   if (p.formato !== 'casa') {
     const k = condicoesRoyalty(p);

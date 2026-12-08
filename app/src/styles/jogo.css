@@ -837,3 +837,44 @@ textarea.roteiro { font-family: 'Courier New', monospace; font-size: 14px; line-
 .licenca { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 10px 12px; border-radius: 12px; background: var(--painel); border: 1px solid var(--borda); }
 .licenca small { color: var(--suave); }
 .licenca .botao { margin-left: auto; }
+.escolher-numero { display: flex; flex-direction: column; gap: 8px; }
+.escolher-numero p { margin: 0; color: var(--suave); font-size: 13.5px; }
+.escolher-numero__linha { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.escolher-numero__tv { font-family: var(--titulo); font-size: 22px; color: var(--suave); }
+.escolher-numero input { width: 86px; font-family: var(--titulo); font-size: 34px; text-align: center; padding: 4px 8px; border-radius: 12px; background: #05080f; color: #7cf2c4; border: 1px solid var(--borda); letter-spacing: 3px; }
+.escolher-numero .link-botao { margin: 0 4px; font-size: 13px; }
+.ap-tom { display: flex; flex-direction: column; gap: 6px; padding-top: 6px; border-top: 1px solid var(--borda); }
+.ap-tom__linha { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; }
+.ap-tom select { background: var(--painel-2); color: var(--texto); border: 1px solid var(--borda); border-radius: 8px; padding: 4px 6px; font-size: 12px; }
+.ap-tom__lista { display: flex; flex-direction: column; gap: 4px; max-height: 260px; overflow: auto; }
+.cartao-prog--estreia { border-color: color-mix(in srgb, var(--ouro) 45%, transparent); background: linear-gradient(180deg, #2b2210, var(--painel)); }
+.tv__reacoes { display: flex; flex-direction: column; gap: 6px; margin: 10px 0; }
+.tv__humores { display: flex; gap: 2px; border-radius: 10px; overflow: hidden; font-size: 11.5px; }
+.tv__humores span { padding: 4px 6px; white-space: nowrap; text-align: center; background: var(--painel-2); }
+.tv__humores span:nth-child(1) { background: #3ddc9733; } .tv__humores span:nth-child(2) { background: #2f7bff33; }
+.tv__humores span:nth-child(4) { background: #ff8a3d33; } .tv__humores span:nth-child(5) { background: #ff4d6d33; }
+.tv__critica { margin: 0; padding: 8px 10px; border-radius: 10px; background: var(--painel); border: 1px solid var(--borda); font-size: 13px; }
+.tv__critica small { color: var(--suave); }
+.tv__pts small { display: block; }
+
+/* plantão e laboratório */
+.plantao-modal { z-index: 200; }
+.plantao { border: 2px solid #ff4d6d; text-align: center; overflow: hidden; animation: tremor .5s ease-out; }
+.plantao__faixa { margin: -20px -20px 14px; padding: 8px; background: repeating-linear-gradient(45deg, #c8102e, #c8102e 14px, #a00d25 14px, #a00d25 28px); font-weight: 900; letter-spacing: 3px; animation: piscar 1s steps(2) infinite; }
+.plantao__emoji { font-size: 48px; }
+.plantao h2 { margin: 6px 0; }
+.plantao__equipes { display: grid; gap: 8px; margin: 12px 0; text-align: left; }
+@keyframes piscar { 50% { opacity: .65; } }
+@keyframes tremor { 20% { transform: translateX(-6px); } 40% { transform: translateX(6px); } 60% { transform: translateX(-3px); } }
+.plantao-ativo { border: 1px solid #ff4d6d66; border-radius: 14px; padding: 12px; }
+.tecnologias { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 10px; }
+.tec { display: flex; flex-direction: column; gap: 5px; padding: 14px; border-radius: 14px; background: var(--painel); border: 1px solid var(--borda); }
+.tec small { color: var(--suave); font-size: 12px; }
+.tec__emoji { font-size: 26px; }
+.tec__efeito { color: var(--ciano) !important; font-weight: 600; }
+.tec.feita { border-color: #3ddc9766; background: linear-gradient(180deg, #0f2a20, var(--painel)); }
+.tec.andamento { border-color: var(--ouro); box-shadow: 0 0 0 1px var(--ouro) inset; }
+.tec.pode { border-color: color-mix(in srgb, var(--azul) 50%, transparent); }
+.tec.travada { opacity: .55; }
+.tec .botao { margin-top: auto; font-size: 12px; }
+.tv__plantao { position: absolute; left: 0; right: 0; bottom: 0; padding: 4px; text-align: center; background: #c8102e; font-weight: 900; font-size: 12px; letter-spacing: 2px; animation: piscar 1s steps(2) infinite; }

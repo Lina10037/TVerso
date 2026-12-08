@@ -54,6 +54,8 @@ export const FUNCOES: Record<FuncaoId, Funcao> = {
       { slug: 'pilotos', nome: 'Pilotos de produtoras', icone: '🎬', fase: 6, descricao: 'Avalie pilotos das produtoras (jogadores), faça propostas e encomende temporadas.' },
       { slug: 'estudio', nome: 'Estúdio próprio', icone: '🎥', fase: 4, descricao: 'Desenvolva programas originais da sua emissora, com roteiro.' },
       { slug: 'talentos', nome: 'Talentos', icone: '⭐', fase: 3, descricao: 'Contrate apresentadores, diretores e elenco fixo.' },
+      { slug: 'redacao', nome: 'Redação', icone: '📰', fase: 4, descricao: 'Plantões, equipes de reportagem e matérias exclusivas.' },
+      { slug: 'laboratorio', nome: 'Laboratório', icone: '🔬', fase: 12, descricao: 'Pesquise tecnologias: câmeras, sinal, nicho, áudio e mais.' },
     ],
   },
   produtora: {

@@ -42,6 +42,10 @@ export interface Programa {
   preco: number; // filme/série: licença; casa: custo por exibição
   producaoId?: string; // criado por uma produtora do jogador
   premios?: number; // troféus do Tapete Vermelho
+  /** produtora/distribuidora que lançou no mercado */
+  fonte?: string;
+  /** filmes: dia (absoluto) do lançamento; antes disso só por encomenda de pré-estreia */
+  lancamento?: number;
 }
 
 export interface ItemAcervo {
@@ -54,7 +58,19 @@ export interface ItemAcervo {
   royalty?: number;
   /** quem recebe o royalty (id do canal); sem: a distribuidora */
   royaltyPara?: string;
+  /** encomenda de pré-estreia: chega no dia do lançamento */
+  aguardando?: number;
+  /** a primeira exibição é estreia exclusiva */
+  estreia?: boolean;
+  /** programa da casa (também formato licenciado): apresentador escolhido por quem exibe */
+  apresentador?: string;
+  /** cachê combinado com o apresentador (por exibição) */
+  apresentadorCache?: number;
+  /** programa da casa: tipo de conteúdo escolhido por quem exibe */
+  tom?: TomConteudo;
 }
+
+export type TomConteudo = 'familia' | 'popular' | 'jovem' | 'premium';
 
 /** Programa da emissora do jogador licenciado para outra emissora. */
 export interface Licenca { id: string; programaId: string; canal: string; canalNome: string; taxa: number; royalty: number; exibicoes: number; feitas: number; recebido: number; dia: number }
@@ -207,6 +223,10 @@ export interface Estado {
   /** Produções do estúdio próprio da emissora do jogador (fase 4) */
   estudio?: import('./producao').Producao[];
   /** Multiplayer: emissora no servidor e caixa confirmado por ele */
+  /** laboratório de pesquisa */
+  pesquisa?: { nivel: number; pesquisadores: number; atual?: { id: string; pontos: number }; feitas: string[] };
+  /** jornalismo: plantão ativo, matérias da equipe e plantão no ar */
+  redacao?: { ativo: import('./plantao').Plantao | null; materias: import('./plantao').MateriaExclusiva[]; noArAte?: number; furos: number; ignorado?: string };
   /** licenças dos seus programas para outras emissoras */
   licencas?: Licenca[];
   online?: { id: string; caixaBase: number; importados?: string[] };

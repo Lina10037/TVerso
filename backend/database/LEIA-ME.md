@@ -10,6 +10,7 @@ Rode os scripts em ordem no Supabase: **SQL Editor → New query → colar → R
 | `004_produtoras.sql` | Produtoras, produções (mural de pilotos) e propostas de emissoras, com venda e transferência de dinheiro no servidor. |
 | `005_multiplayer.sql` | Multiplayer jogável: save separado do multi, grade publicada de cada emissora, entrada no ar conferida no servidor e sincronização do caixa (com teto de lucro por hora). |
 | `006_publico.sql` | Público-alvo dos canais fechados (livre, infantil, adolescente, adulto, nostálgico). TV aberta é sempre livre. |
+| `007_canais.sql` | Concessão de qualquer canal de 2 a 69: o jogador digita o número e o servidor confere se está livre. |
 
 Os scripts podem ser rodados de novo sem apagar nada.
 

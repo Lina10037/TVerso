@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useJogo } from '../../jogo/JogoContext';
 import { GENEROS, dinheiro } from '../../jogo/dados';
 import { jogadorDe } from '../../jogo/motor';
-import { QUADROS, avaliarPauta, capacidade, definirPauta, diaDaGrade, ehDesenho, noticiasDoDia, tipoDePauta } from '../../jogo/pauta';
+import { QUADROS, avaliarPauta, capacidade, definirPauta, diaDaGrade, ehDesenho, noticiasParaPauta, tipoDePauta } from '../../jogo/pauta';
 import { buscarTalentos } from '../../jogo/talentos';
 import { dataTexto } from '../../jogo/tempo';
 import type { Slot } from '../../jogo/tipos';
@@ -59,7 +59,7 @@ export default function Pauta({ dia, hora, onFechar }: { dia: number; hora: numb
       {msg && <div className="alerta" onClick={() => setMsg(null)}>{msg}</div>}
 
       <div className="opcoes">
-        {tipo === 'jornal' && noticiasDoDia(diaAbs, estado.regiao).map((m) => (
+        {tipo === 'jornal' && noticiasParaPauta(estado, eu, diaAbs).map((m) => (
           <button key={m.id} className={`opcao materia ${sel.includes(m.id) ? 'ativo' : ''} ${m.urgente ? 'urgente' : ''}`} onClick={() => alternar(m.id)}>
             <span className="faixa__emoji">{sel.includes(m.id) ? `${itens.indexOf(m.id) + 1}` : m.emoji}</span>
             <span className="opcao__txt">

@@ -1,8 +1,9 @@
 import { useState } from 'react';
 import { useJogo } from '../../jogo/JogoContext';
 import { GENEROS, dinheiro } from '../../jogo/dados';
-import { duracaoTexto } from '../../jogo/tempo';
-import { comprar, condicoesRoyalty, descartar, jogadorDe } from '../../jogo/motor';
+import { dataTexto, duracaoTexto } from '../../jogo/tempo';
+import { comprar, condicoesRoyalty, descartar, jogadorDe, precoPreEstreia } from '../../jogo/motor';
+import ApresentadorTom from './ApresentadorTom';
 import type { Formato } from '../../jogo/tipos';
 import Fundar from './Fundar';
 
@@ -20,7 +21,7 @@ export default function Mercado() {
   if (!estado) return <Fundar />;
   const eu = jogadorDe(estado);
 
-  const ofertas = estado.mercado.map((id) => estado.programas[id]).filter((p) => p && p.formato === aba).sort((a, b) => b.qualidade - a.qualidade);
+  const ofertas = estado.mercado.map((id) => estado.programas[id]).filter((p) => p && p.formato === aba).sort((a, b) => Number(!!b.lancamento && b.lancamento > estado.dia) - Number(!!a.lancamento && a.lancamento > estado.dia) || b.qualidade - a.qualidade);
 
   return (
     <div className="mercado">
@@ -37,7 +38,7 @@ export default function Mercado() {
         {aba === 'serie' && 'Séries e novelas: cada exibição é um episódio novo. Quando os episódios acabam, saem da grade.'}
         {aba === 'casa' && 'Produções próprias: não têm custo de compra, mas cobram a cada exibição. Nunca acabam.'}
         {aba === 'acervo' && 'Tudo o que você pode colocar na grade.'}
-        {' '}O mercado se renova toda segunda-feira.
+        {' '}Toda hora as produtoras lançam novidades, e alguns filmes chegam antes da estreia: encomende a pré-estreia para ter a exclusividade.
       </p>
       {msg && <div className="alerta" onClick={() => setMsg(null)}>{msg}</div>}
 
@@ -47,6 +48,25 @@ export default function Mercado() {
           {ofertas.map((p) => {
             const g = GENEROS[p.genero];
             const pode = p.formato === 'casa' || eu.caixa >= p.preco;
+            const futuro = !!p.lancamento && p.lancamento > estado.dia;
+            if (futuro) {
+              return (
+                <div key={p.id} className="cartao-prog cartao-prog--estreia">
+                  <div className="cartao-prog__topo">
+                    <span className="cartao-prog__emoji">{g.emoji}</span>
+                    <span className="selo-mini">estreia {dataTexto(p.lancamento!, false)}</span>
+                  </div>
+                  <strong>{p.titulo}</strong>
+                  <small>{g.nome} · {p.fonte} · {duracaoTexto(p.duracao)} · {p.exibicoes} exibições</small>
+                  <div className="qualidade"><span>Expectativa</span><span className="progresso"><i style={{ width: `${p.qualidade}%` }} /></span><b>{p.qualidade}</b></div>
+                  <small>🌟 Pré-estreia: a primeira exibição é exclusiva e atrai +35% de público. Ninguém mais compra depois da sua encomenda.</small>
+                  <div className="cartao-prog__preco">
+                    <span>{dinheiro(precoPreEstreia(p))}</span>
+                    <button className="botao botao--principal" disabled={eu.caixa < precoPreEstreia(p)} onClick={() => setMsg(agir((e) => comprar(e, p.id, 'preestreia')) || `Pré-estreia de "${p.titulo}" encomendada!`)}>Encomendar</button>
+                  </div>
+                </div>
+              );
+            }
             return (
               <div key={p.id} className="cartao-prog">
                 <div className="cartao-prog__topo">
@@ -54,7 +74,7 @@ export default function Mercado() {
                   <span className={`selo-classif c${p.classificacao}`}>{p.classificacao === 0 ? 'L' : p.classificacao}</span>
                 </div>
                 <strong>{p.titulo}</strong>
-                <small>{g.nome} · {p.formato === 'casa' ? 'produção própria' : p.ano} · {duracaoTexto(p.duracao)}</small>
+                <small>{g.nome} · {p.formato === 'casa' ? 'produção própria' : p.ano}{p.fonte ? ` · ${p.fonte}` : ''} · {duracaoTexto(p.duracao)}{p.lancamento ? ' · 🆕 lançamento' : ''}</small>
                 <div className="qualidade"><span>Qualidade</span><span className="progresso"><i style={{ width: `${p.qualidade}%` }} /></span><b>{p.qualidade}</b></div>
                 <small>
                   {p.formato === 'filme' && `${p.exibicoes} exibições`}
@@ -103,6 +123,8 @@ export default function Mercado() {
                   {` · exibido ${item.exibidos}x`}
                   {item.royalty ? ` · royalty ${dinheiro(item.royalty)}/exib.` : ''}
                 </small>
+                {item.aguardando && item.aguardando > estado.dia && <small className="selo-mini">🎬 chega em {dataTexto(item.aguardando, false)} · pré-estreia exclusiva</small>}
+                {p.formato === 'casa' && <ApresentadorTom programaId={p.id} />}
                 <button className="botao botao--fantasma" onClick={() => { if (confirm(`Tirar "${p.titulo}" do acervo? Ele sai da grade e não há reembolso.`)) agir((e) => descartar(e, p.id)); }}>
                   Descartar
                 </button>

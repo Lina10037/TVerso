@@ -17,7 +17,7 @@
 | 9 — Programadora e Headend | Executivo de Rede (grupos de canais fechados) e operadora (pacotes, preço, instalação, atendimento) |
 | 10 — Streaming | Plataformas de streaming e migração de emissoras |
 | 11 — Figurinhas | Criação e venda de figurinhas para robôs e jogadores, álbuns |
-| 12 — Tecnologia | Árvore de pesquisa (digital, HD, 4K, estúdio virtual, Live Web…) |
+| **12 — Tecnologia** ✅ | Laboratório com 29 tecnologias em 8 áreas (câmeras, sinal, nicho, áudio, jornalismo, comercial, estúdio) |
 | 13 — Expansão | Emissora abre novos canais e rede própria (com sócios/amigos) |
 | 14 — Portal e prêmios | ✅ Tapete Vermelho (premiação mensal). Falta: portal de notícias, entrevistas |
 | — Som ✅ | Música de fundo, som de cada gênero na TV e chiado ao trocar de canal |

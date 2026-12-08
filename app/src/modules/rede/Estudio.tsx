@@ -13,13 +13,13 @@ function Licenciamento() {
   const [aberto, setAberto] = useState<string | null>(null);
   const [msg, setMsg] = useState<string | null>(null);
   if (!estado) return null;
-  const originais = (estado.estudio || []).filter((x) => x.programaId && estado.programas[x.programaId] && GENEROS[x.genero].formato !== 'casa');
+  const originais = (estado.estudio || []).filter((x) => x.programaId && estado.programas[x.programaId]);
   const licencas = estado.licencas || [];
   if (!originais.length && !licencas.length) return null;
   return (
     <section className="bloco">
       <h3 className="secao-titulo">🤝 Licenciamento e royalties</h3>
-      <p className="dica">Venda o direito de exibição dos seus originais para outras emissoras: elas pagam uma <b>taxa de licenciamento</b> na hora (o mínimo garantido) e um <b>royalty</b> a cada exibição. O programa continua seu e também pode passar na sua grade.</p>
+      <p className="dica">Venda o direito de exibição dos seus originais para outras emissoras: elas pagam uma <b>taxa de licenciamento</b> na hora (o mínimo garantido) e um <b>royalty</b> a cada exibição. O programa continua seu e também pode passar na sua grade. Em <b>formatos</b> (programas da casa), quem licencia escolhe o próprio apresentador e o tipo de conteúdo, e paga a produção.</p>
       {msg && <div className="alerta" onClick={() => setMsg(null)}>{msg}</div>}
       <div className="licencas">
         {originais.map((x) => {

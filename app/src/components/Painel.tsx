@@ -5,6 +5,7 @@ import { FUNCOES, MENU_COMUM, type ItemMenu } from '../modules/comum/funcoes';
 import type { Sessao } from '../services/sessao';
 import Relogio from '../modules/rede/Relogio';
 import BotaoSom from './BotaoSom';
+import AlertaPlantao from './AlertaPlantao';
 import { useJogo } from '../jogo/JogoContext';
 import { nomeDoMes } from '../jogo/premios';
 
@@ -107,6 +108,7 @@ export default function Painel({ sessao, onSair, onTrocarModo }: Props) {
             </button>
           )}
           <Outlet context={{ sessao }} />
+          {sessao.funcao === 'rede' && <AlertaPlantao onIrRedacao={() => navigate('/painel/redacao')} />}
         </main>
       </div>
     </div>

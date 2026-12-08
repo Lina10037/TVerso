@@ -1,3 +1,4 @@
+import EscolherNumero from '../../components/EscolherNumero';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useJogo } from '../../jogo/JogoContext';
@@ -39,16 +40,11 @@ export default function Implantacao() {
             <h3>{eu.concessao ? '✅' : '1️⃣'} Concessão de canal</h3>
             {eu.concessao ? <p>Você opera o <strong>canal {eu.numero}</strong>.</p> : (
               <>
-                <p>Escolha um número livre. VHF (2–13) tem +5% de cobertura e custa mais. Os rivais já ocupam alguns canais.</p>
-                <div className="numeros">
-                  {numerosLivres(estado).map((n) => (
-                    <button key={n} className="numero" onClick={() => fazer((e) => comprarConcessao(e, n), `Concessão do canal ${n} aprovada!`)}>
-                      <strong>{n}</strong>
-                      <small>{n <= 13 ? 'VHF' : 'UHF'}{bonusConcessao(n) ? ' +5%' : ''}</small>
-                      <small>{dinheiro(Math.round(precoConcessao(n) * f / 1000) * 1000)}</small>
-                    </button>
-                  ))}
-                </div>
+                <EscolherNumero
+                  ocupados={Object.fromEntries(estado.canais.filter((c) => c.concessao && !c.jogador).map((c) => [c.numero, c.nome]))}
+                  preco={(n) => Math.round(precoConcessao(n) * f / 1000) * 1000}
+                  onComprar={(n) => fazer((e) => comprarConcessao(e, n), `Concessão do canal ${n} aprovada!`)}
+                />
               </>
             )}
           </div>

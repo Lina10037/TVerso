@@ -157,6 +157,17 @@ export const ANUNCIANTES = [
   'Construtora Pilar', 'Eletro Faísca', 'Biscoitos Crocante', 'Companhia Aérea Céu Azul', 'Shampoo Seda Fina',
 ];
 
+/** Tipo de conteúdo de um programa da casa: muda quem assiste e quanto custa. */
+export const TONS: Record<import('./tipos').TomConteudo, { nome: string; emoji: string; desc: string; publico: Publico; custo: number }> = {
+  familia: { nome: 'Família', emoji: '👨‍👩‍👧', desc: 'Leve, para todas as idades. Crianças e idosos gostam.', publico: [1.25, 0.85, 0.95, 1.2], custo: 1 },
+  popular: { nome: 'Popular', emoji: '📣', desc: 'Polêmicas, emoção e prêmios. Mais barato, forte com adultos e idosos.', publico: [0.9, 0.9, 1.15, 1.2], custo: 0.85 },
+  jovem: { nome: 'Jovem', emoji: '🎧', desc: 'Ritmo rápido, redes sociais e música. Puxa o público jovem.', publico: [0.8, 1.35, 0.95, 0.7], custo: 1 },
+  premium: { nome: 'Premium', emoji: '💎', desc: 'Produção caprichada e convidados de peso. Mais caro, agrada adultos.', publico: [0.6, 1, 1.25, 1.05], custo: 1.3 },
+};
+
+/** Produtoras e distribuidoras que abastecem o mercado. */
+export const PRODUTORAS_NPC = ['Estúdios Lumen', 'Aurora Filmes', 'Pipoca Produções', 'Atlântico Studios', 'Mandacaru Filmes', 'Neon Entretenimento', 'Rio Grande Pictures', 'Estrela Guia Produções', 'Cacau Animação', 'Sakura Distribuidora'];
+
 export const RIVAIS = [
   { nome: 'Rede Aurora', cor: '#3aa0ff', tipo: 'aberta' as const },
   { nome: 'Canal Horizonte', cor: '#a46bff', tipo: 'aberta' as const },

@@ -38,8 +38,8 @@ export interface Materia {
 const EDITORIAS: { nome: string; emoji: string; interesse: Publico; modelos: string[] }[] = [
   { nome: 'Política', emoji: '🏛️', interesse: [0, 0.4, 1.1, 1.1], modelos: ['Câmara aprova {lei} em votação apertada', 'Prefeito de {cidade} anuncia {obra}', 'Senado discute {lei} e oposição promete obstrução', 'Governador visita {bairro} e promete {obra}'] },
   { nome: 'Economia', emoji: '💹', interesse: [0, 0.4, 1.2, 0.9], modelos: ['Preço do {produto} sobe {n}% no mês', 'Dólar fecha em queda e bolsa bate recorde', 'Feirão de empregos oferece {n} mil vagas em {cidade}', 'Gasolina fica mais barata a partir de amanhã'] },
-  { nome: 'Polícia', emoji: '🚨', interesse: [0, 0.8, 1, 1], modelos: ['Polícia prende quadrilha que roubava {carga} em {bairro}', 'Perseguição termina com batida na {rua}', 'Operação apreende carga de {carga} no porto', 'Golpe do falso {profissao} faz vítimas em {cidade}'] },
-  { nome: 'Esporte', emoji: '⚽', interesse: [0.4, 1.3, 1, 0.7], modelos: ['{time} vence clássico e assume a liderança', 'Craque do {time} se machuca e desfalca o time', '{time} anuncia contratação de atacante estrangeiro', 'Seleção convoca {n} jogadores para amistoso'] },
+  { nome: 'Polícia', emoji: '🚨', interesse: [0, 0.8, 1, 1], modelos: ['Polícia prende quadrilha que roubava {carga} em {bairro}', 'Perseguição termina com batida na {rua}', 'Assalto a joalheria em {bairro} é filmado por câmeras', 'Delegado de {cidade} é afastado após denúncia', 'Operação apreende carga de {carga} no porto', 'Golpe do falso {profissao} faz vítimas em {cidade}'] },
+  { nome: 'Esporte', emoji: '⚽', interesse: [0.4, 1.3, 1, 0.7], modelos: ['{time} vence clássico e assume a liderança', 'Craque do {time} se machuca e desfalca o time', '{time} anuncia contratação de atacante estrangeiro', 'Seleção convoca {n} jogadores para amistoso', 'Brasileira é campeã mundial de surfe', 'Torcida do {time} faz festa no aeroporto'] },
   { nome: 'Cultura', emoji: '🎭', interesse: [0.3, 0.9, 0.8, 0.9], modelos: ['Festival de {estilo} lota o centro de {cidade}', 'Museu de {cidade} abre exposição gratuita', 'Show de {estilo} reúne {n} mil pessoas', 'Cinema nacional bate recorde de público'] },
   { nome: 'Celebridades', emoji: '⭐', interesse: [0.3, 1.4, 0.7, 0.8], modelos: ['{famoso} anuncia casamento surpresa', '{famoso} é visto(a) em {bairro} com novo affair', '{famoso} lança livro de memórias', 'Briga nos bastidores: {famoso} deixa novela'] },
   { nome: 'Clima', emoji: '🌦️', interesse: [0.2, 0.5, 1, 1.3], modelos: ['Frente fria derruba temperaturas em {cidade}', 'Alerta de temporal para o fim de semana', 'Calorão: termômetros passam de {n}°C', 'Chuva forte alaga ruas de {bairro}'] },
@@ -47,6 +47,14 @@ const EDITORIAS: { nome: string; emoji: string; interesse: Publico; modelos: str
   { nome: 'Cidade', emoji: '🏙️', interesse: [0.2, 0.6, 1.1, 1.2], modelos: ['Nova linha de ônibus liga {bairro} ao centro', 'Buraco na {rua} causa congestionamento', 'Mutirão de vacinação em {bairro} neste sábado', 'Obra do metrô em {cidade} atrasa mais seis meses'] },
   { nome: 'Saúde', emoji: '🩺', interesse: [0.1, 0.5, 1, 1.4], modelos: ['Estudo aponta benefício de {habito} para o coração', 'Campanha de vacinação contra gripe começa hoje', 'Hospital de {cidade} ganha nova ala infantil', 'Médicos alertam para aumento de casos de dengue'] },
   { nome: 'Tecnologia', emoji: '📱', interesse: [0.5, 1.4, 0.8, 0.4], modelos: ['Novo celular brasileiro chega às lojas', 'Aplicativo de {produto} cai e deixa usuários sem acesso', 'Robô entrega comida em {bairro}', 'Startup de {cidade} recebe investimento milionário'] },
+  { nome: 'Educação', emoji: '🎓', interesse: [0.6, 1, 1, 0.9], modelos: ['Resultado do vestibular sai nesta semana', 'Escolas de {cidade} ganham {n} novas salas', 'Volta às aulas: material escolar sobe {n}%', 'Aluna de {bairro} ganha olimpíada de matemática'] },
+  { nome: 'Trânsito', emoji: '🚦', interesse: [0, 0.6, 1.2, 0.9], modelos: ['Engarrafamento recorde de {n} km em {cidade}', 'Acidente interdita a {rua}', 'Radar novo na {rua} começa a multar amanhã', 'Feriadão: estradas devem ter movimento intenso'] },
+  { nome: 'Agro', emoji: '🌾', interesse: [0.1, 0.3, 1, 1.2], modelos: ['Safra de {produto} deve ser recorde', 'Geada preocupa produtores do interior', 'Feira agropecuária reúne {n} mil visitantes', 'Preço do {produto} cai com colheita farta'] },
+  { nome: 'Loterias', emoji: '🍀', interesse: [0, 0.7, 1.2, 1.3], modelos: ['Prêmio acumulado chega a R$ {n} milhões', 'Apostador de {bairro} ganha sozinho na loteria', 'Mega da Virada: filas nas lotéricas de {cidade}'] },
+  { nome: 'Ciência', emoji: '🔬', interesse: [0.6, 1, 0.9, 0.8], modelos: ['Cientistas de {cidade} criam vacina mais barata', 'Eclipse poderá ser visto nesta noite', 'Fóssil de dinossauro é achado no interior', 'Satélite brasileiro entra em órbita'] },
+  { nome: 'Games', emoji: '🎮', interesse: [0.9, 1.5, 0.5, 0.1], modelos: ['Campeonato de games lota ginásio em {cidade}', 'Jogo brasileiro é eleito o melhor do ano', 'Console novo esgota em minutos', 'Time de {cidade} vence mundial de e-sports'] },
+  { nome: 'Gastronomia', emoji: '🍽️', interesse: [0.3, 0.8, 1, 1.1], modelos: ['Festival gastronômico em {bairro} tem pratos a R$ {n}', 'Chef de {cidade} ganha estrela internacional', 'Feijoada mais famosa da cidade completa {n} anos'] },
+  { nome: 'Turismo', emoji: '✈️', interesse: [0.3, 0.8, 1, 1.1], modelos: ['Passagens para o verão ficam {n}% mais baratas', 'Praias de {cidade} ganham selo de qualidade', 'Cruzeiros voltam ao porto com {n} mil turistas'] },
   { nome: 'Bichos', emoji: '🐾', interesse: [1.2, 0.8, 0.7, 1], modelos: ['Filhote de onça nasce no zoológico de {cidade}', 'Cachorro herói salva família em {bairro}', 'Baleias são vistas perto da praia', 'Feira de adoção de pets neste domingo'] },
 ];
 const R = {
@@ -75,8 +83,8 @@ export function noticiasDoDia(dia: number, regiao: string): Materia[] {
   const preencher = (m: string) => m.replace(/\{(\w+)\}/g, (_, k: string) => (k === 'cidade' ? cidade : k === 'n' ? String(5 + Math.floor(r() * 40)) : escolher((R as Record<string, string[]>)[k] || ['?'])));
   const lista: Materia[] = [];
   const usados = new Set<string>();
-  for (let k = 0; lista.length < 12 && k < 60; k++) {
-    const ed = EDITORIAS[k < EDITORIAS.length ? k : Math.floor(r() * EDITORIAS.length)];
+  for (let k = 0; lista.length < 16 && k < 80; k++) {
+    const ed = EDITORIAS[Math.floor(r() * EDITORIAS.length)];
     const manchete = preencher(escolher(ed.modelos));
     if (usados.has(manchete)) continue;
     usados.add(manchete);
@@ -90,6 +98,14 @@ export function noticiasDoDia(dia: number, regiao: string): Materia[] {
   if (cacheNoticias.size > 60) cacheNoticias.delete(cacheNoticias.keys().next().value!);
   return lista;
 }
+/** Notícias do dia + matérias da sua equipe de reportagem (exclusivas primeiro). */
+export function noticiasParaPauta(e: Estado, c: Canal, diaAbs: number): Materia[] {
+  const proprias: Materia[] = c.jogador ? (e.redacao?.materias || []).filter((m) => m.dia === diaAbs || m.dia === diaAbs - 1).map((m) => ({
+    id: m.id, editoria: m.editoria, emoji: m.emoji, manchete: `${m.exclusiva ? '⭐ EXCLUSIVO: ' : '🎥 '}${m.titulo}`, interesse: m.interesse, peso: m.exclusiva ? 5 : 4,
+  })) : [];
+  return [...proprias, ...noticiasDoDia(diaAbs, e.regiao)];
+}
+
 export const materiaPorId = (id: string, regiao: string) => {
   const dia = Number(id.slice(1).split('-')[0]);
   return Number.isFinite(dia) ? noticiasDoDia(dia, regiao).find((m) => m.id === id) || null : null;
@@ -99,17 +115,17 @@ export const materiaPorId = (id: string, regiao: string) => {
 export interface Quadro { id: string; nome: string; emoji: string; interesse: Publico }
 const Q = (id: string, nome: string, emoji: string, interesse: Publico): Quadro => ({ id, nome, emoji, interesse });
 export const QUADROS: Partial<Record<GeneroId, Quadro[]>> = {
-  auditorio: [Q('calouros', 'Show de calouros', '🎤', [0.6, 1, 0.9, 1.1]), Q('pegadinha', 'Pegadinhas', '😜', [0.8, 1.2, 0.9, 0.8]), Q('premios', 'Roda de prêmios', '🎁', [0.6, 0.8, 1.1, 1.2]), Q('musica', 'Atração musical', '🎶', [0.4, 1.1, 0.9, 1]), Q('namoro', 'Namoro na TV', '💘', [0.1, 1.3, 1, 0.7]), Q('reencontro', 'Reencontro emocionante', '🥹', [0.2, 0.6, 1.1, 1.4])],
-  talkshow: [Q('entrevista', 'Entrevista principal', '🛋️', [0.1, 0.9, 1.1, 1]), Q('banda', 'Banda da casa', '🎷', [0.2, 1, 0.9, 0.8]), Q('monologo', 'Monólogo de humor', '🎙️', [0.1, 1.2, 1, 0.7]), Q('jogo', 'Jogo com a plateia', '🎯', [0.3, 1.1, 0.9, 0.7]), Q('noticia', 'Comentário da semana', '🗞️', [0, 0.6, 1.2, 1.1])],
+  auditorio: [Q('calouros', 'Show de calouros', '🎤', [0.6, 1, 0.9, 1.1]), Q('pegadinha', 'Pegadinhas', '😜', [0.8, 1.2, 0.9, 0.8]), Q('premios', 'Roda de prêmios', '🎁', [0.6, 0.8, 1.1, 1.2]), Q('musica', 'Atração musical', '🎶', [0.4, 1.1, 0.9, 1]), Q('namoro', 'Namoro na TV', '💘', [0.1, 1.3, 1, 0.7]), Q('reencontro', 'Reencontro emocionante', '🥹', [0.2, 0.6, 1.1, 1.4]), Q('danca', 'Concurso de dança', '💃', [0.6, 1.2, 0.9, 0.9]), Q('casa', 'Reforma da casa', '🏠', [0.2, 0.6, 1.2, 1.3])],
+  talkshow: [Q('entrevista', 'Entrevista principal', '🛋️', [0.1, 0.9, 1.1, 1]), Q('banda', 'Banda da casa', '🎷', [0.2, 1, 0.9, 0.8]), Q('monologo', 'Monólogo de humor', '🎙️', [0.1, 1.2, 1, 0.7]), Q('jogo', 'Jogo com a plateia', '🎯', [0.3, 1.1, 0.9, 0.7]), Q('noticia', 'Comentário da semana', '🗞️', [0, 0.6, 1.2, 1.1]), Q('viral', 'Vídeos virais', '📱', [0.4, 1.4, 0.8, 0.5]), Q('culinaria', 'Cozinhando com o convidado', '🍳', [0.2, 0.8, 1, 1.1])],
   humor: [Q('esquete', 'Esquetes', '🤡', [0.5, 1.2, 1, 0.8]), Q('stand', 'Stand-up', '🎤', [0.1, 1.2, 1.1, 0.6]), Q('imitacao', 'Imitações', '🎭', [0.4, 1, 1, 1.1]), Q('escolinha', 'Escolinha', '🏫', [0.6, 0.8, 0.9, 1.3])],
   culinaria: [Q('receita', 'Receita do dia', '🍲', [0.1, 0.5, 1.1, 1.3]), Q('desafio', 'Desafio de chefs', '🔥', [0.3, 1.1, 1, 0.8]), Q('vovo', 'Receita da vovó', '👵', [0.2, 0.4, 1, 1.5]), Q('fit', 'Comida saudável', '🥗', [0.1, 1, 1.1, 0.9])],
   esporte: [Q('ao_vivo', 'Jogo ao vivo', '⚽', [0.3, 1.2, 1.2, 0.8]), Q('mesa', 'Mesa redonda', '🗣️', [0, 0.9, 1.2, 1]), Q('gols', 'Gols da rodada', '🥅', [0.4, 1.3, 1.1, 0.8]), Q('bastidores', 'Bastidores', '🎬', [0.2, 1, 0.9, 0.7])],
   game: [Q('perguntas', 'Perguntas e respostas', '❓', [0.4, 0.9, 1.1, 1.2]), Q('roleta', 'Roleta', '🎡', [0.6, 1, 1, 1]), Q('final', 'Rodada final do milhão', '💰', [0.3, 1.1, 1.2, 1.1]), Q('famosos', 'Especial com famosos', '⭐', [0.4, 1.2, 1, 0.9])],
-  variedades: [Q('receita', 'Receita rápida', '🍳', [0.1, 0.4, 1.1, 1.3]), Q('saude', 'Dica de saúde', '🩺', [0, 0.4, 1, 1.4]), Q('fofoca', 'Fofoca dos famosos', '💅', [0.1, 1.2, 0.9, 1]), Q('consumidor', 'Defesa do consumidor', '🧾', [0, 0.5, 1.2, 1.2]), Q('moda', 'Moda e beleza', '👗', [0.1, 1.1, 1, 0.8])],
-  revista: [Q('reportagem', 'Grande reportagem', '🔎', [0.1, 0.8, 1.2, 1.1]), Q('esporte', 'Gols do domingo', '⚽', [0.3, 1.2, 1.1, 0.8]), Q('medico', 'Quadro médico', '🩺', [0, 0.4, 1.1, 1.4]), Q('musical', 'Clipe exclusivo', '🎬', [0.3, 1.3, 0.8, 0.6]), Q('denuncia', 'Denúncia investigativa', '🕵️', [0, 0.8, 1.2, 1.1])],
+  variedades: [Q('receita', 'Receita rápida', '🍳', [0.1, 0.4, 1.1, 1.3]), Q('saude', 'Dica de saúde', '🩺', [0, 0.4, 1, 1.4]), Q('fofoca', 'Fofoca dos famosos', '💅', [0.1, 1.2, 0.9, 1]), Q('consumidor', 'Defesa do consumidor', '🧾', [0, 0.5, 1.2, 1.2]), Q('moda', 'Moda e beleza', '👗', [0.1, 1.1, 1, 0.8]), Q('horoscopo', 'Horóscopo', '🔮', [0.1, 0.9, 1, 1.2]), Q('pets', 'Cantinho dos pets', '🐶', [0.9, 0.8, 0.9, 1.1]), Q('ao_vivo', 'Repórter ao vivo na rua', '🎥', [0.1, 0.6, 1.1, 1.2])],
+  revista: [Q('reportagem', 'Grande reportagem', '🔎', [0.1, 0.8, 1.2, 1.1]), Q('esporte', 'Gols do domingo', '⚽', [0.3, 1.2, 1.1, 0.8]), Q('medico', 'Quadro médico', '🩺', [0, 0.4, 1.1, 1.4]), Q('musical', 'Clipe exclusivo', '🎬', [0.3, 1.3, 0.8, 0.6]), Q('denuncia', 'Denúncia investigativa', '🕵️', [0, 0.8, 1.2, 1.1]), Q('humor', 'Quadro de humor', '😂', [0.4, 1.1, 1, 0.8]), Q('mundo', 'Correspondente internacional', '🌍', [0, 0.7, 1.2, 1])],
   musical: [Q('aovivo', 'Show ao vivo', '🎸', [0.3, 1.4, 0.9, 0.6]), Q('parada', 'Parada de sucessos', '📈', [0.5, 1.4, 0.8, 0.5]), Q('raiz', 'Música de raiz', '🪕', [0.1, 0.4, 1, 1.5]), Q('karaoke', 'Karaokê', '🎤', [0.6, 1.1, 0.9, 0.9])],
   reality: [Q('prova', 'Prova do líder', '🏆', [0.2, 1.3, 1, 0.7]), Q('paredao', 'Paredão', '🧱', [0.1, 1.4, 1.1, 0.8]), Q('festa', 'Festa', '🎉', [0.1, 1.3, 0.8, 0.5]), Q('confessionario', 'Confessionário', '🎥', [0.1, 1.1, 1, 0.8])],
-  bloco_infantil: [Q('brincadeira', 'Brincadeira no estúdio', '🎈', [1.5, 0.3, 0.2, 0.3]), Q('musica', 'Musiquinha', '🎶', [1.4, 0.2, 0.3, 0.4]), Q('ligacao', 'Ligue e ganhe', '☎️', [1.3, 0.4, 0.3, 0.4]), Q('desenhe', 'Desenho do telespectador', '🖍️', [1.3, 0.2, 0.3, 0.5])],
+  bloco_infantil: [Q('brincadeira', 'Brincadeira no estúdio', '🎈', [1.5, 0.3, 0.2, 0.3]), Q('musica', 'Musiquinha', '🎶', [1.4, 0.2, 0.3, 0.4]), Q('ligacao', 'Ligue e ganhe', '☎️', [1.3, 0.4, 0.3, 0.4]), Q('desenhe', 'Desenho do telespectador', '🖍️', [1.3, 0.2, 0.3, 0.5]), Q('fantoches', 'Teatro de fantoches', '🧸', [1.5, 0.1, 0.2, 0.4]), Q('ciencia', 'Experiência de ciência', '🧪', [1.3, 0.6, 0.3, 0.3])],
 };
 
 /** Programa que usa pauta de notícias, quadros ou desenhos? */
@@ -153,8 +169,8 @@ export function avaliarPauta(e: Estado, c: Canal, slot: SlotPrograma, p: Program
   const pauta = slot.pauta;
 
   if (t === 'jornal') {
-    const hoje = noticiasDoDia(diaAbs, e.regiao);
-    const valor = (m: Materia) => pontuar(m.interesse, mix) * (0.6 + m.peso / 5);
+    const hoje = noticiasParaPauta(e, c, diaAbs);
+    const valor = (m: Materia) => pontuar(m.interesse, mix) * (0.6 + m.peso / 5) * (m.id.startsWith('x') ? 1.3 : 1);
     const melhor = [...hoje].sort((a, b) => valor(b) - valor(a)).slice(0, cap);
     const ideal = melhor.reduce((s, m) => s + valor(m), 0) || 1;
     if (!pauta?.itens.length || pauta.dia !== diaAbs) {

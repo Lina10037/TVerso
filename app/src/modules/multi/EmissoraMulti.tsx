@@ -6,7 +6,8 @@ import {
   type CompraServidor, type EmissoraServidor,
 } from '../../jogo/multi';
 import { trofeusDoJogador } from '../../jogo/premios';
-import { CARREGAMENTO_CABO, NUMEROS_CANAL, REGIOES, TRANSMISSORES, bonusConcessao, dinheiro, precoConcessao } from '../../jogo/dados';
+import { CARREGAMENTO_CABO, REGIOES, TRANSMISSORES, dinheiro, precoConcessao } from '../../jogo/dados';
+import EscolherNumero from '../../components/EscolherNumero';
 import { supabase, traduzirErro } from '../../services/supabase';
 import LogoEmissora, { lerLogo } from '../../components/LogoEmissora';
 import TV from '../../components/TV';
@@ -20,16 +21,19 @@ import Estudio from '../rede/Estudio';
 import Talentos from '../rede/Talentos';
 import TapeteVermelho from '../comum/TapeteVermelho';
 import PilotosAVenda from './PilotosAVenda';
+import Redacao from '../rede/Redacao';
+import Laboratorio from '../rede/Laboratorio';
+import AlertaPlantao from '../../components/AlertaPlantao';
 
 const SYNC_MS = 45_000;
 const mil = (v: number) => Math.round(v / 1000) * 1000;
 const fatorDe = (regiao: string) => (REGIOES.find((r) => r.id === regiao)?.pop || 13) / 13;
 
-type Aba = 'central' | 'grade' | 'mercado' | 'publicidade' | 'audiencia' | 'financas' | 'estudio' | 'talentos' | 'pilotos' | 'regiao' | 'premios';
+type Aba = 'central' | 'grade' | 'mercado' | 'publicidade' | 'audiencia' | 'financas' | 'estudio' | 'talentos' | 'pilotos' | 'regiao' | 'premios' | 'redacao' | 'laboratorio';
 const ABAS: { id: Aba; nome: string }[] = [
   { id: 'central', nome: '📺 Central' }, { id: 'grade', nome: '📅 Grade' }, { id: 'mercado', nome: '🛒 Mercado' },
   { id: 'publicidade', nome: '🤝 Publicidade' }, { id: 'audiencia', nome: '📈 Audiência' }, { id: 'financas', nome: '💰 Finanças' },
-  { id: 'estudio', nome: '🎥 Estúdio' }, { id: 'talentos', nome: '⭐ Talentos' }, { id: 'pilotos', nome: '🎬 Pilotos' },
+  { id: 'redacao', nome: '📰 Redação' }, { id: 'laboratorio', nome: '🔬 Laboratório' }, { id: 'estudio', nome: '🎥 Estúdio' }, { id: 'talentos', nome: '⭐ Talentos' }, { id: 'pilotos', nome: '🎬 Pilotos' },
   { id: 'regiao', nome: '🌍 Região' }, { id: 'premios', nome: '🎖️ Tapete Vermelho' },
 ];
 
@@ -107,9 +111,9 @@ function Sincronizador({ minha, donos, recarregar, onStatus }: { minha: Emissora
 function CentralMulti({ minha, usuario, recarregar }: { minha: EmissoraServidor; usuario: string; recarregar: () => Promise<void> }) {
   const { estado } = useJogo();
   const [msg, setMsg] = useState<string | null>(null);
-  const [ocupados, setOcupados] = useState<Set<number>>(new Set());
+  const [ocupados, setOcupados] = useState<Record<number, string>>({});
   useEffect(() => {
-    supabase.from('emissoras').select('numero').eq('regiao', minha.regiao).eq('concessao', true).then(({ data }) => setOcupados(new Set((data || []).map((x) => x.numero as number))));
+    supabase.from('emissoras').select('numero, nome').eq('regiao', minha.regiao).eq('concessao', true).then(({ data }) => setOcupados(Object.fromEntries((data || []).map((x) => [x.numero as number, x.nome as string]))));
   }, [minha.regiao, minha.concessao]);
   if (!estado) return <div className="vazio">Preparando sua emissora…</div>;
   const eu = jogadorDe(estado);
@@ -118,7 +122,6 @@ function CentralMulti({ minha, usuario, recarregar }: { minha: EmissoraServidor;
   const temCabo = minha.tipo !== 'aberta';
   const nomeRegiao = REGIOES.find((r) => r.id === minha.regiao)?.nome;
   const horas = horasProgramadas(estado, eu);
-  const livres = NUMEROS_CANAL.filter((n) => !ocupados.has(n));
   const media = eu.horasMedidas ? eu.somaPontos / eu.horasMedidas : 0;
   const rivais = estado.canais.filter((c) => c.remoto && c.noAr).length;
 
@@ -180,15 +183,7 @@ function CentralMulti({ minha, usuario, recarregar }: { minha: EmissoraServidor;
               <div className={`passo ${minha.concessao ? 'ok' : ''}`}>
                 <h3>{minha.concessao ? '✅' : '1️⃣'} Concessão de canal</h3>
                 {minha.concessao ? <p>Você opera o <strong>canal {minha.numero}</strong>.</p> : (
-                  <div className="numeros">
-                    {livres.map((n) => (
-                      <button key={n} className="numero" onClick={() => rpc('comprar_concessao', { p_numero: n }, `Concessão do canal ${n} aprovada!`)}>
-                        <strong>{n}</strong>
-                        <small>{n <= 13 ? 'VHF' : 'UHF'}{bonusConcessao(n) ? ' +5%' : ''}</small>
-                        <small>{dinheiro(mil(precoConcessao(n) * f))}</small>
-                      </button>
-                    ))}
-                  </div>
+                  <EscolherNumero ocupados={ocupados} preco={(n) => mil(precoConcessao(n) * f)} onComprar={(n) => rpc('comprar_concessao', { p_numero: n }, `Concessão do canal ${n} aprovada!`)} />
                 )}
               </div>
             )}
@@ -276,6 +271,8 @@ function Conteudo(props: Props) {
     case 'estudio': corpo = <Estudio />; break;
     case 'talentos': corpo = <Talentos />; break;
     case 'premios': corpo = <TapeteVermelho />; break;
+    case 'redacao': corpo = <Redacao />; break;
+    case 'laboratorio': corpo = <Laboratorio />; break;
     case 'pilotos': corpo = <PilotosAVenda uid={props.uid} caixa={estado ? jogadorDe(estado).caixa : 0} onMudou={props.recarregar} />; break;
     case 'regiao': corpo = <Regiao {...props} />; break;
     default: corpo = <CentralMulti minha={props.minha} usuario={props.usuario} recarregar={props.recarregar} />;
@@ -288,6 +285,7 @@ function Conteudo(props: Props) {
       </div>
       <small className="status-sync">🔄 {status}</small>
       {estado ? corpo : <div className="vazio">Preparando sua emissora…</div>}
+      <AlertaPlantao onIrRedacao={() => ir('redacao')} />
     </>
   );
 }

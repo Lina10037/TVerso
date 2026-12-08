@@ -2,8 +2,9 @@ import { useEffect, useState } from 'react';
 import type { Canal, Estado } from '../jogo/tipos';
 import { GENEROS, REGIOES } from '../jogo/dados';
 import { ANUNCIO } from '../jogo/anuncios';
-import { diaSemana, itemNoMinuto, pautaDoTrecho, temAberta, temCabo } from '../jogo/motor';
+import { agoraAbs, diaSemana, itemNoMinuto, pautaDoTrecho, temAberta, temCabo } from '../jogo/motor';
 import { itemNoAr } from '../jogo/pauta';
+import { HUMORES, espectadores, humorPrincipal, pessoasTexto, reacaoAoVivo } from '../jogo/reacoes';
 import { duracaoTexto, hhmm } from '../jogo/tempo';
 import LogoEmissora from './LogoEmissora';
 import { chiado as somChiado, silenciarTV, tocarAmbiente, volumeDaTV, type Ambiente } from '../jogo/som';
@@ -75,6 +76,14 @@ export default function TV({ estado }: { estado: Estado }) {
     : pos?.it.tipo === 'intervalo' ? 'intervalo'
     : pos?.it.tipo === 'prog' && pos.p ? pos.p.genero : 'local';
   useEffect(() => { tocarAmbiente(ambiente); }, [ambiente]);
+
+  const reacao = canal ? reacaoAoVivo(estado, canal, d, m) : null;
+  const painelReacao = reacao && tela === 'canal' && !chiado ? (
+    <div className="tv__reacoes">
+      <div className="tv__humores">{HUMORES.map((h, i) => <span key={h} style={{ flexGrow: Math.max(1, reacao.humores[i]) }}>{h} {reacao.humores[i]}%</span>)}</div>
+      {reacao.critica && <p className="tv__critica"><span>{reacao.critica.avatar}</span> <b>{reacao.critica.autor}</b> <small>({reacao.critica.veiculo})</small>: {reacao.critica.frase}</p>}
+    </div>
+  ) : null;
 
   let conteudo;
   if (chiado) conteudo = <div className="tv__chiado" />;
@@ -185,10 +194,11 @@ export default function TV({ estado }: { estado: Estado }) {
           {canal && tela === 'canal' && !chiado && (
             <>
               <span className="tv__logo"><LogoEmissora canal={canal} tamanho={26} /></span>
-              <span className="tv__aovivo">● AO VIVO {hhmm(m)}</span>
+              <span className="tv__aovivo">● AO VIVO {hhmm(m)} · 👀 {pessoasTexto(espectadores(estado, aud?.[canal.id] ?? 0))}</span>
               <span className="tv__canalnum">{tipo === 'aberta' ? 'CH' : 'CABO'} {canal.numero}</span>
             </>
           )}
+          {canal?.jogador && tela === 'canal' && !chiado && (estado.redacao?.noArAte || 0) > agoraAbs(estado) && <div className="tv__plantao">🚨 PLANTÃO AO VIVO 🚨</div>}
           {mostrarVol && <div className="tv__vol">🔊 {'▮'.repeat(volume)}{'▯'.repeat(10 - volume)}</div>}
           <div className="tv__scan" />
         </div>
@@ -210,6 +220,7 @@ export default function TV({ estado }: { estado: Estado }) {
         </div>
       </div>
 
+      {painelReacao}
       <div className="tv__lista">
         <small className="tv__legenda">{tipo === 'aberta' ? `TV aberta · ${regiao}` : 'Pacote da operadora de cabo'} · {lista.length} canais</small>
         {lista.map((c, i) => {
@@ -219,11 +230,11 @@ export default function TV({ estado }: { estado: Estado }) {
             <button key={c.id} className={`tv__linha ${canal?.id === c.id ? 'ativo' : ''}`} onClick={() => irPara(i)}>
               <LogoEmissora canal={c} tamanho={30} />
               <span className="tv__info">
-                <strong>{c.numero} · {c.nome}{c.jogador && ' (você)'}</strong>
+                <strong>{c.numero} · {c.nome}{c.jogador && ' (você)'}{c.donoNome && <small> @{c.donoNome}</small>} {humorPrincipal(reacaoAoVivo(estado, c, d, m))}</strong>
                 <small>{resumo(c)}</small>
                 <span className="tv__barra"><i style={{ width: `${(pts / max) * 100}%`, background: c.cor }} /></span>
               </span>
-              <span className="tv__pts">{pts.toFixed(1)}<small>pts</small></span>
+              <span className="tv__pts">{pts.toFixed(1)}<small>pts · 👀 {pessoasTexto(espectadores(estado, pts))}</small></span>
             </button>
           );
         })}
