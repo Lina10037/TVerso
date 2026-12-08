@@ -6,6 +6,7 @@ const CHAVE = 'tverso.sessao';
 
 export interface Sessao {
   nome: string;
+  modo?: 'single' | 'multi';
   funcao: FuncaoId | null;
 }
 

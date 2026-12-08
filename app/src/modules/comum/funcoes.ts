@@ -1,7 +1,7 @@
 // Definição das 4 funções do jogo e do menu de cada uma.
 // "fase" indica em qual fase do roadmap (docs/10-roadmap.md) a seção será construída.
 
-export type FuncaoId = 'rede' | 'produtora' | 'critico' | 'espectador';
+export type FuncaoId = 'rede' | 'produtora' | 'critico' | 'espectador' | 'programadora' | 'operadora' | 'streaming';
 
 export interface ItemMenu {
   slug: string;
@@ -18,6 +18,7 @@ export interface Funcao {
   icone: string;
   cor: string;
   resumo: string;
+  breve?: boolean;
   recursos: string[];
   indicadores: { nome: string; valor: string }[];
   menu: ItemMenu[];
@@ -118,6 +119,24 @@ export const FUNCOES: Record<FuncaoId, Funcao> = {
       { slug: 'premios', nome: 'Prêmios', icone: '🎁', fase: 10, descricao: 'Sua sequência de votos, fichas e recompensas.' },
     ],
   },
+  programadora: {
+    id: 'programadora', nome: 'Executivo de Rede', titulo: 'Sua programadora', icone: '📦', cor: '#ff8a3d', breve: true,
+    resumo: 'Comande um grupo de canais fechados (filmes, esportes, notícias) e negocie com as operadoras.',
+    recursos: ['Criar canais temáticos', 'Aceitar canais de terceiros e afiliados', 'Grade de cada canal', 'Negociar entrada nos pacotes'],
+    indicadores: [], menu: [],
+  },
+  operadora: {
+    id: 'operadora', nome: 'Headend (Operadora)', titulo: 'Sua operadora', icone: '🛰️', cor: '#00b8d9', breve: true,
+    resumo: 'Empacote e distribua os canais fechados para os assinantes.',
+    recursos: ['Escolher quais canais entram', 'Preço dos pacotes', 'Equipe de instalação e atendimento', 'Disputar assinantes'],
+    indicadores: [], menu: [],
+  },
+  streaming: {
+    id: 'streaming', nome: 'Streaming', titulo: 'Sua plataforma', icone: '▶️', cor: '#e84393', breve: true,
+    resumo: 'Crie uma plataforma de streaming com catálogo, originais e assinaturas.',
+    recursos: ['Catálogo licenciado', 'Produções originais', 'Assinaturas e anúncios', 'Emissoras podem migrar'],
+    indicadores: [], menu: [],
+  },
 };
 
-export const ORDEM_FUNCOES: FuncaoId[] = ['rede', 'produtora', 'critico', 'espectador'];
+export const ORDEM_FUNCOES: FuncaoId[] = ['rede', 'produtora', 'critico', 'espectador', 'programadora', 'operadora', 'streaming'];

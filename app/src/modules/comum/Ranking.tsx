@@ -1,5 +1,7 @@
 import { useJogo } from '../../jogo/JogoContext';
 import { dinheiro } from '../../jogo/dados';
+import { NOME_TIPO } from '../../jogo/motor';
+import LogoEmissora from '../../components/LogoEmissora';
 
 export default function Ranking() {
   const { estado } = useJogo();
@@ -15,10 +17,10 @@ export default function Ranking() {
       {linhas.map(({ c, media }, i) => (
         <div key={c.id} className={`ranking__linha ${c.jogador ? 'eu' : ''}`}>
           <span className="ranking__pos">{i + 1}º</span>
-          <span className="tv__num" style={{ background: c.cor }}>{c.nome[0]}</span>
+          <LogoEmissora canal={c} tamanho={34} />
           <span className="ranking__nome">
             <strong>{c.nome}{c.jogador && ' (você)'}</strong>
-            <small>{c.tipo === 'aberta' ? 'TV aberta' : 'TV a cabo'} · prestígio {Math.round(c.prestigio)}{c.jogador && ` · caixa ${dinheiro(c.caixa)}`}</small>
+            <small>{NOME_TIPO[c.tipo]}{c.numero ? ` · canal ${c.numero}` : ''}{!c.noAr && ' · fora do ar'} · prestígio {Math.round(c.prestigio)}{c.jogador && ` · caixa ${dinheiro(c.caixa)}`}</small>
           </span>
           <span className="tv__pts">{media.toFixed(1)}<small>pts</small></span>
         </div>

@@ -1,7 +1,34 @@
 import type { FaixaId, Genero, GeneroId, Programa, Publico } from './tipos';
 
-/** População de telespectadores (milhões) */
-export const POP = 60;
+/** População de referência (milhões). O equilíbrio do jogo foi feito para 13 mi (Rio de Janeiro). */
+export const POP = 13;
+
+export interface Regiao { id: string; nome: string; pop: number }
+/** Regiões: a TV aberta só alcança a própria região (raio da cidade). pop = milhões de telespectadores. */
+export const REGIOES: Regiao[] = [
+  { id: 'sp', nome: 'São Paulo', pop: 21 },
+  { id: 'rj', nome: 'Rio de Janeiro', pop: 13 },
+  { id: 'bh', nome: 'Belo Horizonte', pop: 6 },
+  { id: 'bsb', nome: 'Brasília', pop: 4.8 },
+  { id: 'poa', nome: 'Porto Alegre', pop: 4.4 },
+  { id: 'rec', nome: 'Recife', pop: 4 },
+  { id: 'ssa', nome: 'Salvador', pop: 4 },
+  { id: 'for', nome: 'Fortaleza', pop: 4 },
+  { id: 'cwb', nome: 'Curitiba', pop: 3.7 },
+  { id: 'mao', nome: 'Manaus', pop: 2.4 },
+];
+
+/** Transmissores: definem a cobertura inicial do sinal aberto. Preço base (multiplicado pelo tamanho do mercado). */
+export const TRANSMISSORES = [
+  { id: 'basico', nome: 'Transmissor básico', cobertura: 0.3, preco: 500_000 },
+  { id: 'pro', nome: 'Transmissor profissional', cobertura: 0.45, preco: 1_100_000 },
+  { id: 'digital', nome: 'Transmissor digital', cobertura: 0.6, preco: 2_000_000 },
+];
+/** Canais (números) que podem ser concedidos em cada região. VHF 2–13, UHF 14–69. */
+export const NUMEROS_CANAL = [2, 4, 5, 7, 9, 11, 13, 16, 22, 28, 34, 41, 47, 53];
+export const precoConcessao = (n: number) => (n <= 13 ? 1_800_000 : 1_000_000);
+export const bonusConcessao = (n: number) => (n <= 13 ? 0.05 : 0);
+export const CARREGAMENTO_CABO = 900_000;
 
 /** Horários no ar: 06h às 01h (20 faixas de 1 hora) */
 export const SLOTS = [6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 0, 1];
@@ -41,7 +68,7 @@ export function faixaDaHora(h: number): FaixaId {
 }
 
 /** Receita de comerciais por milhão de espectadores por hora */
-export const PRECO_MILHAO = 15000;
+export const PRECO_MILHAO = 69000;
 
 export const GENEROS: Record<GeneroId, Genero> = {
   telejornal: { id: 'telejornal', nome: 'Telejornal', emoji: '🗞️', formato: 'casa', afinidade: [0.1, 0.4, 1.1, 1.3], horasBoas: [7, 12, 13, 19, 20, 23], duracao: [1, 1], classificacao: [0],
@@ -122,7 +149,13 @@ function sortearQualidade(minimo = 15, maximo = 97) {
 const arred = (v: number, passo = 1000) => Math.round(v / passo) * passo;
 
 /** Gera um programa aleatório. O id precisa ser único (use o contador do estado). */
-export function gerarPrograma(id: string, generoId?: GeneroId, opcoes: { qMin?: number; qMax?: number } = {}): Programa {
+export function gerarPrograma(id: string, generoId?: GeneroId, opcoes: { qMin?: number; qMax?: number; fator?: number } = {}): Programa {
+  const p = gerarBase(id, generoId, opcoes);
+  p.preco = arred(p.preco * (opcoes.fator ?? 1), 1000);
+  return p;
+}
+
+function gerarBase(id: string, generoId?: GeneroId, opcoes: { qMin?: number; qMax?: number } = {}): Programa {
   const g = generoId ? GENEROS[generoId] : sortear(LISTA_GENEROS);
   const qualidade = sortearQualidade(opcoes.qMin, opcoes.qMax);
   const ano = entre(1985, 2026);

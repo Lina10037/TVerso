@@ -1,9 +1,11 @@
 import { Link } from 'react-router-dom';
 import TV from '../../components/TV';
 import Fundar from './Fundar';
+import Implantacao from './Implantacao';
+import LogoEmissora from '../../components/LogoEmissora';
 import { useJogo } from '../../jogo/JogoContext';
-import { DIAS, FAIXAS, POP, SLOTS, dinheiro } from '../../jogo/dados';
-import { jogadorDe, slotDaHora } from '../../jogo/motor';
+import { DIAS, FAIXAS, REGIOES, SLOTS, dinheiro } from '../../jogo/dados';
+import { NOME_TIPO, jogadorDe, slotDaHora, temAberta, temCabo } from '../../jogo/motor';
 
 export default function Central() {
   const { estado, apagar } = useJogo();
@@ -29,6 +31,17 @@ export default function Central() {
         </div>
       )}
 
+      <div className="central__marca">
+        <LogoEmissora canal={eu} tamanho={44} />
+        <div>
+          <strong>{eu.nome}</strong>
+          <small>{NOME_TIPO[eu.tipo]}{eu.numero ? ` · canal ${eu.numero}` : ''} · {REGIOES.find((r) => r.id === estado.regiao)?.nome}</small>
+        </div>
+        <span className={`selo ${eu.noAr ? '' : 'selo--vermelho'}`}>{eu.noAr ? '● NO AR' : 'FORA DO AR'}</span>
+      </div>
+
+      {!eu.noAr && <Implantacao />}
+
       <div className="central__topo">
         <TV estado={estado} />
 
@@ -38,14 +51,12 @@ export default function Central() {
             <div className="indicador"><small>Audiência agora</small><strong>{(audAgora?.[eu.id] ?? 0).toFixed(1)} pts</strong>{posicao > 0 && <em>{posicao}º lugar</em>}</div>
             <div className="indicador"><small>Média da semana</small><strong>{mediaSemana.toFixed(1)} pts</strong></div>
             <div className="indicador"><small>Prestígio</small><strong>{Math.round(eu.prestigio)}</strong></div>
-            <div className="indicador">
-              {eu.tipo === 'aberta' ? (<><small>Cobertura do sinal</small><strong>{Math.round(eu.cobertura * 100)}%</strong></>)
-                : (<><small>Assinantes</small><strong>{eu.assinantes.toFixed(1)} mi</strong><em>{Math.round((eu.assinantes / POP) * 100)}% do público</em></>)}
-            </div>
+            {temAberta(eu) && <div className="indicador"><small>Cobertura do sinal</small><strong>{Math.round(eu.cobertura * 100)}%</strong></div>}
+            {temCabo(eu) && <div className="indicador"><small>Assinantes</small><strong>{eu.assinantes.toFixed(2)} mi</strong><em>{Math.round((eu.assinantes / estado.pop) * 100)}% da região</em></div>}
             <div className="indicador"><small>Contratos ativos</small><strong>{eu.contratos.length}</strong></div>
           </div>
 
-          {vazios > 0 && (
+          {eu.noAr && vazios > 0 && (
             <Link to="/painel/grade" className="alerta">
               ⚠️ {vazios} horários vazios na sua grade. Horário vazio quase não dá audiência — toque para montar a grade.
             </Link>

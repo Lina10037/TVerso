@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import type { Estado } from './tipos';
-import { VERSAO, avancarHora, novoJogo } from './motor';
+import { VERSAO, avancarHora, novoJogo, type ConfigJogo } from './motor';
 
 const CHAVE = 'tverso.jogo';
 /** milissegundos reais por hora de jogo em velocidade 1 */
@@ -10,7 +10,7 @@ interface Jogo {
   estado: Estado | null;
   /** Executa uma ação no estado (recebe uma cópia). Retorna a mensagem de erro, se houver. */
   agir: (acao: (e: Estado) => string | null | void) => string | null;
-  iniciar: (cfg: { nome: string; cor: string; tipo: 'aberta' | 'cabo' }) => void;
+  iniciar: (cfg: ConfigJogo) => void;
   apagar: () => void;
   setVelocidade: (v: number) => void;
 }
@@ -76,7 +76,7 @@ export function JogoProvider({ children }: { children: ReactNode }) {
     return erro;
   }, []);
 
-  const iniciar = useCallback((cfg: { nome: string; cor: string; tipo: 'aberta' | 'cabo' }) => setEstado(novoJogo(cfg)), []);
+  const iniciar = useCallback((cfg: ConfigJogo) => setEstado(novoJogo(cfg)), []);
   const apagar = useCallback(() => {
     try { localStorage.removeItem(CHAVE); } catch { /* ignora */ }
     setEstado(null);

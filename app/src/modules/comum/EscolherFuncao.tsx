@@ -29,19 +29,20 @@ export default function EscolherFuncao({ atual, onEscolher }: Props) {
           return (
             <button
               key={id}
-              className={`funcao ${atual === id ? 'funcao--atual' : ''}`}
+              className={`funcao ${atual === id ? 'funcao--atual' : ''} ${f.breve ? 'funcao--breve' : ''}`}
+              disabled={f.breve}
               style={{ '--cor-funcao': f.cor } as React.CSSProperties}
               onClick={() => escolher(id)}
             >
               <span className="funcao__icone">{f.icone}</span>
-              <h2>{f.nome}</h2>
+              <h2>{f.nome} {f.breve && <em className="selo-mini">em breve</em>}</h2>
               <p>{f.resumo}</p>
               <ul>
                 {f.recursos.map((r) => (
                   <li key={r}>{r}</li>
                 ))}
               </ul>
-              <span className="funcao__acao">{atual === id ? 'Função atual' : 'Jogar como ' + f.nome} →</span>
+              <span className="funcao__acao">{f.breve ? 'Em construção' : atual === id ? 'Função atual →' : `Jogar como ${f.nome} →`}</span>
             </button>
           );
         })}

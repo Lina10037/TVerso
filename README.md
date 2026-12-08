@@ -32,6 +32,7 @@ A mídia de divulgação (**imagem** ou **vídeo**) é opcional; vídeo gera mai
 9. [Telas e identidade visual](docs/09-telas-e-visual.md)
 10. [Roteiro de desenvolvimento](docs/10-roadmap.md)
 11. [Regras do modo Emissora (jogável)](docs/11-regras-emissora.md)
+12. [Visão expandida: modos, novas funções, licenciamento, figurinhas, TV com controle](docs/12-visao-expandida.md)
 
 ## Estrutura de pastas
 ```

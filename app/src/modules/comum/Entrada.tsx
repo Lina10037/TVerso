@@ -10,7 +10,7 @@ export default function Entrada({ onEntrar }: { onEntrar: (nome: string) => void
     e.preventDefault();
     if (!nome.trim()) return;
     onEntrar(nome.trim());
-    navigate('/funcao');
+    navigate('/modo');
   };
 
   return (

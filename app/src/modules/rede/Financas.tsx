@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useJogo } from '../../jogo/JogoContext';
 import { dinheiro } from '../../jogo/dados';
-import { CUSTO_CAMPANHA, CUSTO_EXPANSAO, campanhaAssinantes, emprestimo, expandirSinal, jogadorDe } from '../../jogo/motor';
+import { campanhaAssinantes, custoCampanha, custoExpansao, emprestimo, expandirSinal, jogadorDe, passoEmprestimo, temAberta, temCabo } from '../../jogo/motor';
 import type { Categoria } from '../../jogo/tipos';
 import Fundar from './Fundar';
 
@@ -43,22 +43,23 @@ export default function Financas() {
 
         <section className="bloco">
           <h3 className="secao-titulo">🏗️ Investimentos</h3>
-          {eu.tipo === 'aberta' ? (
+          {temAberta(eu) && (
             <div className="acao-inv">
               <div><strong>📡 Novas antenas</strong><small>+10% de cobertura (hoje {Math.round(eu.cobertura * 100)}%). Aumenta o custo fixo semanal.</small></div>
-              <button className="botao botao--principal" disabled={eu.cobertura >= 1} onClick={() => setMsg(agir(expandirSinal))}>{dinheiro(CUSTO_EXPANSAO)}</button>
+              <button className="botao botao--principal" disabled={eu.cobertura >= 1 || !eu.transmissor} onClick={() => setMsg(agir(expandirSinal))}>{dinheiro(custoExpansao(estado))}</button>
             </div>
-          ) : (
+          )}
+          {temCabo(eu) && (
             <div className="acao-inv">
-              <div><strong>📣 Campanha de assinaturas</strong><small>+1 a 2,5 milhões de assinantes (hoje {eu.assinantes.toFixed(1)} mi).</small></div>
-              <button className="botao botao--principal" onClick={() => setMsg(agir(campanhaAssinantes))}>{dinheiro(CUSTO_CAMPANHA)}</button>
+              <div><strong>📣 Campanha de assinaturas</strong><small>Mais assinantes no pacote (hoje {eu.assinantes.toFixed(2)} mi).</small></div>
+              <button className="botao botao--principal" disabled={!eu.contratoCabo} onClick={() => setMsg(agir(campanhaAssinantes))}>{dinheiro(custoCampanha(estado))}</button>
             </div>
           )}
           <div className="acao-inv">
-            <div><strong>🏦 Empréstimo</strong><small>Até R$ 5 mi. Juros de 2% por semana.</small></div>
+            <div><strong>🏦 Empréstimo bancário</strong><small>Até {dinheiro(5 * passoEmprestimo(estado))}. Juros de 2% por semana.</small></div>
             <div className="botoes-linha">
-              <button className="botao botao--fantasma" onClick={() => setMsg(agir((e) => emprestimo(e, 1_000_000)))}>Pegar R$ 1 mi</button>
-              <button className="botao botao--fantasma" disabled={eu.emprestimo <= 0} onClick={() => setMsg(agir((e) => emprestimo(e, -1_000_000)))}>Pagar R$ 1 mi</button>
+              <button className="botao botao--fantasma" onClick={() => setMsg(agir((e) => emprestimo(e, passoEmprestimo(e))))}>Pegar {dinheiro(passoEmprestimo(estado))}</button>
+              <button className="botao botao--fantasma" disabled={eu.emprestimo <= 0} onClick={() => setMsg(agir((e) => emprestimo(e, -passoEmprestimo(e))))}>Pagar {dinheiro(passoEmprestimo(estado))}</button>
             </div>
           </div>
         </section>

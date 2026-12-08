@@ -50,6 +50,8 @@ export interface Celula {
   parte: number; // 0 = início do bloco
 }
 
+export type TipoEmissora = 'aberta' | 'cabo' | 'dupla';
+
 export type FaixaId = 'manha' | 'tarde' | 'nobre' | 'noite';
 
 export interface Contrato {
@@ -72,8 +74,14 @@ export interface Canal {
   id: string;
   nome: string;
   cor: string;
-  tipo: 'aberta' | 'cabo';
+  tipo: TipoEmissora;
   jogador: boolean;
+  logo?: string; // imagem (data URL) enviada pelo jogador
+  numero: number; // número do canal (aberta) ou posição no pacote (cabo)
+  noAr: boolean;
+  concessao: boolean;
+  transmissor: string | null;
+  contratoCabo: boolean;
   caixa: number;
   prestigio: number; // 0–100
   cobertura: number; // 0–1 (aberta)
@@ -110,6 +118,9 @@ export interface SemanaResumo {
 
 export interface Estado {
   versao: number;
+  modo: 'single' | 'multi';
+  regiao: string;
+  pop: number; // milhões de telespectadores na região
   dia: number; // dia absoluto (0 = Seg da semana 1)
   hora: number;
   velocidade: number;

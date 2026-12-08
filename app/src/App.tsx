@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Navigate, Route, Routes } from 'react-router-dom';
 import Entrada from './modules/comum/Entrada';
 import EscolherFuncao from './modules/comum/EscolherFuncao';
+import EscolherModo from './modules/comum/EscolherModo';
 import Painel from './components/Painel';
 import Inicio from './modules/comum/Inicio';
 import Secao from './modules/comum/Secao';
@@ -23,6 +24,10 @@ export default function App() {
         element={
           sessao?.funcao ? <Navigate to="/painel" replace /> : <Entrada onEntrar={(nome) => atualizar({ nome, funcao: null })} />
         }
+      />
+      <Route
+        path="/modo"
+        element={sessao ? <EscolherModo onEscolher={(modo) => atualizar({ ...sessao, modo })} /> : <Navigate to="/" replace />}
       />
       <Route
         path="/funcao"
