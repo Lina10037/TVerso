@@ -47,3 +47,33 @@ Ligar as outras funções a este mundo:
 - Críticos dão notas que viram qualidade.
 - Espectadores votam e dão um bônus de audiência.
 - Depois, o modo online no servidor, com várias emissoras humanas.
+
+---
+
+## Atualização: tempo real e grade em minutos
+
+- **Tempo real nos dois modos:** a data e o horário do jogo são os do mundo real, no fuso da região (horário de Brasília; Manaus 1h atrás). Não existe mais acelerar ou pausar.
+- **Jogo fechado:** o tempo continua passando. Ao voltar, o jogo calcula tudo o que aconteceu, até 3 dias para trás; além disso, a emissora segue no automático.
+- **Programação 24h:** a grade de cada dia vai das 00:00 às 24:00 e roda exatamente na ordem em que foi montada.
+- **Duração real:** cada programa tem a sua duração.
+
+| Formato | Duração |
+|---|---|
+| Sitcom e desenho | 22–26 min |
+| Série | 42–55 min |
+| Novela | 45–50 min |
+| Telejornal | 30–60 min |
+| Filme | 85–130 min |
+| Auditório | 90–150 min |
+| Esporte | 105–120 min |
+
+- **Itens da grade:**
+  - **programa**;
+  - **intervalo comercial**, de 1 a 15 min;
+  - **programação local**, de preenchimento.
+  Cada item começa quando o anterior termina: mexer num item empurra tudo o que vem depois.
+- **Receita:** os comerciais rendem dinheiro **durante os intervalos**, pela audiência do momento. Acima de 12 min de intervalo por hora, o público começa a trocar de canal.
+- **Patrocínios:** cada intervalo na faixa certa, com a audiência mínima, conta uma exibição do contrato.
+- **Programas que acabam:** quando uma série termina ou uma licença acaba, o item sai da grade e os horários seguintes são adiantados.
+- **Grade mínima para entrar no ar:** 84h de programas na semana (12h por dia em média).
+- **Mídia do programa:** o vídeo foi descartado. No futuro, o jogador poderá enviar uma **imagem** do programa.

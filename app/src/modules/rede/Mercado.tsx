@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useJogo } from '../../jogo/JogoContext';
 import { GENEROS, dinheiro } from '../../jogo/dados';
+import { duracaoTexto } from '../../jogo/tempo';
 import { comprar, descartar, jogadorDe } from '../../jogo/motor';
 import type { Formato } from '../../jogo/tipos';
 import Fundar from './Fundar';
@@ -53,7 +54,7 @@ export default function Mercado() {
                   <span className={`selo-classif c${p.classificacao}`}>{p.classificacao === 0 ? 'L' : p.classificacao}</span>
                 </div>
                 <strong>{p.titulo}</strong>
-                <small>{g.nome} · {p.formato === 'casa' ? 'produção própria' : p.ano} · {p.duracao}h</small>
+                <small>{g.nome} · {p.formato === 'casa' ? 'produção própria' : p.ano} · {duracaoTexto(p.duracao)}</small>
                 <div className="qualidade"><span>Qualidade</span><span className="progresso"><i style={{ width: `${p.qualidade}%` }} /></span><b>{p.qualidade}</b></div>
                 <small>
                   {p.formato === 'filme' && `${p.exibicoes} exibições`}
@@ -85,7 +86,7 @@ export default function Mercado() {
                   <span className={`selo-classif c${p.classificacao}`}>{p.classificacao === 0 ? 'L' : p.classificacao}</span>
                 </div>
                 <strong>{p.titulo}</strong>
-                <small>{g.nome} · Qualidade {p.qualidade} · {p.duracao}h</small>
+                <small>{g.nome} · Qualidade {p.qualidade} · {duracaoTexto(p.duracao)}</small>
                 <div className="qualidade"><span>Frescor</span><span className="progresso"><i style={{ width: `${item.frescor * 100}%` }} /></span><b>{Math.round(item.frescor * 100)}%</b></div>
                 <small>
                   {p.formato === 'serie' && `Episódio ${item.episodio} de ${p.episodios}`}

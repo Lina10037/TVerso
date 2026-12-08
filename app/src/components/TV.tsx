@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
 import type { Canal, Estado } from '../jogo/tipos';
-import { GENEROS, REGIOES, horaTexto } from '../jogo/dados';
-import { celulaEm, diaSemana, noAr, slotDaHora, temAberta, temCabo } from '../jogo/motor';
+import { ANUNCIANTES, GENEROS, REGIOES } from '../jogo/dados';
+import { diaSemana, itemNoMinuto, temAberta, temCabo } from '../jogo/motor';
+import { duracaoTexto, hhmm } from '../jogo/tempo';
 import LogoEmissora from './LogoEmissora';
 
 type TipoTV = 'aberta' | 'cabo';
@@ -24,9 +25,17 @@ export default function TV({ estado }: { estado: Estado }) {
 
   const lista = canaisDaTV(estado, tipo);
   const canal = lista.length ? lista[Math.min(idx, lista.length - 1)] : null;
-  const h = estado.hora;
-  const slot = slotDaHora(h);
-  const aud = slot >= 0 ? estado.audHoje[slot] : null;
+  const m = estado.minuto;
+  const d = diaSemana(estado);
+  const aud = estado.audAgora;
+  /** Texto curto do que está passando agora num canal. */
+  const resumo = (c: Canal) => {
+    const pos = itemNoMinuto(estado, c, d, m);
+    if (!pos) return '📼 Programação local';
+    if (pos.it.tipo === 'intervalo') return '📺 Intervalo comercial';
+    if (pos.it.tipo === 'local' || !pos.p) return '📼 Programação local';
+    return `${GENEROS[pos.p.genero].emoji} ${pos.p.titulo}`;
+  };
   const regiao = REGIOES.find((r) => r.id === estado.regiao)?.nome;
 
   useEffect(() => {
@@ -50,8 +59,11 @@ export default function TV({ estado }: { estado: Estado }) {
   const mudarVol = (d: number) => { setVolume((v) => Math.max(0, Math.min(10, v + d))); setMostrarVol(true); };
   const trocarTipo = (t: TipoTV) => { setTipo(t); setIdx(0); setTela('canal'); setChiado(true); };
 
-  const atual = canal && noAr(h) ? celulaEm(estado, canal, diaSemana(estado), slot) : null;
-  const g = atual ? GENEROS[atual.p.genero] : null;
+  const pos = canal ? itemNoMinuto(estado, canal, d, m) : null;
+  const g = pos?.p ? GENEROS[pos.p.genero] : null;
+  const prox = canal && pos ? itemNoMinuto(estado, canal, d, pos.fim) : null;
+  const proxTexto = prox ? (prox.it.tipo === 'prog' && prox.p ? `${prox.p.titulo} às ${hhmm(prox.ini)}` : prox.it.tipo === 'intervalo' ? `intervalo às ${hhmm(prox.ini)}` : `programação local às ${hhmm(prox.ini)}`) : null;
+  const progresso = pos ? ((m - pos.ini + 1) / pos.it.dur) * 100 : 0;
 
   let conteudo;
   if (chiado) conteudo = <div className="tv__chiado" />;
@@ -69,16 +81,13 @@ export default function TV({ estado }: { estado: Estado }) {
   } else if (tela === 'guia') {
     conteudo = (
       <div className="tv__menu tv__menu--lista">
-        <b>GUIA · {horaTexto(h)}</b>
+        <b>GUIA · {hhmm(m)}</b>
         {lista.length === 0 && <small>Nenhum canal.</small>}
-        {lista.map((c, i) => {
-          const cel = noAr(h) ? celulaEm(estado, c, diaSemana(estado), slot) : null;
-          return (
-            <button key={c.id} onClick={() => irPara(i)}>
-              <span>{c.numero}</span> {c.nome}: {cel ? `${GENEROS[cel.p.genero].emoji} ${cel.p.titulo}` : 'programação local'}
-            </button>
-          );
-        })}
+        {lista.map((c, i) => (
+          <button key={c.id} onClick={() => irPara(i)}>
+            <span>{c.numero}</span> {c.nome}: {resumo(c)}
+          </button>
+        ))}
         <button onClick={() => setTela('menu')}>↩ Menu</button>
       </div>
     );
@@ -109,23 +118,29 @@ export default function TV({ estado }: { estado: Estado }) {
         <small>{tipo === 'cabo' ? 'Os canais fechados entram quando as emissoras assinam com a operadora.' : 'Nenhuma emissora no ar.'}</small>
       </div>
     );
-  } else if (!noAr(h)) {
+  } else if (pos?.it.tipo === 'intervalo') {
     conteudo = (
-      <div className="tv__barras">
-        {['#c0c0c0', '#c0c000', '#00c0c0', '#00c000', '#c000c0', '#c00000', '#0000c0'].map((c) => <i key={c} style={{ background: c }} />)}
-        <b>FORA DO AR · volta às 06:00</b>
+      <div className="tv__programa tv__programa--intervalo">
+        <span className="tv__emoji">📺</span>
+        <strong className="tv__titulo">Intervalo comercial</strong>
+        <small>Oferecimento: {ANUNCIANTES[(m + canal.numero) % ANUNCIANTES.length]}</small>
+        <span className="tv__progresso"><i style={{ width: `${progresso}%` }} /></span>
+        {proxTexto && <small className="tv__aseguir">A seguir: {proxTexto}</small>}
       </div>
     );
-  } else if (atual && g) {
+  } else if (pos?.it.tipo === 'prog' && pos.p && pos.item && g) {
     conteudo = (
       <div className="tv__programa">
         <span className="tv__emoji">{g.emoji}</span>
-        <strong className="tv__titulo">{atual.p.titulo}</strong>
+        <strong className="tv__titulo">{pos.p.titulo}</strong>
         <small>
           {g.nome}
-          {atual.p.formato === 'serie' && ` · Ep. ${Math.min(atual.item.episodio, atual.p.episodios)}/${atual.p.episodios}`}
+          {pos.p.formato === 'serie' && ` · Ep. ${Math.max(1, Math.min(pos.item.episodio - 1, pos.p.episodios))}/${pos.p.episodios}`}
+          {` · ${hhmm(pos.ini)}–${hhmm(pos.fim)} (${duracaoTexto(pos.it.dur)})`}
         </small>
-        <span className={`tv__classif c${atual.p.classificacao}`}>{atual.p.classificacao === 0 ? 'L' : atual.p.classificacao}</span>
+        <span className="tv__progresso"><i style={{ width: `${progresso}%` }} /></span>
+        {proxTexto && <small className="tv__aseguir">A seguir: {proxTexto}</small>}
+        <span className={`tv__classif c${pos.p.classificacao}`}>{pos.p.classificacao === 0 ? 'L' : pos.p.classificacao}</span>
       </div>
     );
   } else {
@@ -133,7 +148,8 @@ export default function TV({ estado }: { estado: Estado }) {
       <div className="tv__programa tv__programa--vazio">
         <span className="tv__emoji">📼</span>
         <strong className="tv__titulo">Programação local</strong>
-        <small>Horário vazio na grade</small>
+        <small>{pos ? `Até ${hhmm(pos.fim)}` : 'A grade de hoje acabou'}</small>
+        {proxTexto && <small className="tv__aseguir">A seguir: {proxTexto}</small>}
       </div>
     );
   }
@@ -147,7 +163,7 @@ export default function TV({ estado }: { estado: Estado }) {
           {canal && tela === 'canal' && !chiado && (
             <>
               <span className="tv__logo"><LogoEmissora canal={canal} tamanho={26} /></span>
-              <span className="tv__aovivo">{noAr(h) ? `● AO VIVO ${horaTexto(h)}` : horaTexto(h)}</span>
+              <span className="tv__aovivo">● AO VIVO {hhmm(m)}</span>
               <span className="tv__canalnum">{tipo === 'aberta' ? 'CH' : 'CABO'} {canal.numero}</span>
             </>
           )}
@@ -175,7 +191,6 @@ export default function TV({ estado }: { estado: Estado }) {
       <div className="tv__lista">
         <small className="tv__legenda">{tipo === 'aberta' ? `TV aberta · ${regiao}` : 'Pacote da operadora de cabo'} · {lista.length} canais</small>
         {lista.map((c, i) => {
-          const cel = noAr(h) ? celulaEm(estado, c, diaSemana(estado), slot) : null;
           const pts = aud?.[c.id] ?? 0;
           const max = Math.max(1, ...Object.values(aud || {}));
           return (
@@ -183,7 +198,7 @@ export default function TV({ estado }: { estado: Estado }) {
               <LogoEmissora canal={c} tamanho={30} />
               <span className="tv__info">
                 <strong>{c.numero} · {c.nome}{c.jogador && ' (você)'}</strong>
-                <small>{noAr(h) ? (cel ? `${GENEROS[cel.p.genero].emoji} ${cel.p.titulo}` : '📼 Programação local') : 'Fora do ar'}</small>
+                <small>{resumo(c)}</small>
                 <span className="tv__barra"><i style={{ width: `${(pts / max) * 100}%`, background: c.cor }} /></span>
               </span>
               <span className="tv__pts">{pts.toFixed(1)}<small>pts</small></span>

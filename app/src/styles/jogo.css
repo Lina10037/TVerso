@@ -565,3 +565,47 @@
   .etapa__hora, .etapa:nth-child(even) .etapa__hora { order: 0; text-align: left; padding: 0; font-size: 22px; }
   .etapa__cartao, .etapa:nth-child(even) .etapa__cartao { order: 0; margin: 0; text-align: left; }
 }
+
+/* ===== grade em minutos (linha do tempo) ===== */
+.relogio__aovivo { display: flex; flex-direction: column; align-items: center; font-size: 11px; font-weight: 800; letter-spacing: 1px; color: #ff6b75; background: var(--painel-2); border: 1px solid var(--borda); border-radius: 10px; padding: 6px 10px; }
+.relogio__aovivo small { font-size: 9px; font-weight: 600; color: var(--suave); letter-spacing: 0; }
+.linha-dia { position: relative; height: 34px; background: var(--painel); border: 1px solid var(--borda); border-radius: 10px; margin: 4px 0 18px; }
+.linha-dia i { position: absolute; top: 4px; bottom: 4px; border-right: 1px solid var(--fundo); border-radius: 3px; }
+.linha-dia b { position: absolute; top: -4px; bottom: -4px; width: 2px; background: #ff6b75; box-shadow: 0 0 8px #ff6b75; }
+.linha-dia span { position: absolute; top: 100%; transform: translateX(-50%); font-size: 10px; color: var(--suave); margin-top: 2px; }
+.linha-dia span:first-of-type { transform: none; }
+.linha-dia span:last-of-type { transform: translateX(-100%); }
+.grade__resumo { display: flex; flex-wrap: wrap; gap: 8px 18px; font-size: 13px; color: var(--suave); margin-bottom: 12px; }
+.grade__resumo b { color: var(--texto); }
+.linha-tempo { display: flex; flex-direction: column; gap: 4px; }
+.bloco-grade { display: flex; align-items: stretch; gap: 10px; background: var(--painel); border: 1px solid var(--borda); border-left: 4px solid var(--azul); border-radius: 12px; padding: 8px 10px; }
+.bloco-grade--intervalo { border-left-color: var(--ouro); background: color-mix(in srgb, var(--ouro) 6%, var(--painel)); padding-block: 4px; }
+.bloco-grade--local { border-left-color: #3a4560; opacity: .85; padding-block: 4px; }
+.bloco-grade.agora { box-shadow: 0 0 0 1px #ff6b75, 0 0 18px rgba(255, 107, 117, .25); }
+.bloco-grade.fora { opacity: .4; }
+.bloco-grade__hora { width: 58px; flex-shrink: 0; display: flex; flex-direction: column; }
+.bloco-grade__hora b { font-family: var(--titulo); font-weight: 400; font-size: 20px; line-height: 1; }
+.bloco-grade__hora small { font-size: 10.5px; color: var(--suave); }
+.bloco-grade__corpo { flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; }
+.bloco-grade__txt { flex: 1; min-width: 0; }
+.bloco-grade__txt strong { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 14px; }
+.bloco-grade__txt small { color: var(--suave); font-size: 12px; }
+.no-ar { font-style: normal; font-size: 10px; color: #ff6b75; margin-left: 8px; letter-spacing: 1px; }
+.ajuste { display: flex; align-items: center; gap: 6px; }
+.ajuste button { width: 28px; height: 28px; border-radius: 8px; background: var(--painel-2); border: 1px solid var(--borda); }
+.ajuste b { min-width: 52px; text-align: center; font-size: 13px; }
+.bloco-grade__ctrl { display: grid; grid-template-columns: repeat(2, 28px); gap: 4px; align-content: center; }
+.bloco-grade__ctrl button { height: 26px; border-radius: 7px; background: var(--painel-2); border: 1px solid var(--borda); font-size: 12px; color: var(--suave); }
+.bloco-grade__ctrl button:hover:not(:disabled) { color: var(--texto); border-color: var(--azul); }
+.bloco-grade__ctrl button:disabled { opacity: .3; }
+.linha-tempo > .botao { margin-top: 10px; }
+.opcoes-tempo { display: grid; grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); gap: 8px; }
+.opcoes-tempo .dica { grid-column: 1 / -1; }
+.tv__programa--intervalo { background: repeating-linear-gradient(135deg, rgba(245, 196, 81, .12) 0 14px, transparent 14px 28px); }
+.tv__progresso { width: 70%; height: 4px; background: #ffffff22; border-radius: 4px; overflow: hidden; margin-top: 6px; }
+.tv__progresso i { display: block; height: 100%; background: #fff; }
+.tv__aseguir { font-size: 11px !important; color: #ffd98a !important; }
+@media (max-width: 600px) {
+  .bloco-grade { flex-wrap: wrap; }
+  .bloco-grade__ctrl { grid-template-columns: repeat(4, 32px); width: 100%; justify-content: end; }
+}

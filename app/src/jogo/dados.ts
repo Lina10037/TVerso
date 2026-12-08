@@ -31,15 +31,18 @@ export const bonusConcessao = (n: number) => (n <= 13 ? 0.05 : 0);
 export const CARREGAMENTO_CABO = 900_000;
 
 /** Horários no ar: 06h às 01h (20 faixas de 1 hora) */
-export const SLOTS = [6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 0, 1];
+/** 24 horas do dia (a programação agora vai das 00:00 às 24:00, em minutos). */
+export const HORAS = Array.from({ length: 24 }, (_, h) => h);
+/** @deprecated use HORAS */
+export const SLOTS = HORAS;
 export const DIAS = ['Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb', 'Dom'];
 export const DIAS_LONGO = ['Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado', 'Domingo'];
 export const PUBLICOS = ['Infantil', 'Jovem', 'Adulto', 'Sênior'];
 
 /** Fração das TVs ligadas por hora */
 export const TV_LIGADA: Record<number, number> = {
-  6: 0.08, 7: 0.12, 8: 0.14, 9: 0.14, 10: 0.14, 11: 0.17, 12: 0.27, 13: 0.28, 14: 0.19, 15: 0.18,
-  16: 0.19, 17: 0.23, 18: 0.31, 19: 0.43, 20: 0.53, 21: 0.58, 22: 0.48, 23: 0.32, 0: 0.18, 1: 0.1,
+  0: 0.18, 1: 0.1, 2: 0.06, 3: 0.04, 4: 0.04, 5: 0.06, 6: 0.08, 7: 0.12, 8: 0.14, 9: 0.14, 10: 0.14, 11: 0.17,
+  12: 0.27, 13: 0.28, 14: 0.19, 15: 0.18, 16: 0.19, 17: 0.23, 18: 0.31, 19: 0.43, 20: 0.53, 21: 0.58, 22: 0.48, 23: 0.32,
 };
 
 /** Composição do público por hora: [infantil, jovem, adulto, sênior] */
@@ -50,20 +53,23 @@ export function mixPublico(h: number): Publico {
   if (h >= 14 && h <= 17) return [0.3, 0.25, 0.15, 0.3];
   if (h >= 18 && h <= 19) return [0.15, 0.25, 0.35, 0.25];
   if (h >= 20 && h <= 22) return [0.07, 0.28, 0.42, 0.23];
+  if (h >= 1 && h <= 5) return [0.01, 0.38, 0.47, 0.14];
   return [0.02, 0.4, 0.45, 0.13];
 }
 
 export const FAIXAS: Record<FaixaId, { nome: string; horas: number[]; preco: number }> = {
+  madrugada: { nome: 'Madrugada (01h–05h)', horas: [1, 2, 3, 4, 5], preco: 0.4 },
   manha: { nome: 'Manhã (06h–11h)', horas: [6, 7, 8, 9, 10, 11], preco: 0.7 },
   tarde: { nome: 'Tarde (12h–17h)', horas: [12, 13, 14, 15, 16, 17], preco: 1 },
   nobre: { nome: 'Horário nobre (18h–22h)', horas: [18, 19, 20, 21, 22], preco: 1.8 },
-  noite: { nome: 'Noite (23h–01h)', horas: [23, 0, 1], preco: 1.1 },
+  noite: { nome: 'Noite (23h–00h)', horas: [23, 0], preco: 1.1 },
 };
 
 export function faixaDaHora(h: number): FaixaId {
   if (h >= 6 && h <= 11) return 'manha';
   if (h >= 12 && h <= 17) return 'tarde';
   if (h >= 18 && h <= 22) return 'nobre';
+  if (h >= 1 && h <= 5) return 'madrugada';
   return 'noite';
 }
 
@@ -71,41 +77,41 @@ export function faixaDaHora(h: number): FaixaId {
 export const PRECO_MILHAO = 69000;
 
 export const GENEROS: Record<GeneroId, Genero> = {
-  telejornal: { id: 'telejornal', nome: 'Telejornal', emoji: '🗞️', formato: 'casa', afinidade: [0.1, 0.4, 1.1, 1.3], horasBoas: [7, 12, 13, 19, 20, 23], duracao: [1, 1], classificacao: [0],
+  telejornal: { id: 'telejornal', nome: 'Telejornal', emoji: '🗞️', formato: 'casa', afinidade: [0.1, 0.4, 1.1, 1.3], horasBoas: [7, 12, 13, 19, 20, 23], duracao: [30, 60], classificacao: [0],
     palavrasA: ['Jornal', 'Notícias', 'Edição', 'Repórter', 'Plantão'], palavrasB: ['da Manhã', 'do Meio-Dia', 'da Noite', 'Nacional', 'em Foco', 'Brasil'] },
-  novela: { id: 'novela', nome: 'Novela', emoji: '💔', formato: 'serie', afinidade: [0.2, 0.7, 1.1, 1.3], horasBoas: [14, 18, 19, 20, 21], duracao: [1, 1], classificacao: [10, 12, 14],
+  novela: { id: 'novela', nome: 'Novela', emoji: '💔', formato: 'serie', afinidade: [0.2, 0.7, 1.1, 1.3], horasBoas: [14, 18, 19, 20, 21], duracao: [45, 50], classificacao: [10, 12, 14],
     palavrasA: ['Amor', 'Coração', 'Destino', 'Segredos', 'Paixão', 'Herança', 'Laços'], palavrasB: ['de Verão', 'Proibido', 'Selvagem', 'de Família', 'do Sertão', 'em Fuga', 'Eterno'] },
-  acao: { id: 'acao', nome: 'Filme de Ação', emoji: '💥', formato: 'filme', afinidade: [0.3, 1.3, 0.9, 0.5], horasBoas: [20, 21, 22, 23], duracao: [2, 2], classificacao: [12, 14, 16],
+  acao: { id: 'acao', nome: 'Filme de Ação', emoji: '💥', formato: 'filme', afinidade: [0.3, 1.3, 0.9, 0.5], horasBoas: [20, 21, 22, 23], duracao: [100, 130], classificacao: [12, 14, 16],
     palavrasA: ['Operação', 'Fúria', 'Missão', 'Alvo', 'Impacto', 'Resgate'], palavrasB: ['Final', 'Noturna', 'em Chamas', 'Sem Volta', 'Mortal', 'Explosivo'] },
-  comedia: { id: 'comedia', nome: 'Filme de Comédia', emoji: '😂', formato: 'filme', afinidade: [0.6, 1.2, 0.9, 0.7], horasBoas: [14, 15, 16, 21, 22], duracao: [2, 2], classificacao: [0, 10, 12],
+  comedia: { id: 'comedia', nome: 'Filme de Comédia', emoji: '😂', formato: 'filme', afinidade: [0.6, 1.2, 0.9, 0.7], horasBoas: [14, 15, 16, 21, 22], duracao: [90, 110], classificacao: [0, 10, 12],
     palavrasA: ['Confusão', 'Férias', 'Casamento', 'Trapalhadas', 'Vizinhos', 'Herdeiros'], palavrasB: ['Malucas', 'em Dobro', 'no Paraíso', 'do Barulho', 'à Brasileira', 'Sem Freio'] },
-  drama: { id: 'drama', nome: 'Filme de Drama', emoji: '🎭', formato: 'filme', afinidade: [0.1, 0.6, 1.2, 1.1], horasBoas: [21, 22, 23], duracao: [2, 2], classificacao: [10, 12, 14],
+  drama: { id: 'drama', nome: 'Filme de Drama', emoji: '🎭', formato: 'filme', afinidade: [0.1, 0.6, 1.2, 1.1], horasBoas: [21, 22, 23], duracao: [100, 130], classificacao: [10, 12, 14],
     palavrasA: ['Silêncio', 'Memórias', 'Lágrimas', 'O Último', 'Cartas', 'Horizonte'], palavrasB: ['de Inverno', 'Perdidas', 'do Mar', 'Adeus', 'de um Pai', 'Distante'] },
-  terror: { id: 'terror', nome: 'Filme de Terror', emoji: '👻', formato: 'filme', afinidade: [0, 1.3, 0.7, 0.3], horasBoas: [23, 0, 1], duracao: [2, 2], classificacao: [16, 18],
+  terror: { id: 'terror', nome: 'Filme de Terror', emoji: '👻', formato: 'filme', afinidade: [0, 1.3, 0.7, 0.3], horasBoas: [23, 0, 1], duracao: [85, 105], classificacao: [16, 18],
     palavrasA: ['A Casa', 'Sombras', 'O Ritual', 'Maldição', 'Pesadelo', 'O Porão'], palavrasB: ['Sangrenta', 'da Meia-Noite', 'Proibido', 'Eterno', 'do Lago', 'Esquecido'] },
-  policial: { id: 'policial', nome: 'Série Policial', emoji: '🚔', formato: 'serie', afinidade: [0.1, 0.9, 1.2, 1], horasBoas: [21, 22, 23], duracao: [1, 1], classificacao: [12, 14, 16],
+  policial: { id: 'policial', nome: 'Série Policial', emoji: '🚔', formato: 'serie', afinidade: [0.1, 0.9, 1.2, 1], horasBoas: [21, 22, 23], duracao: [42, 50], classificacao: [12, 14, 16],
     palavrasA: ['Distrito', 'Delegacia', 'Investigação', 'Agentes', 'Divisão', 'Caso'], palavrasB: ['Central', 'Zero', 'Criminal', 'Especial', 'Aberto', '24h'] },
-  sitcom: { id: 'sitcom', nome: 'Sitcom', emoji: '🛋️', formato: 'serie', afinidade: [0.5, 1.2, 0.9, 0.6], horasBoas: [12, 13, 18, 19, 20], duracao: [1, 1], classificacao: [0, 10],
+  sitcom: { id: 'sitcom', nome: 'Sitcom', emoji: '🛋️', formato: 'serie', afinidade: [0.5, 1.2, 0.9, 0.6], horasBoas: [12, 13, 18, 19, 20], duracao: [22, 26], classificacao: [0, 10],
     palavrasA: ['Família', 'Apartamento', 'Turma', 'República', 'Escritório', 'Vila'], palavrasB: ['Maluca', '302', 'do Barulho', 'Feliz', 'em Crise', 'da Esquina'] },
-  infantil: { id: 'infantil', nome: 'Desenho Infantil', emoji: '🧸', formato: 'serie', afinidade: [1.6, 0.4, 0.15, 0.2], horasBoas: [7, 8, 9, 10, 11, 15, 16, 17], duracao: [1, 1], classificacao: [0],
+  infantil: { id: 'infantil', nome: 'Desenho Infantil', emoji: '🧸', formato: 'serie', afinidade: [1.6, 0.4, 0.15, 0.2], horasBoas: [7, 8, 9, 10, 11, 15, 16, 17], duracao: [22, 25], classificacao: [0],
     palavrasA: ['Turminha', 'Aventuras', 'Patrulha', 'Mundo', 'Clube', 'Planeta'], palavrasB: ['do Pipoca', 'Mágica', 'dos Bichos', 'Encantado', 'Estelar', 'da Floresta'] },
-  reality: { id: 'reality', nome: 'Reality Show', emoji: '📹', formato: 'serie', afinidade: [0.2, 1.3, 0.9, 0.5], horasBoas: [21, 22, 23], duracao: [1, 1], classificacao: [12, 14],
+  reality: { id: 'reality', nome: 'Reality Show', emoji: '📹', formato: 'serie', afinidade: [0.2, 1.3, 0.9, 0.5], horasBoas: [21, 22, 23], duracao: [60, 90], classificacao: [12, 14],
     palavrasA: ['A Casa', 'Ilha', 'Desafio', 'Confinados', 'O Grande', 'Fazenda'], palavrasB: ['dos Famosos', 'Total', 'Extremo', 'Brasil', 'ao Vivo', 'Final'] },
-  auditorio: { id: 'auditorio', nome: 'Programa de Auditório', emoji: '🎤', formato: 'casa', afinidade: [0.5, 0.6, 0.9, 1.3], horasBoas: [12, 13, 14, 15, 16], duracao: [2, 2], classificacao: [0],
+  auditorio: { id: 'auditorio', nome: 'Programa de Auditório', emoji: '🎤', formato: 'casa', afinidade: [0.5, 0.6, 0.9, 1.3], horasBoas: [12, 13, 14, 15, 16], duracao: [90, 150], classificacao: [0],
     palavrasA: ['Domingo', 'Show', 'Programa', 'Tarde', 'Festa'], palavrasB: ['Legal', 'do Milhão', 'Animado', 'em Família', 'de Prêmios'] },
-  esporte: { id: 'esporte', nome: 'Esporte', emoji: '⚽', formato: 'casa', afinidade: [0.3, 1.1, 1.2, 0.8], horasBoas: [12, 13, 16, 17, 21, 22], duracao: [2, 2], classificacao: [0],
+  esporte: { id: 'esporte', nome: 'Esporte', emoji: '⚽', formato: 'casa', afinidade: [0.3, 1.1, 1.2, 0.8], horasBoas: [12, 13, 16, 17, 21, 22], duracao: [105, 120], classificacao: [0],
     palavrasA: ['Futebol', 'Arena', 'Mesa', 'Gol', 'Esporte'], palavrasB: ['ao Vivo', 'Total', 'Redonda', 'de Placa', 'Show'] },
-  documentario: { id: 'documentario', nome: 'Documentário', emoji: '🌎', formato: 'filme', afinidade: [0.3, 0.5, 1, 1.1], horasBoas: [10, 11, 15, 23, 0], duracao: [1, 1], classificacao: [0, 10],
+  documentario: { id: 'documentario', nome: 'Documentário', emoji: '🌎', formato: 'filme', afinidade: [0.3, 0.5, 1, 1.1], horasBoas: [10, 11, 15, 23, 0], duracao: [45, 95], classificacao: [0, 10],
     palavrasA: ['Planeta', 'Oceanos', 'Amazônia', 'Civilizações', 'Universo', 'Cidades'], palavrasB: ['Selvagem', 'Profundos', 'Viva', 'Perdidas', 'Infinito', 'Secretas'] },
-  talkshow: { id: 'talkshow', nome: 'Talk Show', emoji: '🛋️', formato: 'casa', afinidade: [0.1, 0.8, 1, 0.8], horasBoas: [23, 0], duracao: [1, 1], classificacao: [10, 12],
+  talkshow: { id: 'talkshow', nome: 'Talk Show', emoji: '🛋️', formato: 'casa', afinidade: [0.1, 0.8, 1, 0.8], horasBoas: [23, 0], duracao: [45, 60], classificacao: [10, 12],
     palavrasA: ['Papo', 'Conversa', 'Noite', 'Sofá', 'Prosa'], palavrasB: ['Franco', 'Afiada', 'Adentro', 'das Estrelas', 'Boa'] },
-  culinaria: { id: 'culinaria', nome: 'Culinária', emoji: '🍳', formato: 'casa', afinidade: [0.1, 0.4, 1, 1.2], horasBoas: [9, 10, 11, 12], duracao: [1, 1], classificacao: [0],
+  culinaria: { id: 'culinaria', nome: 'Culinária', emoji: '🍳', formato: 'casa', afinidade: [0.1, 0.4, 1, 1.2], horasBoas: [9, 10, 11, 12], duracao: [30, 45], classificacao: [0],
     palavrasA: ['Cozinha', 'Panela', 'Sabor', 'Receitas', 'Mesa'], palavrasB: ['da Vovó', 'de Pressão', 'Brasil', 'Rápidas', 'Posta'] },
-  ficcao: { id: 'ficcao', nome: 'Ficção Científica', emoji: '🚀', formato: 'serie', afinidade: [0.4, 1.3, 0.8, 0.4], horasBoas: [22, 23, 0], duracao: [1, 1], classificacao: [10, 12, 14],
+  ficcao: { id: 'ficcao', nome: 'Ficção Científica', emoji: '🚀', formato: 'serie', afinidade: [0.4, 1.3, 0.8, 0.4], horasBoas: [22, 23, 0], duracao: [42, 55], classificacao: [10, 12, 14],
     palavrasA: ['Galáxia', 'Órbita', 'Colônia', 'Androides', 'Portal', 'Estação'], palavrasB: ['Perdida', 'Zero', 'Marte', '2099', 'Infinita', 'Ômega'] },
-  minisserie: { id: 'minisserie', nome: 'Minissérie', emoji: '🎬', formato: 'serie', afinidade: [0.1, 0.7, 1.2, 1], horasBoas: [22, 23], duracao: [1, 1], classificacao: [12, 14, 16],
+  minisserie: { id: 'minisserie', nome: 'Minissérie', emoji: '🎬', formato: 'serie', afinidade: [0.1, 0.7, 1.2, 1], horasBoas: [22, 23], duracao: [45, 55], classificacao: [12, 14, 16],
     palavrasA: ['Os Anos', 'Coronel', 'A Revolta', 'Cangaço', 'Império', 'O Julgamento'], palavrasB: ['Rebeldes', 'de Ferro', 'do Sertão', 'Dourados', 'de Sangue', 'Final'] },
-  humor: { id: 'humor', nome: 'Humor', emoji: '🤡', formato: 'casa', afinidade: [0.3, 1.2, 1, 0.7], horasBoas: [20, 21, 22, 23], duracao: [1, 1], classificacao: [10, 12, 14],
+  humor: { id: 'humor', nome: 'Humor', emoji: '🤡', formato: 'casa', afinidade: [0.3, 1.2, 1, 0.7], horasBoas: [20, 21, 22, 23], duracao: [25, 45], classificacao: [10, 12, 14],
     palavrasA: ['Zorra', 'Risada', 'Escolinha', 'Praça', 'Gargalhada'], palavrasB: ['Geral', 'Nossa', 'do Professor', 'da Alegria', 'Total'] },
 };
 
@@ -162,11 +168,12 @@ function gerarBase(id: string, generoId?: GeneroId, opcoes: { qMin?: number; qMa
   const novidade = 0.7 + ((ano - 1985) / 41) * 0.6; // mais novo = mais caro
   const titulo = `${sortear(g.palavrasA)} ${sortear(g.palavrasB)}`;
   const classificacao = sortear(g.classificacao);
-  const duracao = entre(g.duracao[0], g.duracao[1]);
+  const passo = g.duracao[1] - g.duracao[0] >= 20 ? 5 : 1;
+  const duracao = g.duracao[0] + Math.round((entre(g.duracao[0], g.duracao[1]) - g.duracao[0]) / passo) * passo; // minutos
 
   if (g.formato === 'filme') {
     const exibicoes = entre(3, 6);
-    const preco = arred((50000 + qualidade * qualidade * 80) * (exibicoes / 4) * novidade * (duracao === 1 ? 0.5 : 1), 5000);
+    const preco = arred((50000 + qualidade * qualidade * 80) * (exibicoes / 4) * novidade * (duracao < 70 ? 0.5 : 1), 5000);
     return { id, titulo, genero: g.id, formato: 'filme', qualidade, ano, duracao, episodios: 1, exibicoes, classificacao, preco };
   }
   if (g.formato === 'serie') {
@@ -175,7 +182,7 @@ function gerarBase(id: string, generoId?: GeneroId, opcoes: { qMin?: number; qMa
     return { id, titulo, genero: g.id, formato: 'serie', qualidade, ano, duracao, episodios, exibicoes: episodios, classificacao, preco };
   }
   // programa da casa: custo por exibição
-  const preco = arred((3000 + qualidade * qualidade * 2) * duracao, 1000);
+  const preco = arred((3000 + qualidade * qualidade * 2) * (duracao / 60), 1000);
   return { id, titulo, genero: g.id, formato: 'casa', qualidade, ano: 2027, duracao, episodios: 0, exibicoes: -1, classificacao, preco };
 }
 

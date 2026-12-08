@@ -1,12 +1,13 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import type { Estado } from './tipos';
-import { VERSAO, avancarHora, novoJogo, type ConfigJogo } from './motor';
+import { VERSAO, novoJogo, sincronizar, type ConfigJogo } from './motor';
+import { agoraNaRegiao } from './tempo';
 import { useAuth } from '../services/auth';
 
 /** O save do single player é separado por conta (e não se mistura com o multiplayer). */
 const chaveDe = (uid: string) => `tverso.jogo.${uid}`;
-/** milissegundos reais por hora de jogo em velocidade 1 */
-const MS_HORA = 3000;
+/** De quanto em quanto tempo o jogo confere o relógio real */
+const CONFERIR_MS = 5000;
 
 interface Jogo {
   estado: Estado | null;
@@ -14,7 +15,6 @@ interface Jogo {
   agir: (acao: (e: Estado) => string | null | void) => string | null;
   iniciar: (cfg: ConfigJogo) => void;
   apagar: () => void;
-  setVelocidade: (v: number) => void;
 }
 
 const Ctx = createContext<Jogo | null>(null);
@@ -59,21 +59,25 @@ export function JogoProvider({ children }: { children: ReactNode }) {
     }
   }, [estado]);
 
-  // relógio do jogo
-  const velocidade = estado?.velocidade || 0;
+  // relógio do jogo: segue o horário real da região (e recupera o tempo em que o jogo ficou fechado)
   const falido = estado?.falido || false;
+  const temJogo = !!estado;
   useEffect(() => {
-    if (!velocidade || falido) return;
-    const id = window.setInterval(() => {
+    if (!temJogo || falido) return;
+    const tic = () => {
       setEstado((anterior) => {
         if (!anterior) return anterior;
+        const agora = agoraNaRegiao(anterior.regiao);
+        if (agora.dia === anterior.dia && agora.minuto === anterior.minuto) return anterior;
         const e = structuredClone(anterior);
-        avancarHora(e);
+        sincronizar(e);
         return e;
       });
-    }, MS_HORA / velocidade);
+    };
+    tic();
+    const id = window.setInterval(tic, CONFERIR_MS);
     return () => window.clearInterval(id);
-  }, [velocidade, falido]);
+  }, [temJogo, falido]);
 
   const agir = useCallback((acao: (e: Estado) => string | null | void) => {
     const atual = ref.current;
@@ -98,9 +102,8 @@ export function JogoProvider({ children }: { children: ReactNode }) {
     try { if (uidRef.current) localStorage.removeItem(chaveDe(uidRef.current)); } catch { /* ignora */ }
     setEstado(null);
   }, []);
-  const setVelocidade = useCallback((v: number) => { agir((e) => { e.velocidade = v; }); }, [agir]);
 
-  return <Ctx.Provider value={{ estado, agir, iniciar, apagar, setVelocidade }}>{children}</Ctx.Provider>;
+  return <Ctx.Provider value={{ estado, agir, iniciar, apagar }}>{children}</Ctx.Provider>;
 }
 
 export function useJogo() {

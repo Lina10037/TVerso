@@ -5,8 +5,9 @@ import Social from './Social';
 import { useAuth } from '../../services/auth';
 import { useJogo } from '../../jogo/JogoContext';
 import { supabase } from '../../services/supabase';
-import { DIAS, GENEROS, SLOTS, dinheiro, horaTexto } from '../../jogo/dados';
-import { celulaEm, diaSemana, jogadorDe } from '../../jogo/motor';
+import { GENEROS, dinheiro } from '../../jogo/dados';
+import { diaSemana, inicios, jogadorDe } from '../../jogo/motor';
+import { dataTexto, duracaoTexto, hhmm } from '../../jogo/tempo';
 
 type App = 'papo' | 'social' | 'noticias' | 'banco' | 'agenda' | 'ajustes';
 
@@ -108,7 +109,7 @@ function Noticias({ modo }: { modo: 'single' | 'multi' }) {
       <div className="app-lista">
         {modo === 'single' ? (
           !estado ? <p className="app-vazio">Funde sua emissora para receber notícias.</p>
-            : estado.noticias.map((n) => <div key={n.id} className={`noticia noticia--${n.tipo}`}><small>Dia {n.dia + 1} · {String(n.hora).padStart(2, '0')}h</small>{n.texto}</div>)
+            : estado.noticias.map((n) => <div key={n.id} className={`noticia noticia--${n.tipo}`}><small>{dataTexto(n.dia, false)} · {String(n.hora).padStart(2, '0')}h</small>{n.texto}</div>)
         ) : (
           <>
             <p className="app-rotulo">Novas emissoras no mundo online</p>
@@ -157,14 +158,17 @@ function Agenda({ modo }: { modo: 'single' | 'multi' }) {
   const d = diaSemana(estado);
   return (
     <div>
-      <div className="app-cab app-cab--agenda">📅 Grade de hoje · {DIAS[d]}</div>
+      <div className="app-cab app-cab--agenda">📅 Grade de hoje · {dataTexto(estado.dia)}</div>
       <div className="app-lista">
-        {SLOTS.map((h, s) => {
-          const cel = celulaEm(estado, eu, d, s);
+        {eu.grade[d].length === 0 && <p className="app-vazio">Nenhum programa hoje.</p>}
+        {eu.grade[d].map((it, i) => {
+          const ini = inicios(eu.grade[d])[i];
+          const p = it.p ? estado.programas[it.p] : null;
+          const agora = estado.minuto >= ini && estado.minuto < ini + it.dur;
           return (
-            <div key={h} className={`agenda-linha ${h === estado.hora ? 'agora' : ''}`}>
-              <b>{horaTexto(h)}</b>
-              <span>{cel ? `${GENEROS[cel.p.genero].emoji} ${cel.p.titulo}` : '— vazio —'}</span>
+            <div key={it.id} className={`agenda-linha ${agora ? 'agora' : ''}`}>
+              <b>{hhmm(ini)}</b>
+              <span>{p ? `${GENEROS[p.genero].emoji} ${p.titulo}` : it.tipo === 'intervalo' ? `📺 Intervalo (${it.dur} min)` : `📼 Local (${duracaoTexto(it.dur)})`}</span>
             </div>
           );
         })}

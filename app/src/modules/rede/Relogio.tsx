@@ -1,30 +1,19 @@
 import { useJogo } from '../../jogo/JogoContext';
-import { DIAS, horaTexto } from '../../jogo/dados';
-import { diaSemana, noAr, semanaDe } from '../../jogo/motor';
+import { semanaDe } from '../../jogo/motor';
+import { dataTexto, fusoDaRegiao, hhmm } from '../../jogo/tempo';
 
-const VELOCIDADES = [
-  { v: 0, rotulo: '⏸', nome: 'Pausar' },
-  { v: 1, rotulo: '▶', nome: 'Normal' },
-  { v: 2, rotulo: '▶▶', nome: 'Rápido' },
-  { v: 5, rotulo: '▶▶▶', nome: 'Muito rápido' },
-];
-
+/** Relógio do jogo: data e hora reais da região. */
 export default function Relogio() {
-  const { estado, setVelocidade } = useJogo();
+  const { estado } = useJogo();
   if (!estado) return null;
+  const fuso = fusoDaRegiao(estado.regiao) === 'America/Manaus' ? 'Horário de Manaus' : 'Horário de Brasília';
   return (
     <div className="relogio">
       <div className="relogio__tempo">
-        <small>Semana {semanaDe(estado)} · {DIAS[diaSemana(estado)]}</small>
-        <strong>{noAr(estado.hora) && <span className="relogio__ponto" />}{horaTexto(estado.hora)}</strong>
+        <small>{dataTexto(estado.dia)} · semana {semanaDe(estado)}</small>
+        <strong><span className="relogio__ponto" />{hhmm(estado.minuto)}</strong>
       </div>
-      <div className="relogio__vel">
-        {VELOCIDADES.map((x) => (
-          <button key={x.v} title={x.nome} className={estado.velocidade === x.v ? 'ativo' : ''} onClick={() => setVelocidade(x.v)} disabled={estado.falido}>
-            {x.rotulo}
-          </button>
-        ))}
-      </div>
+      <span className="relogio__aovivo" title={fuso}>● AO VIVO<small>{fuso}</small></span>
     </div>
   );
 }

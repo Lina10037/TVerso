@@ -17,7 +17,7 @@ export interface Genero {
   formato: Formato;
   afinidade: Publico;
   horasBoas: number[];
-  duracao: [number, number];
+  duracao: [number, number]; // minutos
   classificacao: number[];
   palavrasA: string[];
   palavrasB: string[];
@@ -30,7 +30,7 @@ export interface Programa {
   formato: Formato;
   qualidade: number; // 0–100
   ano: number;
-  duracao: number; // horas
+  duracao: number; // minutos
   episodios: number; // série: total; filme: 1; casa: 0 (contínuo)
   exibicoes: number; // licença: nº de exibições; casa: -1 (ilimitado)
   classificacao: number; // 0 (livre), 10, 12, 14, 16, 18
@@ -45,14 +45,18 @@ export interface ItemAcervo {
   exibidos: number;
 }
 
-export interface Celula {
-  p: string; // programaId
-  parte: number; // 0 = início do bloco
+/** Item da grade: um programa, um intervalo comercial ou programação local (preenchimento).
+ *  Os itens de um dia são contínuos a partir das 00:00: cada um começa quando o anterior termina. */
+export interface ItemGrade {
+  id: string;
+  tipo: 'prog' | 'intervalo' | 'local';
+  p?: string; // programaId (tipo prog)
+  dur: number; // minutos (no tipo prog é sempre a duração do programa)
 }
 
 export type TipoEmissora = 'aberta' | 'cabo' | 'dupla';
 
-export type FaixaId = 'manha' | 'tarde' | 'nobre' | 'noite';
+export type FaixaId = 'madrugada' | 'manha' | 'tarde' | 'nobre' | 'noite';
 
 export interface Contrato {
   id: string;
@@ -87,7 +91,7 @@ export interface Canal {
   cobertura: number; // 0–1 (aberta)
   assinantes: number; // milhões (cabo)
   acervo: ItemAcervo[];
-  grade: (Celula | null)[][]; // [dia 0–6][slot]
+  grade: ItemGrade[][]; // [dia da semana 0–6] → itens em sequência
   nivelComercial: 0 | 1 | 2;
   contratos: Contrato[];
   emprestimo: number;
@@ -132,15 +136,21 @@ export interface Estado {
   modo: 'single' | 'multi';
   regiao: string;
   pop: number; // milhões de telespectadores na região
-  dia: number; // dia absoluto (0 = Seg da semana 1)
-  hora: number;
-  velocidade: number;
+  dia: number; // data real (dias desde 01/01/1970, no fuso da região)
+  minuto: number; // minuto do dia já processado (0–1439)
+  hora: number; // hora atual (derivada de minuto)
+  semanaInicio: number; // segunda-feira da semana em que o jogo começou
+  velocidade?: number; // obsoleto: o tempo agora é real
   canais: Canal[];
   programas: Record<string, Programa>;
   mercado: string[];
   ofertas: Contrato[];
-  /** audiência de hoje: [slot] → canalId → pontos */
+  /** audiência média de cada hora de hoje: [hora 0–23] → canalId → pontos */
   audHoje: (Record<string, number> | null)[];
+  /** audiência no minuto atual */
+  audAgora: Record<string, number>;
+  /** acumulador da hora corrente */
+  acumHora: { soma: Record<string, number>; n: number };
   audOntem: (Record<string, number> | null)[];
   historico: SemanaResumo[];
   noticias: Noticia[];

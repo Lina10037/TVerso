@@ -1,25 +1,29 @@
-// Motor de simulação do TVerso (single player: você contra emissoras da máquina).
+// Motor de simulação do TVerso — v3: tempo real e grade em minutos.
+// O jogo segue o relógio do mundo real no fuso da região. Cada programa tem a sua
+// duração real e os intervalos comerciais ocupam minutos da grade.
 // Todas as funções recebem uma cópia do estado e a alteram diretamente.
 import {
-  ANUNCIANTES, CARREGAMENTO_CABO, EVENTOS, FAIXAS, GENEROS, NUMEROS_CANAL, POP, PRECO_MILHAO, REGIOES, RIVAIS, SLOTS,
+  ANUNCIANTES, CARREGAMENTO_CABO, EVENTOS, FAIXAS, GENEROS, NUMEROS_CANAL, POP, PRECO_MILHAO, REGIOES, RIVAIS,
   TRANSMISSORES, TV_LIGADA, bonusConcessao, entre, faixaDaHora, gerarPrograma, limitar, mixPublico, precoConcessao, sortear, dinheiro,
 } from './dados';
-import type { Canal, Categoria, Celula, Contrato, Estado, FaixaId, GeneroId, ItemAcervo, Noticia, Post, Programa, TipoEmissora } from './tipos';
+import { agoraNaRegiao, diaDaSemana, hhmm, segundaDe } from './tempo';
+import type { Canal, Categoria, Contrato, Estado, FaixaId, GeneroId, ItemAcervo, ItemGrade, Noticia, Post, Programa, TipoEmissora } from './tipos';
 
-export const VERSAO = 2;
+export const VERSAO = 3;
 const OUTROS = 0.35; // concorrência de "outras coisas" (streaming, TV desligada…)
 const FIXO_ABERTA = 450_000;
 const FIXO_CABO = 350_000;
 const CUSTO_SINAL = 1_200_000;
 const LIMITE_FALENCIA = -2_000_000;
-const ASSINATURA = 600_000; // receita semanal por milhão de assinantes (repasse da operadora)
-export const MIN_GRADE = 70; // horários preenchidos na semana para poder entrar no ar (de 140)
+const ASSINATURA = 600_000; // receita semanal por milhão de assinantes
+const MAX_ATRASO = 3 * 1440; // ao voltar ao jogo, simula no máximo 3 dias
+const LIMITE_COMERCIAL = 12; // minutos de intervalo por hora sem irritar o público
+export const MIN_GRADE = 7 * 12 * 60; // minutos de programas na semana para entrar no ar (12h/dia)
+export const DIA_MIN = 1440;
 
 // ---------- tempo e utilidades ----------
-export const semanaDe = (e: Estado) => Math.floor(e.dia / 7) + 1;
-export const diaSemana = (e: Estado) => e.dia % 7;
-export const slotDaHora = (h: number) => SLOTS.indexOf(h);
-export const noAr = (h: number) => slotDaHora(h) >= 0;
+export const diaSemana = (e: Estado) => diaDaSemana(e.dia);
+export const semanaDe = (e: Estado) => Math.floor((e.dia - e.semanaInicio) / 7) + 1;
 export const jogadorDe = (e: Estado) => e.canais.find((c) => c.jogador)!;
 /** Tamanho do mercado em relação ao Rio de Janeiro: multiplica preços, custos e valores. */
 export const fator = (e: Estado) => e.pop / POP;
@@ -49,9 +53,149 @@ export function alcance(e: Estado, c: Canal) {
   return Math.min(1, c.cobertura + cabo * 0.5);
 }
 
+// ---------- grade (linha do tempo) ----------
+/** Minuto de início de cada item do dia. */
+export function inicios(itens: ItemGrade[]) {
+  const r: number[] = [];
+  let t = 0;
+  for (const it of itens) { r.push(t); t += it.dur; }
+  return r;
+}
+export const totalDia = (itens: ItemGrade[]) => itens.reduce((t, it) => t + it.dur, 0);
+
+/** O que a emissora está exibindo num minuto do dia (ou null se a grade acabou). */
+export function itemNoMinuto(e: Estado, c: Canal, dia: number, minuto: number) {
+  const itens = c.grade[dia];
+  let t = 0;
+  for (let idx = 0; idx < itens.length; idx++) {
+    const it = itens[idx];
+    if (minuto < t + it.dur) {
+      const p = it.p ? e.programas[it.p] || null : null;
+      const item = it.p ? c.acervo.find((i) => i.programaId === it.p) || null : null;
+      return { it, idx, ini: t, fim: t + it.dur, p, item };
+    }
+    t += it.dur;
+  }
+  return null;
+}
+
+/** Programa anterior a um item (para o intervalo herdar o público). */
+function programaAntes(e: Estado, c: Canal, dia: number, idx: number) {
+  for (let i = idx - 1; i >= 0; i--) {
+    const it = c.grade[dia][i];
+    if (it.tipo === 'prog' && it.p) {
+      const p = e.programas[it.p];
+      const item = c.acervo.find((x) => x.programaId === it.p);
+      return p && item ? { p, item } : null;
+    }
+    if (it.tipo === 'local') return null;
+  }
+  return null;
+}
+
+/** Minutos de intervalo comercial na última hora (para medir a saturação). */
+function minutosComerciaisNaHora(c: Canal, dia: number, minuto: number) {
+  const ini = inicios(c.grade[dia]);
+  let total = 0;
+  c.grade[dia].forEach((it, i) => {
+    if (it.tipo !== 'intervalo') return;
+    const a = Math.max(ini[i], minuto - 59);
+    const b = Math.min(ini[i] + it.dur - 1, minuto);
+    if (b >= a) total += b - a + 1;
+  });
+  return total;
+}
+
+export const minutosProgramados = (c: Canal) =>
+  c.grade.reduce((t, dia) => t + dia.reduce((s, it) => s + (it.tipo === 'prog' ? it.dur : 0), 0), 0);
+
+function novoItem(e: Estado, tipo: ItemGrade['tipo'], dur: number, p?: string): ItemGrade {
+  return { id: novoId(e, 'g'), tipo, dur, p };
+}
+
+export function inserirPrograma(e: Estado, c: Canal, dia: number, pos: number, programaId: string) {
+  const p = e.programas[programaId];
+  if (!p) return 'Programa não encontrado.';
+  c.grade[dia].splice(pos, 0, novoItem(e, 'prog', p.duracao, p.id));
+  return null;
+}
+export function inserirIntervalo(e: Estado, c: Canal, dia: number, pos: number, dur = 3) {
+  c.grade[dia].splice(pos, 0, novoItem(e, 'intervalo', limitar(dur, 1, 15)));
+  return null;
+}
+export function inserirLocal(e: Estado, c: Canal, dia: number, pos: number, dur = 30) {
+  c.grade[dia].splice(pos, 0, novoItem(e, 'local', limitar(dur, 5, 360)));
+  return null;
+}
+export function removerItem(c: Canal, dia: number, idx: number) {
+  c.grade[dia].splice(idx, 1);
+}
+export function moverItem(c: Canal, dia: number, idx: number, delta: number) {
+  const alvo = idx + delta;
+  const itens = c.grade[dia];
+  if (alvo < 0 || alvo >= itens.length) return;
+  [itens[idx], itens[alvo]] = [itens[alvo], itens[idx]];
+}
+export function ajustarDuracao(c: Canal, dia: number, idx: number, dur: number) {
+  const it = c.grade[dia][idx];
+  if (!it || it.tipo === 'prog') return;
+  it.dur = it.tipo === 'intervalo' ? limitar(dur, 1, 15) : limitar(dur, 5, 360);
+}
+export function copiarDia(e: Estado, c: Canal, dia: number) {
+  for (let d = 0; d < 7; d++) {
+    if (d !== dia) c.grade[d] = c.grade[dia].map((it) => ({ ...it, id: novoId(e, 'g') }));
+  }
+}
+export function limparDia(c: Canal, dia: number) {
+  c.grade[dia] = [];
+}
+
+/** Monta a grade automaticamente com os programas do acervo, intervalos e preenchimento. */
+export function montarGradeAuto(e: Estado, c: Canal, completar: boolean, dias = [0, 1, 2, 3, 4, 5, 6]) {
+  dias.forEach((d) => {
+    if (!completar) c.grade[d] = [];
+    const itens = c.grade[d];
+    let t = totalDia(itens);
+    const usadosHoje = new Set(itens.filter((i) => i.p).map((i) => i.p!));
+    let guarda = 0;
+    while (t < DIA_MIN && guarda++ < 200) {
+      const h = Math.floor(t / 60);
+      let melhor: { id: string; nota: number; dur: number } | null = null;
+      for (const item of c.acervo) {
+        const p = e.programas[item.programaId];
+        if (!p || t + p.duracao > DIA_MIN) continue;
+        if (usadosHoje.has(p.id) && p.formato !== 'casa') continue;
+        if (p.formato === 'filme' && item.frescor < 0.5) continue;
+        if (violaClassificacao(c, p, h)) continue;
+        let nota = encaixe(e, c, p, item, h) + Math.random() * 0.3;
+        if (usadosHoje.has(p.id)) nota *= 0.6;
+        if (!melhor || nota > melhor.nota) melhor = { id: p.id, nota, dur: p.duracao };
+      }
+      const escolhido = melhor as { id: string; nota: number; dur: number } | null;
+      const madrugada = h >= 1 && h <= 5;
+      if (escolhido && !(madrugada && c.jogador && escolhido.nota < 1.4)) {
+        itens.push(novoItem(e, 'prog', escolhido.dur, escolhido.id));
+        usadosHoje.add(escolhido.id);
+        t += escolhido.dur;
+        if (t < DIA_MIN) {
+          const pausa = Math.min(limitar(Math.round(escolhido.dur * 0.18), 3, 12), DIA_MIN - t);
+          itens.push(novoItem(e, 'intervalo', pausa));
+          t += pausa;
+        }
+      } else {
+        const dur = Math.min(madrugada ? 60 : 30, DIA_MIN - t);
+        const ultimo = itens[itens.length - 1];
+        if (ultimo?.tipo === 'local') ultimo.dur += dur;
+        else itens.push(novoItem(e, 'local', dur));
+        t += dur;
+      }
+    }
+  });
+}
+
 // ---------- criação ----------
-function gradeVazia(): (Celula | null)[][] {
-  return Array.from({ length: 7 }, () => Array.from({ length: SLOTS.length }, () => null));
+function gradeVazia(): ItemGrade[][] {
+  return Array.from({ length: 7 }, () => []);
 }
 
 function novoCanal(id: string, nome: string, cor: string, tipo: TipoEmissora, jogador: boolean, f: number): Canal {
@@ -79,13 +223,16 @@ function criarPrograma(e: Estado, genero?: GeneroId, opcoes: { qMin?: number; qM
 
 export interface ConfigJogo { nome: string; cor: string; tipo: TipoEmissora; regiao: string; logo?: string }
 
-export function novoJogo(cfg: ConfigJogo): Estado {
+export function novoJogo(cfg: ConfigJogo, quando = new Date()): Estado {
   const regiao = REGIOES.find((r) => r.id === cfg.regiao) || REGIOES[1];
+  const agora = agoraNaRegiao(regiao.id, quando);
   const e: Estado = {
     versao: VERSAO, modo: 'single', regiao: regiao.id, pop: regiao.pop,
-    dia: 0, hora: 6, velocidade: 1, canais: [], programas: {}, mercado: [], ofertas: [],
-    audHoje: SLOTS.map(() => null), audOntem: SLOTS.map(() => null), historico: [], noticias: [],
-    evento: null, falido: false, seq: 0,
+    dia: agora.dia, minuto: agora.minuto, hora: Math.floor(agora.minuto / 60), semanaInicio: segundaDe(agora.dia),
+    canais: [], programas: {}, mercado: [], ofertas: [],
+    audHoje: Array.from({ length: 24 }, () => null), audOntem: Array.from({ length: 24 }, () => null),
+    audAgora: {}, acumHora: { soma: {}, n: 0 },
+    historico: [], noticias: [], evento: null, falido: false, seq: 0, social: [],
   };
   const f = fator(e);
   const eu = novoCanal('jogador', cfg.nome, cfg.cor, cfg.tipo, true, f);
@@ -100,15 +247,15 @@ export function novoJogo(cfg: ConfigJogo): Estado {
   });
 
   e.canais.filter((c) => !c.jogador).forEach((c) => {
-    for (let i = 0; i < 22; i++) adicionarAoAcervo(c, criarPrograma(e, undefined, { qMin: 20, qMax: 85 }));
-    (['telejornal', 'infantil', 'novela'] as GeneroId[]).forEach((g) => adicionarAoAcervo(c, criarPrograma(e, g)));
+    for (let i = 0; i < 24; i++) adicionarAoAcervo(c, criarPrograma(e, undefined, { qMin: 20, qMax: 85 }));
+    (['telejornal', 'telejornal', 'infantil', 'novela', 'auditorio', 'talkshow'] as GeneroId[]).forEach((g) => adicionarAoAcervo(c, criarPrograma(e, g)));
     montarGradeAuto(e, c, false);
   });
 
   renovarMercado(e, true);
   renovarOfertas(e);
   noticiar(e, `${cfg.nome} foi fundada em ${regiao.nome}! Ainda está fora do ar: siga os passos da implantação.`, 'bom');
-  calcularHora(e);
+  calcularMinuto(e);
   return e;
 }
 
@@ -117,8 +264,6 @@ export function numerosLivres(e: Estado) {
   const usados = new Set(e.canais.filter((c) => c.concessao).map((c) => c.numero));
   return NUMEROS_CANAL.filter((n) => !usados.has(n));
 }
-
-export const horariosPreenchidos = (c: Canal) => c.grade.reduce((t, dia) => t + dia.filter(Boolean).length, 0);
 
 export function requisitos(e: Estado) {
   const eu = jogadorDe(e);
@@ -131,8 +276,8 @@ export function requisitos(e: Estado) {
   if (temCabo(eu)) {
     lista.push({ id: 'cabo', nome: 'Contrato com a operadora de cabo', ok: eu.contratoCabo, detalhe: eu.contratoCabo ? 'Seu canal está no pacote' : 'Pague o carregamento para entrar no pacote' });
   }
-  const h = horariosPreenchidos(eu);
-  lista.push({ id: 'grade', nome: 'Grade mínima', ok: h >= MIN_GRADE, detalhe: `${h}/${MIN_GRADE} horários preenchidos na semana` });
+  const m = minutosProgramados(eu);
+  lista.push({ id: 'grade', nome: 'Grade mínima', ok: m >= MIN_GRADE, detalhe: `${Math.floor(m / 60)}h de ${MIN_GRADE / 60}h de programas na semana` });
   return lista;
 }
 
@@ -187,13 +332,13 @@ export function colocarNoAr(e: Estado): string | null {
   const falta = requisitos(e).filter((r) => !r.ok);
   if (falta.length) return `Falta: ${falta.map((r) => r.nome).join(', ')}.`;
   eu.noAr = true;
-  noticiar(e, `📡 ${eu.nome} entrou no ar! Boa sorte na disputa pela audiência.`, 'bom');
+  noticiar(e, `📡 ${eu.nome} entrou no ar às ${hhmm(e.minuto)}! Boa sorte na disputa pela audiência.`, 'bom');
   return null;
 }
 
 // ---------- atratividade e audiência ----------
 export function atratividade(e: Estado, c: Canal, p: Programa | null, item: ItemAcervo | null, h: number, publico: number): number {
-  if (!p || !item) return 0.08; // programação de preenchimento
+  if (!p || !item) return 0.08; // programação local / preenchimento
   const g = GENEROS[p.genero];
   const q = p.qualidade / 100;
   let a = (0.15 + Math.pow(q, 1.3)) * g.afinidade[publico];
@@ -201,7 +346,6 @@ export function atratividade(e: Estado, c: Canal, p: Programa | null, item: Item
   a *= g.horasBoas.includes(h) ? 1.15 : 0.85;
   if (publico === 0 && p.classificacao >= 14) a *= 0.1;
   a *= 0.85 + 0.3 * (c.prestigio / 100);
-  a *= [1.05, 1, 0.9][c.nivelComercial];
   if (e.evento?.genero === p.genero) a *= e.evento.bonus || 1;
   if (p.formato === 'serie' && item.exibidos > 0) a *= 1.05; // público fiel
   return a;
@@ -215,108 +359,82 @@ export function encaixe(e: Estado, c: Canal, p: Programa, item: ItemAcervo, h: n
   return limitar(Math.round(s * 5 * 10) / 10, 0, 5);
 }
 
-export function celulaEm(e: Estado, c: Canal, dia: number, slot: number) {
-  const cel = c.grade[dia][slot];
-  if (!cel) return null;
-  const p = e.programas[cel.p];
-  const item = c.acervo.find((i) => i.programaId === cel.p) || null;
-  if (!p || !item) return null;
-  return { cel, p, item };
-}
-
 /** Problemas de classificação indicativa (vale para quem tem sinal aberto). */
 export function violaClassificacao(c: Canal, p: Programa, h: number) {
   if (!temAberta(c)) return false;
-  const cedo = h >= 6 && h < 20;
-  const antes22 = h >= 6 && h < 22;
-  const antes23 = h >= 6 && h < 23;
-  return (p.classificacao >= 14 && cedo) || (p.classificacao >= 16 && antes22) || (p.classificacao >= 18 && antes23);
+  const dia = h >= 6;
+  return (p.classificacao >= 14 && dia && h < 20) || (p.classificacao >= 16 && dia && h < 22) || (p.classificacao >= 18 && dia && h < 23);
 }
 
-/** Calcula a audiência da hora atual, receitas e efeitos da exibição. */
-export function calcularHora(e: Estado) {
+/** Calcula a audiência do minuto atual, as receitas e os efeitos das exibições. */
+export function calcularMinuto(e: Estado) {
+  const m = e.minuto;
   const h = e.hora;
-  const slot = slotDaHora(h);
-  if (slot < 0) return;
   const d = diaSemana(e);
   const tv = TV_LIGADA[h] * (e.evento?.tv || 1);
   const mix = mixPublico(h);
   const f = fator(e);
 
-  const emCena = e.canais.map((c) => (c.noAr ? celulaEm(e, c, d, slot) : null));
-  const aud: number[] = e.canais.map(() => 0);
+  const posicoes = e.canais.map((c) => (c.noAr ? itemNoMinuto(e, c, d, m) : null));
+  const bases = e.canais.map((c, i) => {
+    const pos = posicoes[i];
+    if (!c.noAr) return null;
+    const sat = 1 - Math.max(0, minutosComerciaisNaHora(c, d, m) - LIMITE_COMERCIAL) * 0.03;
+    if (pos?.it.tipo === 'prog' && pos.p && pos.item) return { p: pos.p, item: pos.item, mult: sat };
+    if (pos?.it.tipo === 'intervalo') {
+      const antes = programaAntes(e, c, d, pos.idx);
+      return antes ? { p: antes.p, item: antes.item, mult: 0.7 * sat } : { p: null, item: null, mult: 0.7 };
+    }
+    return { p: null, item: null, mult: 1 };
+  });
 
+  const aud = e.canais.map(() => 0);
   for (let pub = 0; pub < 4; pub++) {
     const espectadores = e.pop * tv * mix[pub];
-    const atr = e.canais.map((c, i) => (c.noAr ? Math.pow(atratividade(e, c, emCena[i]?.p || null, emCena[i]?.item || null, h, pub), 2) : 0));
+    const atr = e.canais.map((c, i) => {
+      const b = bases[i];
+      if (!b) return 0;
+      return Math.pow(atratividade(e, c, b.p, b.item, h, pub) * b.mult, 2);
+    });
     const soma = atr.reduce((a, b) => a + b, 0) + OUTROS * OUTROS;
     e.canais.forEach((c, i) => { aud[i] += espectadores * (atr[i] / soma) * alcance(e, c); });
   }
 
-  const registro: Record<string, number> = {};
+  const agora: Record<string, number> = {};
   e.canais.forEach((c, i) => {
     if (!c.noAr) return;
     const pontos = (aud[i] / e.pop) * 100;
-    registro[c.id] = Math.round(pontos * 10) / 10;
+    agora[c.id] = Math.round(pontos * 10) / 10;
     c.somaPontos += pontos;
-    c.horasMedidas++;
+    c.horasMedidas++; // minutos medidos
+    e.acumHora.soma[c.id] = (e.acumHora.soma[c.id] || 0) + pontos;
 
-    const precoFaixa = FAIXAS[faixaDaHora(h)].preco;
-    const receita = aud[i] * PRECO_MILHAO * precoFaixa * [0.5, 1, 1.5][c.nivelComercial] * (c.tipo === 'cabo' ? 0.6 : 1);
-    lancar(c, 'comerciais', Math.round(receita));
-
-    const atual = emCena[i];
-    if (atual) exibir(e, c, atual.cel, atual.p, atual.item, h, f);
-    if (c.jogador) cumprirContratos(e, c, pontos, h);
+    const pos = posicoes[i];
+    if (pos?.it.tipo === 'intervalo') {
+      const receita = aud[i] * PRECO_MILHAO * FAIXAS[faixaDaHora(h)].preco / 10 * (c.tipo === 'cabo' ? 0.6 : 1);
+      lancar(c, 'comerciais', Math.round(receita));
+      if (m === pos.ini && c.jogador) cumprirContratos(e, c, pontos, h);
+    }
+    if (pos?.it.tipo === 'prog' && pos.p && pos.item && m === pos.ini) exibir(e, c, pos.p, pos.item, h, f);
   });
-  e.audHoje[slot] = registro;
-  if (Math.random() < 0.35) postRobo(e, d, slot, registro);
-}
+  e.audAgora = agora;
+  e.acumHora.n++;
 
-// ---------- rede social do single player (robôs) ----------
-const FAS = ['ana_noveleira', 'carlos.tv', 'zeca_controle', 'bia_maratona', 'tio_do_sofa', 'lu_series', 'pedro_zap', 'dona_cida', 'gui_gamer', 'mari_critica'];
-const AVATARES = ['👩', '🧔', '👴', '👧', '👨‍🦱', '👩‍🦰', '🧑', '👵', '🧒', '👩‍💼'];
-
-function postar(e: Estado, p: Omit<Post, 'id' | 'dia' | 'hora'>) {
-  if (!e.social) e.social = [];
-  e.social.unshift({ ...p, id: novoId(e, 's'), dia: e.dia, hora: e.hora });
-  if (e.social.length > 60) e.social.length = 60;
-}
-
-function postRobo(e: Estado, d: number, slot: number, aud: Record<string, number>) {
-  const noAr = e.canais.filter((c) => c.noAr);
-  if (!noAr.length) return;
-  const lider = [...noAr].sort((a, b) => (aud[b.id] || 0) - (aud[a.id] || 0))[0];
-  const alvo = Math.random() < 0.5 ? lider : sortear(noAr);
-  const cel = celulaEm(e, alvo, d, slot);
-  const i = entre(0, FAS.length - 1);
-  if (!alvo.jogador && Math.random() < 0.3) {
-    postar(e, { autor: alvo.nome, avatar: '📺', curtidas: entre(5, 400), texto: cel ? `Agora na ${alvo.nome}: ${cel.p.titulo}! ${GENEROS[cel.p.genero].emoji} Não perca!` : `Fique ligado na ${alvo.nome}, a emissora que mais cresce!` });
-    return;
+  if (m % 60 === 59) {
+    const media: Record<string, number> = {};
+    Object.entries(e.acumHora.soma).forEach(([id, s]) => { media[id] = Math.round((s / Math.max(1, e.acumHora.n)) * 10) / 10; });
+    e.audHoje[h] = media;
+    e.acumHora = { soma: {}, n: 0 };
   }
-  if (!cel) return;
-  const bom = cel.p.qualidade >= 60;
-  const frases = bom
-    ? [`Que programa bom é "${cel.p.titulo}" na ${alvo.nome}! 👏`, `Ninguém tira "${cel.p.titulo}" de mim 😍`, `${alvo.nome} acertou demais com "${cel.p.titulo}"`, `Melhor coisa da TV agora: "${cel.p.titulo}"`]
-    : [`Sério que a ${alvo.nome} tá passando "${cel.p.titulo}" de novo? 😴`, `"${cel.p.titulo}" é fraquinho...`, `Trocando de canal, "${cel.p.titulo}" não dá 🙄`];
-  postar(e, { autor: FAS[i], avatar: AVATARES[i], curtidas: entre(0, 120), texto: sortear(frases) });
+  if (m % 60 === 30 && Math.random() < 0.35) postRobo(e, d, m, agora);
 }
 
-export function publicarNoSocial(e: Estado, texto: string, autor: string) {
-  const limpo = texto.trim().slice(0, 500);
-  if (!limpo) return 'Escreva algo.';
-  const eu = jogadorDe(e);
-  postar(e, { autor, avatar: '⭐', texto: limpo, curtidas: entre(0, 5 + Math.round(eu.prestigio)), eu: true });
-  return null;
-}
-
-function exibir(e: Estado, c: Canal, cel: Celula, p: Programa, item: ItemAcervo, h: number, f: number) {
+function exibir(e: Estado, c: Canal, p: Programa, item: ItemAcervo, h: number, f: number) {
+  item.exibidos++;
   if (p.formato === 'casa') {
-    lancar(c, 'producao', -Math.round(p.preco * (c.tipo === 'cabo' ? 0.5 : 1))); // canal fechado produz mais barato
+    lancar(c, 'producao', -Math.round(p.preco * (c.tipo === 'cabo' ? 0.4 : 1)));
     item.frescor = Math.max(0.3, item.frescor - 0.02);
   }
-  if (cel.parte !== 0) return; // só conta no início do bloco
-  item.exibidos++;
   if (violaClassificacao(c, p, h)) {
     const multa = mil(50_000 * f);
     lancar(c, 'multas', -multa);
@@ -333,7 +451,9 @@ function exibir(e: Estado, c: Canal, cel: Celula, p: Programa, item: ItemAcervo,
     if (item.restantes === 0) {
       removerDoAcervo(c, p.id);
       if (c.jogador) {
-        noticiar(e, p.formato === 'serie' ? `Último episódio de "${p.titulo}" foi ao ar. A série saiu da grade.` : `Licença de "${p.titulo}" acabou. O filme saiu do acervo.`, 'info');
+        noticiar(e, p.formato === 'serie'
+          ? `Último episódio de "${p.titulo}" foi ao ar. A série saiu da grade e os horários seguintes foram adiantados.`
+          : `Licença de "${p.titulo}" acabou. O filme saiu do acervo e da grade.`, 'info');
       }
     }
   }
@@ -341,7 +461,7 @@ function exibir(e: Estado, c: Canal, cel: Celula, p: Programa, item: ItemAcervo,
 
 function removerDoAcervo(c: Canal, programaId: string) {
   c.acervo = c.acervo.filter((i) => i.programaId !== programaId);
-  c.grade.forEach((dia) => dia.forEach((cel, s) => { if (cel?.p === programaId) dia[s] = null; }));
+  c.grade = c.grade.map((dia) => dia.filter((it) => it.p !== programaId));
 }
 
 function cumprirContratos(e: Estado, c: Canal, pontos: number, h: number) {
@@ -357,27 +477,47 @@ function cumprirContratos(e: Estado, c: Canal, pontos: number, h: number) {
   }
 }
 
-// ---------- relógio ----------
-export function avancarHora(e: Estado) {
-  if (e.falido) return;
-  if (e.hora === 1) {
-    novoDia(e);
-    e.hora = 6;
-  } else {
-    e.hora = (e.hora + 1) % 24;
+// ---------- relógio em tempo real ----------
+/** Avança a simulação até o horário real da região. Devolve true se algo mudou. */
+export function sincronizar(e: Estado, quando = new Date()): boolean {
+  if (e.falido) return false;
+  const agora = agoraNaRegiao(e.regiao, quando);
+  let falta = (agora.dia - e.dia) * DIA_MIN + (agora.minuto - e.minuto);
+  if (falta <= 0) return false;
+  if (falta > MAX_ATRASO) {
+    // muito tempo fora: pula direto para os últimos 3 dias
+    const pular = falta - MAX_ATRASO;
+    const alvo = e.dia * DIA_MIN + e.minuto + pular;
+    const novoDiaAbs = Math.floor(alvo / DIA_MIN);
+    while (e.dia < novoDiaAbs) novoDia(e);
+    e.minuto = alvo % DIA_MIN;
+    e.hora = Math.floor(e.minuto / 60);
+    noticiar(e, `Você ficou ${Math.round(pular / DIA_MIN)} dia(s) fora. A emissora seguiu no ar no automático.`, 'info');
+    falta = MAX_ATRASO;
   }
-  calcularHora(e);
+  for (let i = 0; i < falta && !e.falido; i++) avancarMinuto(e);
+  return true;
+}
+
+function avancarMinuto(e: Estado) {
+  e.minuto++;
+  if (e.minuto >= DIA_MIN) {
+    e.minuto = 0;
+    novoDia(e);
+  }
+  e.hora = Math.floor(e.minuto / 60);
+  calcularMinuto(e);
   const eu = jogadorDe(e);
   if (eu.caixa < LIMITE_FALENCIA * fator(e)) {
     e.falido = true;
-    e.velocidade = 0;
     noticiar(e, 'Sua emissora faliu. O caixa ficou negativo demais.', 'ruim');
   }
 }
 
 function novoDia(e: Estado) {
   e.audOntem = e.audHoje;
-  e.audHoje = SLOTS.map(() => null);
+  e.audHoje = Array.from({ length: 24 }, () => null);
+  e.acumHora = { soma: {}, n: 0 };
   e.dia++;
 
   e.canais.forEach((c) => c.acervo.forEach((i) => { i.frescor = Math.min(1, i.frescor + 0.06); }));
@@ -394,22 +534,21 @@ function novoDia(e: Estado) {
   e.evento = Math.random() < 0.3 ? sortear(EVENTOS) : null;
   if (e.evento) noticiar(e, e.evento.texto, 'info');
 
-  if (e.dia % 7 === 0) fecharSemana(e);
+  if (diaSemana(e) === 0) fecharSemana(e);
   else if (Math.random() < 0.4) renovarOfertas(e, 2);
 }
 
 function fecharSemana(e: Estado) {
-  const semana = e.dia / 7;
+  const semana = semanaDe(e) - 1;
   const f = fator(e);
-  const noArLista = e.canais.filter((c) => c.noAr);
-  const ordem = noArLista.map((c) => ({ c, media: c.horasMedidas ? c.somaPontos / c.horasMedidas : 0 })).sort((a, b) => b.media - a.media);
+  const ordem = e.canais.filter((c) => c.noAr).map((c) => ({ c, media: c.horasMedidas ? c.somaPontos / c.horasMedidas : 0 })).sort((a, b) => b.media - a.media);
   const resumo: Record<string, { pontos: number; caixa: number; resultado: number; prestigio: number }> = {};
 
   ordem.forEach(({ c, media }, pos) => {
     if (temAberta(c)) lancar(c, 'custosFixos', -mil((FIXO_ABERTA + c.cobertura * 600_000) * f));
     if (temCabo(c)) {
       lancar(c, 'custosFixos', -mil(FIXO_CABO * f * (c.tipo === 'dupla' ? 0.5 : 1)));
-      lancar(c, 'assinaturas', Math.round(c.assinantes * ASSINATURA * (c.tipo === 'dupla' ? 0.5 : 1)));
+      lancar(c, 'assinaturas', Math.round(c.assinantes * ASSINATURA * (c.tipo === 'dupla' ? 0.5 : 1.3)));
       c.assinantes = limitar(c.assinantes * (1 + (c.prestigio - 45) / 800 + (media - 1.5) / 200), e.pop * 0.03, e.pop * 0.66);
     }
     c.prestigio = limitar(c.prestigio + [3, 1, 0, -1][Math.min(pos, 3)] + qualidadeGrade(e, c), 0, 100);
@@ -436,9 +575,9 @@ function fecharSemana(e: Estado) {
 
   e.canais.filter((c) => !c.jogador).forEach((c) => {
     c.acervo = c.acervo.filter((i) => i.restantes !== 0);
-    const novos = entre(3, 6);
+    const novos = entre(4, 7);
     for (let i = 0; i < novos; i++) adicionarAoAcervo(c, criarPrograma(e, undefined, { qMin: 25, qMax: 92 }));
-    if (c.acervo.length > 30) c.acervo.splice(0, c.acervo.length - 30);
+    if (c.acervo.length > 34) c.acervo.splice(0, c.acervo.length - 34);
     montarGradeAuto(e, c, false);
   });
 
@@ -448,7 +587,7 @@ function fecharSemana(e: Estado) {
 
 function qualidadeGrade(e: Estado, c: Canal) {
   const ids = new Set<string>();
-  c.grade.forEach((dia) => dia.forEach((cel) => cel && ids.add(cel.p)));
+  c.grade.forEach((dia) => dia.forEach((it) => it.p && ids.add(it.p)));
   if (!ids.size) return -2;
   let soma = 0;
   ids.forEach((id) => { soma += e.programas[id]?.qualidade || 0; });
@@ -460,7 +599,7 @@ function qualidadeGrade(e: Estado, c: Canal) {
 function renovarMercado(e: Estado, inicial: boolean) {
   const manter = inicial ? [] : e.mercado.filter(() => Math.random() < 0.5);
   const novos: string[] = [];
-  const quantidade = 26 - manter.length;
+  const quantidade = 28 - manter.length;
   const casa: GeneroId[] = ['telejornal', 'auditorio', 'esporte', 'talkshow', 'culinaria', 'humor'];
   for (let i = 0; i < quantidade; i++) {
     const g = i < (inicial ? 8 : 4) ? casa[i % casa.length] : undefined;
@@ -479,7 +618,7 @@ function renovarOfertas(e: Estado, quantas = 5) {
   const novas: Contrato[] = [];
   for (let i = 0; i < quantas; i++) {
     const faixa = sortear(['manha', 'tarde', 'nobre', 'nobre', 'noite'] as FaixaId[]);
-    const base = { manha: 1.2, tarde: 1.6, nobre: 3.2, noite: 1.8 }[faixa];
+    const base = { madrugada: 0.5, manha: 1.2, tarde: 1.6, nobre: 3.2, noite: 1.8 }[faixa];
     const minPontos = Math.max(0.5, Math.round(base * (0.6 + Math.random() * 1.2) * Math.max(0.6, media / 2) * 10) / 10);
     const total = entre(3, 10);
     const valor = mil((10_000 + minPontos * 9_000 * FAIXAS[faixa].preco) * f);
@@ -489,6 +628,44 @@ function renovarOfertas(e: Estado, quantas = 5) {
     });
   }
   e.ofertas = [...novas, ...e.ofertas].slice(0, 8);
+}
+
+// ---------- rede social do single player (robôs) ----------
+const FAS = ['ana_noveleira', 'carlos.tv', 'zeca_controle', 'bia_maratona', 'tio_do_sofa', 'lu_series', 'pedro_zap', 'dona_cida', 'gui_gamer', 'mari_critica'];
+const AVATARES = ['👩', '🧔', '👴', '👧', '👨‍🦱', '👩‍🦰', '🧑', '👵', '🧒', '👩‍💼'];
+
+function postar(e: Estado, p: Omit<Post, 'id' | 'dia' | 'hora'>) {
+  if (!e.social) e.social = [];
+  e.social.unshift({ ...p, id: novoId(e, 's'), dia: e.dia, hora: e.hora });
+  if (e.social.length > 60) e.social.length = 60;
+}
+
+function postRobo(e: Estado, d: number, m: number, aud: Record<string, number>) {
+  const noAr = e.canais.filter((c) => c.noAr);
+  if (!noAr.length) return;
+  const lider = [...noAr].sort((a, b) => (aud[b.id] || 0) - (aud[a.id] || 0))[0];
+  const alvo = Math.random() < 0.5 ? lider : sortear(noAr);
+  const pos = itemNoMinuto(e, alvo, d, m);
+  const p = pos?.p;
+  const i = entre(0, FAS.length - 1);
+  if (!alvo.jogador && Math.random() < 0.3) {
+    postar(e, { autor: alvo.nome, avatar: '📺', curtidas: entre(5, 400), texto: p ? `Agora na ${alvo.nome}: ${p.titulo}! ${GENEROS[p.genero].emoji} Não perca!` : `Fique ligado na ${alvo.nome}, a emissora que mais cresce!` });
+    return;
+  }
+  if (!p) return;
+  const bom = p.qualidade >= 60;
+  const frases = bom
+    ? [`Que programa bom é "${p.titulo}" na ${alvo.nome}! 👏`, `Ninguém tira "${p.titulo}" de mim 😍`, `${alvo.nome} acertou demais com "${p.titulo}"`, `Melhor coisa da TV agora: "${p.titulo}"`]
+    : [`Sério que a ${alvo.nome} tá passando "${p.titulo}" de novo? 😴`, `"${p.titulo}" é fraquinho...`, `Trocando de canal, "${p.titulo}" não dá 🙄`];
+  postar(e, { autor: FAS[i], avatar: AVATARES[i], curtidas: entre(0, 120), texto: sortear(frases) });
+}
+
+export function publicarNoSocial(e: Estado, texto: string, autor: string) {
+  const limpo = texto.trim().slice(0, 500);
+  if (!limpo) return 'Escreva algo.';
+  const eu = jogadorDe(e);
+  postar(e, { autor, avatar: '⭐', texto: limpo, curtidas: entre(0, 5 + Math.round(eu.prestigio)), eu: true });
+  return null;
 }
 
 // ---------- ações do jogador ----------
@@ -520,68 +697,6 @@ export function aceitarContrato(e: Estado, id: string): string | null {
   eu.contratos.push(k);
   noticiar(e, `Contrato fechado com ${k.anunciante}.`, 'info');
   return null;
-}
-
-function limparBloco(c: Canal, dia: number, slot: number) {
-  const cel = c.grade[dia][slot];
-  if (!cel) return;
-  const inicio = slot - cel.parte;
-  for (let s = inicio; s < SLOTS.length; s++) {
-    const atual = c.grade[dia][s];
-    if (!atual || atual.p !== cel.p || atual.parte !== s - inicio) break;
-    c.grade[dia][s] = null;
-  }
-}
-
-export function colocar(e: Estado, c: Canal, dia: number, slot: number, programaId: string) {
-  const p = e.programas[programaId];
-  if (!p) return;
-  const dur = Math.min(p.duracao, SLOTS.length - slot);
-  for (let k = 0; k < dur; k++) limparBloco(c, dia, slot + k);
-  for (let k = 0; k < dur; k++) c.grade[dia][slot + k] = { p: programaId, parte: k };
-}
-
-export function remover(e: Estado, c: Canal, dia: number, slot: number) {
-  limparBloco(c, dia, slot);
-}
-
-export function copiarDia(c: Canal, dia: number) {
-  const modelo = c.grade[dia].map((cel) => (cel ? { ...cel } : null));
-  for (let d = 0; d < 7; d++) if (d !== dia) c.grade[d] = modelo.map((cel) => (cel ? { ...cel } : null));
-}
-
-export function limparDia(c: Canal, dia: number) {
-  c.grade[dia] = SLOTS.map(() => null);
-}
-
-/** Monta a grade automaticamente: escolhe o melhor programa disponível para cada horário. */
-export function montarGradeAuto(e: Estado, c: Canal, somenteVazios: boolean, dias = [0, 1, 2, 3, 4, 5, 6]) {
-  dias.forEach((d) => {
-    if (!somenteVazios) c.grade[d] = SLOTS.map(() => null);
-    const usadosHoje = new Set<string>();
-    for (let s = 0; s < SLOTS.length; s++) {
-      if (c.grade[d][s]) continue;
-      const h = SLOTS[s];
-      let melhor: { id: string; nota: number } | null = null;
-      c.acervo.forEach((item) => {
-        const p = e.programas[item.programaId];
-        if (!p) return;
-        if (usadosHoje.has(p.id) && p.formato !== 'casa') return;
-        if (p.formato === 'filme' && item.frescor < 0.5) return;
-        if (violaClassificacao(c, p, h)) return;
-        const livre = Array.from({ length: p.duracao }, (_, k) => s + k < SLOTS.length && !c.grade[d][s + k]).every(Boolean);
-        if (!livre) return;
-        let nota = encaixe(e, c, p, item, h) + Math.random() * 0.3;
-        if (usadosHoje.has(p.id)) nota *= 0.6;
-        if (!melhor || nota > melhor.nota) melhor = { id: p.id, nota };
-      });
-      const escolhido = melhor as { id: string; nota: number } | null;
-      if (escolhido) {
-        colocar(e, c, d, s, escolhido.id);
-        usadosHoje.add(escolhido.id);
-      }
-    }
-  });
 }
 
 export const custoExpansao = (e: Estado) => mil(CUSTO_SINAL * fator(e));

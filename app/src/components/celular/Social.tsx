@@ -3,7 +3,7 @@ import { supabase, traduzirErro } from '../../services/supabase';
 import { useAuth } from '../../services/auth';
 import { useJogo } from '../../jogo/JogoContext';
 import { publicarNoSocial } from '../../jogo/motor';
-import { DIAS } from '../../jogo/dados';
+import { dataTexto } from '../../jogo/tempo';
 
 interface PostOnline { id: number; autor: string; texto: string; criado_em: string }
 
@@ -46,7 +46,7 @@ function FeedSingle() {
         <div key={p.id} className={`post ${p.eu ? 'post--eu' : ''}`}>
           <span className="post__avatar">{p.avatar}</span>
           <div>
-            <strong>{p.autor}</strong> <small>· {DIAS[p.dia % 7]} {String(p.hora).padStart(2, '0')}h</small>
+            <strong>{p.autor}</strong> <small>· {dataTexto(p.dia, false)} {String(p.hora).padStart(2, '0')}h</small>
             <p>{p.texto}</p>
             <small>❤️ {p.curtidas}</small>
           </div>

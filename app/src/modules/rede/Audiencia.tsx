@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { useJogo } from '../../jogo/JogoContext';
-import { GENEROS, SLOTS, horaTexto } from '../../jogo/dados';
-import { celulaEm, diaSemana } from '../../jogo/motor';
+import { GENEROS, HORAS } from '../../jogo/dados';
+import { diaSemana, itemNoMinuto } from '../../jogo/motor';
+import { hhmm } from '../../jogo/tempo';
 import Fundar from './Fundar';
 
 export default function Audiencia() {
@@ -27,14 +28,15 @@ export default function Audiencia() {
             </tr>
           </thead>
           <tbody>
-            {SLOTS.map((h, s) => {
-              const reg = dados[s];
+            {HORAS.map((h) => {
+              const reg = dados[h];
               const lider = reg ? Object.entries(reg).sort((a, b) => b[1] - a[1])[0]?.[0] : null;
               return (
                 <tr key={h}>
-                  <td>{horaTexto(h)}</td>
+                  <td>{hhmm(h * 60)}</td>
                   {estado.canais.map((c) => {
-                    const cel = dia === 'hoje' ? celulaEm(estado, c, d, s) : null;
+                    const pos = c.noAr ? itemNoMinuto(estado, c, d, h * 60 + 30) : null;
+                    const cel = pos?.p ? pos : null;
                     return (
                       <td key={c.id} className={lider === c.id ? 'lider' : ''}>
                         <b>{reg ? (reg[c.id] ?? 0).toFixed(1) : '—'}</b>

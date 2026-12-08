@@ -4,20 +4,21 @@ import Fundar from './Fundar';
 import Implantacao from './Implantacao';
 import LogoEmissora from '../../components/LogoEmissora';
 import { useJogo } from '../../jogo/JogoContext';
-import { DIAS, FAIXAS, REGIOES, SLOTS, dinheiro } from '../../jogo/dados';
-import { NOME_TIPO, jogadorDe, slotDaHora, temAberta, temCabo } from '../../jogo/motor';
+import { FAIXAS, HORAS, REGIOES, dinheiro } from '../../jogo/dados';
+import { dataTexto } from '../../jogo/tempo';
+import { MIN_GRADE, NOME_TIPO, jogadorDe, minutosProgramados, temAberta, temCabo } from '../../jogo/motor';
 
 export default function Central() {
   const { estado, apagar } = useJogo();
   if (!estado) return <Fundar />;
 
   const eu = jogadorDe(estado);
-  const slot = slotDaHora(estado.hora);
-  const audAgora = slot >= 0 ? estado.audHoje[slot] : null;
+  const audAgora = estado.audAgora;
   const ranking = audAgora ? [...estado.canais].sort((a, b) => (audAgora[b.id] || 0) - (audAgora[a.id] || 0)) : [];
   const posicao = ranking.findIndex((c) => c.jogador) + 1;
   const mediaSemana = eu.horasMedidas ? eu.somaPontos / eu.horasMedidas : 0;
-  const vazios = eu.grade.reduce((t, dia) => t + dia.filter((c) => !c).length, 0);
+  const semGrade = minutosProgramados(eu) < MIN_GRADE;
+  const parcial = estado.acumHora.n ? Object.fromEntries(Object.entries(estado.acumHora.soma).map(([k, v]) => [k, v / estado.acumHora.n])) : null;
 
   return (
     <div className="central">
@@ -56,22 +57,22 @@ export default function Central() {
             <div className="indicador"><small>Contratos ativos</small><strong>{eu.contratos.length}</strong></div>
           </div>
 
-          {eu.noAr && vazios > 0 && (
+          {eu.noAr && semGrade && (
             <Link to="/painel/grade" className="alerta">
-              ⚠️ {vazios} horários vazios na sua grade. Horário vazio quase não dá audiência — toque para montar a grade.
+              ⚠️ Sua grade tem pouca programação. Horário sem programa quase não dá audiência: toque para montar a grade.
             </Link>
           )}
 
           {estado.evento && <div className="alerta alerta--info">📢 {estado.evento.texto}</div>}
 
           <div className="bloco">
-            <h3 className="secao-titulo">📊 Audiência de hoje ({DIAS[estado.dia % 7]})</h3>
+            <h3 className="secao-titulo">📊 Audiência de hoje ({dataTexto(estado.dia)})</h3>
             <div className="grafico">
-              {SLOTS.map((h, s) => {
-                const reg = estado.audHoje[s];
+              {HORAS.map((h) => {
+                const reg = h === estado.hora ? parcial : estado.audHoje[h];
                 const max = 12;
                 return (
-                  <div key={h} className={`grafico__col ${s === slot ? 'agora' : ''}`} title={`${h}h`}>
+                  <div key={h} className={`grafico__col ${h === estado.hora ? 'agora' : ''}`} title={`${h}h`}>
                     <div className="grafico__barras">
                       {estado.canais.map((c) => (
                         <i key={c.id} style={{ height: `${Math.min(100, ((reg?.[c.id] || 0) / max) * 100)}%`, background: c.cor, opacity: c.jogador ? 1 : 0.45 }} />
@@ -92,7 +93,7 @@ export default function Central() {
           <ul className="noticias">
             {estado.noticias.slice(0, 8).map((n) => (
               <li key={n.id} className={`noticia noticia--${n.tipo}`}>
-                <small>Dia {n.dia + 1} · {String(n.hora).padStart(2, '0')}h</small>
+                <small>{dataTexto(n.dia, false)} · {String(n.hora).padStart(2, '0')}h</small>
                 {n.texto}
               </li>
             ))}
@@ -106,7 +107,7 @@ export default function Central() {
             <ul className="contratos">
               {eu.contratos.map((k) => (
                 <li key={k.id}>
-                  <div><strong>{k.anunciante}</strong><small>{FAIXAS[k.faixa].nome} · mín. {k.minPontos} pts · prazo: dia {k.prazoDia + 1}</small></div>
+                  <div><strong>{k.anunciante}</strong><small>{FAIXAS[k.faixa].nome} · mín. {k.minPontos} pts · vence {dataTexto(k.prazoDia, false)}</small></div>
                   <span className="progresso"><i style={{ width: `${(k.feitos / k.total) * 100}%` }} /></span>
                   <small>{k.feitos}/{k.total}</small>
                 </li>

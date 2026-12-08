@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { useJogo } from '../../jogo/JogoContext';
 import { TRANSMISSORES, bonusConcessao, dinheiro, precoConcessao } from '../../jogo/dados';
 import {
-  MIN_GRADE, NOME_TIPO, colocarNoAr, comprarConcessao, comprarTransmissor, contratarOperadora, fator, horariosPreenchidos,
+  MIN_GRADE, NOME_TIPO, colocarNoAr, comprarConcessao, comprarTransmissor, contratarOperadora, fator, minutosProgramados,
   jogadorDe, numerosLivres, precoCarregamento, requisitos, temAberta, temCabo,
 } from '../../jogo/motor';
 
@@ -17,7 +17,7 @@ export default function Implantacao() {
   const reqs = requisitos(estado);
   const prontos = reqs.filter((r) => r.ok).length;
   const tudoOk = prontos === reqs.length;
-  const preenchidos = horariosPreenchidos(eu);
+  const preenchidos = minutosProgramados(eu);
   const fazer = (acao: Parameters<typeof agir>[0], ok: string) => setMsg(agir(acao) || ok);
 
   return (
@@ -87,7 +87,7 @@ export default function Implantacao() {
 
         <div className={`passo ${preenchidos >= MIN_GRADE ? 'ok' : ''}`}>
           <h3>{preenchidos >= MIN_GRADE ? '✅' : '📺'} Programação</h3>
-          <p>Compre filmes e séries ou contrate programas da casa no Mercado. Depois monte a grade: pelo menos <strong>{MIN_GRADE}</strong> dos 140 horários da semana ({preenchidos} preenchidos).</p>
+          <p>Compre filmes e séries ou contrate programas da casa no Mercado. Depois monte a grade: pelo menos <strong>{MIN_GRADE / 60}h de programas</strong> na semana, uma média de 12h por dia ({Math.floor(preenchidos / 60)}h até agora).</p>
           <div className="botoes-linha">
             <Link className="botao botao--fantasma" to="/painel/mercado">🛒 Ir ao Mercado ({eu.acervo.length} no acervo)</Link>
             <Link className="botao botao--fantasma" to="/painel/grade">📅 Montar grade</Link>
