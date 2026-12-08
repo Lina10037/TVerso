@@ -8,7 +8,7 @@ import { destravar, efeito } from '../jogo/som';
 
 const ORIGEM: Record<string, string> = {
   mercado: 'Contrato de licença de exibição', preestreia: 'Contrato de pré-estreia com exclusividade', piloto: 'Contrato de compra de produção',
-  saida: 'Contrato de licenciamento a terceiros', renovacao: 'Aditivo de renovação de licença',
+  saida: 'Contrato de licenciamento a terceiros', renovacao: 'Aditivo de renovação de licença', producao: 'Contrato de produção terceirizada (custo por exibição)',
 };
 const TIPO_PARTE: Record<Parte['tipo'], string> = { emissora: 'Emissora', produtora: 'Produtora', distribuidora: 'Distribuidora' };
 

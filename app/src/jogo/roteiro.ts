@@ -85,7 +85,7 @@ export function roteiroDe(e: Estado, p: Programa, episodio = 1): Linha[] {
   let linhas: Linha[] = [];
   const prod = p.producaoId ? [...(e.producoes || []), ...(e.estudio || [])].find((x) => x.id === p.producaoId) : undefined;
   if (prod?.roteiro.trim()) linhas = lerRoteiro(prod.roteiro);
-  if (linhas.length < 4) linhas = gerarRoteiro(e, p, episodio);
+  if (linhas.length < 4) linhas = Array.from({ length: 40 }, (_, k) => linhaNoTempo(e, p, episodio, k * 5, 200)).filter((x): x is Linha => !!x);
   cache.set(chave, linhas);
   if (cache.size > 200) cache.delete(cache.keys().next().value!);
   return linhas;
@@ -155,6 +155,71 @@ function gerarRoteiro(e: Estado, p: Programa, episodio: number): Linha[] {
     for (let k = 0; k < 2 + Math.floor(r() * 3); k++) linhas.push({ tipo: 'fala', quem: nomes[k % nomes.length], texto: esc(falas) });
   }
   return linhas;
+}
+
+// ---------- roteiro contínuo (uma linha nova a cada 5 segundos, sem ficar repetindo) ----------
+const ABERTURAS = ['', '', 'Olha,', 'Escuta,', 'Sério?', 'Não acredito…', 'Espera,', 'Calma,', 'Sabe o que é?', 'Eu juro,', 'Pelo amor de Deus,', 'Escuta bem:', 'Presta atenção:', 'Agora entendi:'];
+const FECHOS = ['!', '.', '…', '?', ', e você sabe disso.', ', não adianta negar.', ' e eu vou provar.', ', ouviu bem?', '. Ponto final.', ' — e isso não acaba aqui.'];
+const NUCLEOS: Record<string, string[]> = {
+  novela: ['essa mulher quer destruir a nossa família', 'o testamento foi falsificado', 'eu vi vocês dois na fazenda', 'esse filho não é seu', 'a empresa vai à falência amanhã', 'eu nunca deixei de te amar', 'a sua mãe sabia de tudo', 'o casamento está cancelado', 'alguém trocou os bebês na maternidade', 'você vai pagar por cada lágrima', 'a herança vai para o motorista', 'eu voltei para buscar o que é meu'],
+  policial: ['a perícia achou uma digital no copo', 'o álibi dele não fecha', 'tem alguém de dentro passando informação', 'o carro foi visto perto do porto', 'a vítima conhecia o assassino', 'o celular dela tem mensagens apagadas', 'precisamos de um mandado agora', 'o delegado está escondendo alguma coisa', 'a câmera do prédio foi desligada às onze', 'esse caso está ligado ao outro'],
+  acao: ['temos três minutos antes da explosão', 'eles estão chegando pela esquerda', 'segura firme que eu vou pular', 'o helicóptero não vai esperar', 'cortaram a energia do prédio', 'a senha do cofre mudou', 'ninguém sai daqui vivo sem mim', 'a ponte vai cair'],
+  terror: ['a porta do porão abriu sozinha', 'tem alguém respirando atrás de mim', 'as luzes apagaram de novo', 'eu ouvi a voz da minha avó', 'o boneco estava em outro lugar', 'não olha pro espelho', 'a criança não tem reflexo', 'ele voltou'],
+  comedia: ['isso definitivamente não estava no plano', 'quem trouxe o bolo errado', 'eu tenho uma ideia, péssima, mas tenho', 'finge que é normal', 'o cachorro comeu o anel de noivado', 'a sogra chegou mais cedo', 'eu disse ESQUERDA', 'a gente pode explicar'],
+  romance: ['eu atravessei o país pra te ver', 'fica só mais essa noite', 'você sempre foi você', 'e se a gente tentasse de novo', 'eu guardei a sua carta todos esses anos', 'meu voo sai em uma hora'],
+  ficcao: ['os sensores detectaram vida', 'isso viola as leis da física', 'motores em potência máxima', 'não somos os primeiros aqui', 'o sinal vem do futuro', 'a nave está perdendo oxigênio'],
+  drama: ['eu não sou mais aquela pessoa', 'por que você não me contou', 'às vezes perder é o único jeito', 'o médico disse que ainda há esperança', 'eu preciso que você me perdoe', 'a gente nunca falou sobre aquele dia'],
+  teen: ['ninguém vai saber, confia', 'a festa é amanhã e eu não tenho roupa', 'ele me mandou mensagem', 'prova surpresa? tô morta', 'o grupo inteiro viu o vídeo', 'a gente vai ganhar esse campeonato'],
+  dorama: ['eu esperei por você todos esses anos', 'nossas famílias nunca vão aceitar', 'fique com o meu guarda-chuva', 'você é diferente de todo mundo', 'o contrato de casamento termina amanhã'],
+  infantil: ['vamos lá, turma', 'que aventura incrível', 'juntos a gente consegue', 'olha, um arco-íris', 'o dragão só quer um amigo', 'cadê o mapa do tesouro'],
+  reality: ['eu vim pra ganhar esse prêmio', 'ele tá jogando sujo, todo mundo viu', 'paredão é ela, sem dó', 'aqui dentro ninguém é amigo', 'vou falar no confessionário', 'essa prova foi armada'],
+  casa: ['que noite especial a gente tem hoje', 'palmas pra quem está em casa', 'olha só quem chegou', 'vai valer um prêmio de mil reais', 'o próximo quadro é imperdível', 'a plateia está animada', 'manda um beijo pra família', 'não sai daí que tem mais'],
+  padrao: ['precisamos conversar', 'eu não esperava por isso', 'isso muda tudo', 'você tem certeza', 'então é verdade', 'ninguém pode saber'],
+};
+/** Junta abertura + frase + fecho com maiúsculas certas. */
+function frase(abertura: string, nucleo: string, fecho: string) {
+  const n = /[?…:!]$/.test(abertura) || !abertura ? nucleo.charAt(0).toUpperCase() + nucleo.slice(1) : nucleo;
+  return `${abertura} ${n}${fecho}`.trim();
+}
+const PARECIDO: Partial<Record<GeneroId, string>> = { sitcom: 'comedia', minisserie: 'drama', classico: 'comedia', infantil_live: 'infantil', pre_escolar: 'infantil', anime: 'acao', animacao: 'infantil', suspense: 'policial', documentario: 'padrao' };
+
+/** Linha do roteiro no segundo `seg` do conteúdo (de `total` segundos). Roteiro escrito avança uma vez do começo ao fim;
+ * o gerado cria uma linha nova a cada 5 segundos (com cenas novas a cada ~45 s). */
+export function linhaNoTempo(e: Estado, p: Programa, episodio: number, seg: number, total: number): Linha | null {
+  const prod = p.producaoId ? [...(e.producoes || []), ...(e.estudio || [])].find((x) => x.id === p.producaoId) : undefined;
+  if (prod?.roteiro.trim()) {
+    const chave = `esc:${prod.id}:${prod.roteiro.length}`;
+    let linhas = cache.get(chave);
+    if (!linhas) { linhas = lerRoteiro(prod.roteiro); cache.set(chave, linhas); }
+    if (linhas.length >= 4) return linhas[Math.min(linhas.length - 1, Math.floor((Math.max(0, seg) / Math.max(1, total)) * linhas.length))];
+  }
+  const k = Math.max(0, Math.floor(seg / 5));
+  const r = aleatorio(semente(`${p.id}:${episodio}:${k}`));
+  const esc = <T,>(l: T[]) => l[Math.floor(r() * l.length)];
+  const g = GENEROS[p.genero];
+  const casa = g.formato === 'casa' || p.genero === 'reality';
+  const el = elencoDe(e, p);
+  if (casa) {
+    const ap = el.apresentador?.nome.split(' ')[0].toUpperCase() || 'APRESENTADOR';
+    if (k % 12 === 0) return { tipo: 'cena', texto: `${p.titulo.toUpperCase()} · ${esc(['AO VIVO', 'NO PALCO', 'QUADRO NOVO', 'VOLTAMOS', 'PLATEIA'])}` };
+    if (k % 12 === 6) return { tipo: 'acao', texto: esc(['Plateia aplaude de pé.', 'Vinheta e luzes piscando.', 'Câmera passeia pela plateia.', 'Música sobe.', 'Close no convidado emocionado.']) };
+    const quem = k % 3 === 2 ? esc(['PLATEIA', 'CONVIDADO', 'PARTICIPANTE', 'JURADO']) : ap;
+    const base = NUCLEOS[p.genero === 'reality' ? 'reality' : 'casa'];
+    return { tipo: 'fala', quem, texto: frase(esc(ABERTURAS), esc(base), esc(FECHOS)) };
+  }
+  const cena = Math.floor(k / 9);
+  if (k % 9 === 0) {
+    const rc = aleatorio(semente(`${p.id}:${episodio}:cena${cena}`));
+    const locais = LOCAIS[p.genero] || LOCAIS[(PARECIDO[p.genero] || 'drama') as GeneroId] || ['SALA', 'RUA', 'ESCRITÓRIO', 'CASA'];
+    return { tipo: 'cena', texto: `${rc() < 0.5 ? 'INT.' : 'EXT.'} ${locais[Math.floor(rc() * locais.length)]} — ${['DIA', 'NOITE', 'AMANHECER', 'FIM DE TARDE'][Math.floor(rc() * 4)]}` };
+  }
+  if (k % 9 === 1 || k % 9 === 5) return { tipo: 'acao', texto: esc(ACOES) };
+  const nomes = [el.atriz?.nome, el.ator?.nome].filter(Boolean).map((n) => n!.split(' ')[0].toUpperCase());
+  while (nomes.length < 2) nomes.push(['LUÍSA', 'MARCOS', 'BETO', 'CLARA'][nomes.length + (cena % 2)]);
+  const extra = ['DELEGADA', 'MÉDICO', 'VIZINHA', 'MÃE', 'CHEFE', 'AMIGO'][cena % 6];
+  const quem = k % 7 === 6 ? extra : nomes[k % 2];
+  const pool = NUCLEOS[p.genero] || NUCLEOS[PARECIDO[p.genero] || 'padrao'] || NUCLEOS.padrao;
+  return { tipo: 'fala', quem, texto: frase(esc(ABERTURAS), esc(pool), esc(FECHOS)) };
 }
 
 // ---------- matérias do telejornal ----------

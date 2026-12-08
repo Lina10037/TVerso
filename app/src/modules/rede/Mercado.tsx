@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Link } from 'react-router-dom';
 import { useJogo } from '../../jogo/JogoContext';
 import { GENEROS, dinheiro } from '../../jogo/dados';
 import { dataTexto, duracaoTexto } from '../../jogo/tempo';
@@ -14,7 +15,7 @@ const ABAS: { id: Formato | 'acervo'; nome: string }[] = [
   { id: 'filme', nome: '🎞️ Filmes' },
   { id: 'serie', nome: '📺 Séries e novelas' },
   { id: 'casa', nome: '🎤 Programas da casa' },
-  { id: 'acervo', nome: '📦 Meu acervo' },
+  { id: 'acervo', nome: '🎬 Minhas produções' },
 ];
 
 export default function Mercado() {
@@ -25,6 +26,9 @@ export default function Mercado() {
   if (!estado) return <Fundar />;
   const eu = jogadorDe(estado);
 
+  // "Minhas produções": o que é da emissora (estúdio e jornalismo) e programas antigos sem contrato.
+  // O que foi licenciado fica em Contratos.
+  const meus = eu.acervo.filter((i) => estado.programas[i.programaId] && (ehProprio(estado, eu, estado.programas[i.programaId]) || !i.contrato));
   const ofertas = estado.mercado.map((id) => estado.programas[id]).filter((p) => p && p.formato === aba).sort((a, b) => Number(!!b.lancamento && b.lancamento > estado.dia) - Number(!!a.lancamento && a.lancamento > estado.dia) || b.qualidade - a.qualidade);
 
   return (
@@ -32,7 +36,7 @@ export default function Mercado() {
       <div className="abas">
         {ABAS.map((a) => (
           <button key={a.id} className={`aba ${aba === a.id ? 'ativo' : ''}`} onClick={() => setAba(a.id)}>
-            {a.nome}{a.id === 'acervo' && ` (${eu.acervo.length})`}
+            {a.nome}{a.id === 'acervo' && ` (${meus.length})`}
           </button>
         ))}
       </div>
@@ -41,7 +45,7 @@ export default function Mercado() {
         {aba === 'filme' && 'Filmes têm um número limitado de exibições e perdem frescor a cada reprise (recuperam com o tempo).'}
         {aba === 'serie' && 'Séries e novelas: cada exibição é um episódio novo. Quando os episódios acabam, saem da grade.'}
         {aba === 'casa' && 'Produções próprias: não têm custo de compra, mas cobram a cada exibição. Nunca acabam.'}
-        {aba === 'acervo' && 'Tudo o que você pode colocar na grade.'}
+        {aba === 'acervo' && <>Suas produções (estúdio e jornalismo) e programas sem contrato. Os programas licenciados estão em <Link className="link" to="/painel/contratos">📜 Contratos</Link>, com validade, direitos e renovação.</>}
         {' '}Toda hora as produtoras lançam novidades. Filmes e séries são licenciados por contrato (validade, direitos e valor negociáveis); alguns filmes chegam antes da estreia: encomende a pré-estreia.
       </p>
       {msg && <div className="alerta" onClick={() => setMsg(null)}>{msg}</div>}
@@ -99,8 +103,8 @@ export default function Mercado() {
         </div>
       ) : (
         <div className="cartoes">
-          {eu.acervo.length === 0 && <div className="vazio">Acervo vazio.</div>}
-          {eu.acervo.map((item) => {
+          {meus.length === 0 && <div className="vazio">Nenhuma produção sua ainda. Crie no 🎥 Estúdio ou contrate um telejornal na aba Programas da casa.</div>}
+          {meus.map((item) => {
             const p = estado.programas[item.programaId];
             if (!p) return null;
             const g = GENEROS[p.genero];

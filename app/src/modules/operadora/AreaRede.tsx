@@ -8,6 +8,7 @@ import {
 } from '../../jogo/redes';
 import type { GeneroId } from '../../jogo/tipos';
 import LogoEmissora, { lerLogo } from '../../components/LogoEmissora';
+import TVRede from '../../components/TVRede';
 
 const estrelas = (n: number) => '★'.repeat(Math.round(n)) + '☆'.repeat(5 - Math.round(n));
 const CORES = ['#e5484d', '#2f9e44', '#2f7bff', '#7c3aed', '#f59f00', '#0ca678', '#e64980'];
@@ -96,6 +97,7 @@ export default function AreaRede({ tipo }: { tipo: TipoRede }) {
 
       {aba === 'painel' && (
         <>
+          <TVRede estado={estado} rede={r} />
           <div className="indicadores">
             <div className="indicador"><small>Clientes</small><strong>{r.clientes.toFixed(2)} mi</strong><em>capacidade {r.capacidade.toFixed(2)} mi</em></div>
             <div className="indicador"><small>Avaliação</small><strong>{r.avaliacao.toFixed(1)} ⭐</strong><em>{r.reclamacoes.filter((x) => x.nota <= 2).length} reclamações recentes</em></div>

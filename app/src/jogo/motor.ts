@@ -13,7 +13,7 @@ import { porId } from './talentos';
 import { TEC, efeito, lab, pontosPorHora, SALARIO_PESQUISADOR, MAX_PESQUISADORES, custoNivelLab } from './pesquisa';
 import { EQUIPES, interesseDe, novoPlantao, type TipoEquipe } from './plantao';
 import { fatorRede, garantirRedes, passoPesquisaRede, passoRedes, redePorId, semanaRedes, trocarOperadora } from './redes';
-import { diaDosContratos, registrarExibicaoContrato, semanaDosContratos } from './contratos';
+import { contratoProducao, diaDosContratos, registrarExibicaoContrato, semanaDosContratos } from './contratos';
 import { avaliarPauta, ehDesenho, tipoDePauta, type ResultadoPauta } from './pauta';
 import { aplicarPremios, cerimonia, mesDoDia, nomeDoMes, registrarMes } from './premios';
 import { ANUNCIO, TELEVENDAS, atencaoMedia, melhoresAnuncios, minutosDe, preencherAnuncios, segundosDe } from './anuncios';
@@ -1292,6 +1292,8 @@ export function comprar(e: Estado, programaId: string, modo: 'licenca' | 'royalt
   }
   adicionarAoAcervo(eu, p);
   if (royalty) eu.acervo[eu.acervo.length - 1].royalty = royalty;
+  // programa da casa de uma produtora (não jornalismo): vira contrato de produção com validade
+  if (p.formato === 'casa' && p.genero !== 'telejornal' && p.genero !== 'policialesco') eu.acervo[eu.acervo.length - 1].contrato = contratoProducao(e, p, eu).id;
   e.mercado = e.mercado.filter((id) => id !== programaId);
   noticiar(e, p.formato === 'casa' ? `Você contratou a produção de "${p.titulo}".` : royalty ? `Você licenciou "${p.titulo}" com royalty de ${dinheiro(royalty)} por exibição.` : `Você comprou "${p.titulo}" por ${dinheiro(p.preco)}.`, 'bom');
   return null;

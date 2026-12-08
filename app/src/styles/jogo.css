@@ -998,3 +998,11 @@ textarea.roteiro { font-family: 'Courier New', monospace; font-size: 14px; line-
 .catalogo__poster span { font-size: 40px; margin-bottom: auto; }
 .catalogo__poster b { font-size: 14px; line-height: 1.15; }
 .catalogo__poster small { font-size: 10.5px; color: #ddd; }
+.mapa-rede { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 8px; font-size: 12px; }
+.mapa-rede__bairro { padding: 4px 6px; border-radius: 6px; background: #ffffff10; }
+.mapa-rede__bairro.caiu { background: #ff4d6d33; animation: piscar 1s steps(2) infinite; }
+.mapa-rede__bairro.sem { opacity: .45; }
+.app-stream__fileira { display: flex; gap: 6px; overflow-x: auto; margin-top: 8px; }
+.app-stream__capa { flex: 0 0 70px; height: 100px; border-radius: 6px; border: 0; color: #fff; display: flex; flex-direction: column; justify-content: flex-end; padding: 4px; font-size: 10px; text-align: left; }
+.app-stream__capa span { font-size: 22px; margin-bottom: auto; }
+.tv--rede .tv__comentarios { margin-top: 10px; }

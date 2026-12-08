@@ -5,7 +5,7 @@ import { ANUNCIO, CENARIO_ANUNCIO, categoriaDo, roteiroDoAnuncio, type Anuncio }
 import { agoraAbs, diaSemana, itemNoMinuto, pautaDoTrecho, temAberta, temCabo } from '../jogo/motor';
 import { itemNoAr } from '../jogo/pauta';
 import { HUMORES, comentarioDoSegundo, espectadores, humorPrincipal, pessoasTexto, reacaoAoVivo } from '../jogo/reacoes';
-import { roteiroDaMateria, roteiroDe, type Linha } from '../jogo/roteiro';
+import { linhaNoTempo, roteiroDaMateria, type Linha } from '../jogo/roteiro';
 import { ehAoVivo, tipoDePauta } from '../jogo/pauta';
 import { porId } from '../jogo/talentos';
 import FotoNoticia from './FotoNoticia';
@@ -33,6 +33,7 @@ export default function TV({ estado }: { estado: Estado }) {
   const [mostrarVol, setMostrarVol] = useState(false);
   const [chiado, setChiado] = useState(false);
   const [agoraMs, setAgoraMs] = useState(() => Date.now());
+  const [histCom, setHistCom] = useState<(import('../jogo/reacoes').Comentario & { chave: string })[]>([]);
   useEffect(() => { const t = window.setInterval(() => setAgoraMs(Date.now()), 1000); return () => window.clearInterval(t); }, []);
   const seg = Math.floor(agoraMs / 1000);
   const segMin = new Date(agoraMs).getSeconds();
@@ -116,22 +117,33 @@ export default function TV({ estado }: { estado: Estado }) {
       materiaAtual = pauta.itens[Math.floor(seg / 15) % pauta.itens.length];
       const ap = pos.item.apresentador ? porId(pos.item.apresentador)?.nome.split(' ')[0].toUpperCase() : undefined;
       const linhas = roteiroDaMateria({ id: materiaAtual.id, manchete: materiaAtual.texto, editoria: materiaAtual.editoria || '' }, ap);
-      legenda = linhas[Math.floor(seg / 5) % linhas.length];
+      legenda = linhas[Math.min(linhas.length - 1, Math.floor((seg % 15) / 3))];
     } else {
-      const linhas = roteiroDe(estado, pos.p, ehAoVivo(pos.p) ? Math.max(1, pos.item.exibidos) : pos.tr.ep ?? Math.max(1, pos.item.episodio - 1));
+      const slotAtual = canal.grade[d][pos.tr.hora];
+      const eps = slotAtual?.tipo === 'programa' ? slotAtual.eps || 1 : 1;
       const t = ((pos.tr.parte || 0) + (m - pos.ini)) * 60 + segMin;
-      legenda = linhas.length ? linhas[Math.floor(t / 5) % linhas.length] : null;
+      legenda = linhaNoTempo(estado, pos.p, ehAoVivo(pos.p) ? Math.max(1, pos.item.exibidos) : pos.tr.ep ?? Math.max(1, pos.item.episodio - 1), t, pos.p.duracao * 60 * eps);
     }
   }
-  const comentarios = canal && tela === 'canal' && !chiado
-    ? [0, 1, 2, 3].map((k) => comentarioDoSegundo(estado, canal, d, m, seg - k, legenda, materiaAtual?.texto, anuncioAtual)).filter((x): x is NonNullable<typeof x> => !!x)
-    : [];
+  // um comentário novo a cada 20 segundos (os anteriores ficam como estavam, dá tempo de ler)
+  const bloco = Math.floor(seg / 20);
+  const novo = canal && tela === 'canal' && !chiado ? comentarioDoSegundo(estado, canal, d, m, bloco * 20, legenda, materiaAtual?.texto, anuncioAtual) : null;
+  const chaveCom = `${canal?.id}:${bloco}`;
+  useEffect(() => {
+    setHistCom((h) => {
+      if (!novo) return [];
+      if (h[0]?.chave === chaveCom) return h;
+      const canalMudou = h[0] && !h[0].chave.startsWith(`${canal?.id}:`);
+      return [{ ...novo, chave: chaveCom }, ...(canalMudou ? [] : h)].slice(0, 3);
+    });
+  }, [chaveCom]); // eslint-disable-line react-hooks/exhaustive-deps
+  const comentarios = histCom.length ? histCom : novo ? [{ ...novo, chave: chaveCom }] : [];
   const painelReacao = reacao && tela === 'canal' && !chiado ? (
     <div className="tv__reacoes">
       <div className="tv__humores">{HUMORES.map((h, i) => <span key={h} style={{ flexGrow: Math.max(1, reacao.humores[i]) }}>{h} {reacao.humores[i]}%</span>)}</div>
       {comentarios.length > 0 && (
         <ul className="tv__comentarios">
-          {comentarios.map((x) => <li key={x.id}><span>{x.avatar}</span> <b>{x.nome}</b> {x.texto}</li>)}
+          {comentarios.map((x) => <li key={x.chave}><span>{x.avatar}</span> <b>{x.nome}</b> {x.texto}</li>)}
         </ul>
       )}
       {reacao.critica && <p className="tv__critica"><span>{reacao.critica.avatar}</span> <b>{reacao.critica.autor}</b> <small>({reacao.critica.veiculo})</small>: {reacao.critica.frase}</p>}
@@ -210,8 +222,11 @@ export default function TV({ estado }: { estado: Estado }) {
         {anuncioAtual ? (() => {
           const cen = CENARIO_ANUNCIO[categoriaDo(anuncioAtual)];
           const prog = anuncioAtual.programa ? estado.programas[anuncioAtual.programa] : null;
-          const vendo = espectadores(estado, aud?.[canal!.id] ?? 0);
-          const interessados = Math.round(vendo * anuncioAtual.atencao * 0.004 * (1 + ((seg * 7) % 10) / 20));
+          // fica fixo enquanto o mesmo comercial está no ar (muda só quando troca o comercial)
+          const media = canal!.horasMedidas ? canal!.somaPontos / canal!.horasMedidas : aud?.[canal!.id] ?? 0;
+          const vendo = espectadores(estado, media);
+          const sorte = ((pos.ini * 31 + anuncioAtual.id.length * 17 + anuncioAtual.segundos) % 10) / 20;
+          const interessados = Math.round(vendo * anuncioAtual.atencao * 0.004 * (1 + sorte));
           const compraram = Math.round(interessados * (0.04 + anuncioAtual.atencao * 0.05));
           return (
             <>

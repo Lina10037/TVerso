@@ -19,7 +19,7 @@ export const DURACOES: Record<number, number> = { 30: 0.7, 60: 1, 90: 1.25, 180:
 
 export interface Parte { nome: string; cor: string; logo?: string; tipo: 'emissora' | 'produtora' | 'distribuidora'; jogador?: boolean }
 export interface Termos { modelo: 'licenca' | 'royalty'; dias: number; direitos: Direito[]; exibicoes: number }
-export type Origem = 'mercado' | 'preestreia' | 'piloto' | 'saida' | 'renovacao';
+export type Origem = 'mercado' | 'preestreia' | 'piloto' | 'saida' | 'renovacao' | 'producao';
 
 export interface ContratoLicenca {
   id: string;
@@ -453,4 +453,16 @@ export function contratoVendaProdutora(e: Estado, titulo: string, genero: Genero
     base: valor, termos: { modelo: 'licenca', dias: 180, direitos: [...janelaPadrao(canal), 'reprise'], exibicoes }, episodios: exibicoes, limite: 1, rodada: 1,
   };
   return novoContrato(e, prop, valor, programaId, canal.id);
+}
+
+/** Programa da casa contratado de uma produtora: contrato de produção (90 dias), custo por exibição. */
+export function contratoProducao(e: Estado, p: Programa, c: Canal): ContratoLicenca {
+  const prop: Proposta = {
+    origem: 'producao', ref: p.id, titulo: p.titulo, emoji: GENEROS[p.genero].emoji, genero: p.genero, qualidade: p.qualidade,
+    licenciante: parteDistribuidora(p.fonte || 'Produtora parceira'), licenciado: parteJogador(c), base: p.preco,
+    termos: { modelo: 'licenca', dias: 90, direitos: janelaPadrao(c), exibicoes: 90 }, episodios: 90, limite: 1, rodada: 1,
+  };
+  const k = novoContrato(e, prop, p.preco, p.id, c.id);
+  k.entrada = 0;
+  return k;
 }
