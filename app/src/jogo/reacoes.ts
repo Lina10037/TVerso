@@ -1,6 +1,10 @@
 // Reações ao vivo: o que a crítica e o público estão achando do que passa agora, e quantas pessoas assistem.
 import { GENEROS } from './dados';
 import { encaixe, itemNoMinuto, pautaDoTrecho } from './motor';
+import { GENEROS as G2, TONS } from './dados';
+import { roteiroDe } from './roteiro';
+import { avaliar } from './producao';
+import type { Linha } from './roteiro';
 import type { Canal, Estado } from './tipos';
 
 export const HUMORES = ['😍', '👍', '😐', '👎', '😴'] as const;
@@ -46,12 +50,31 @@ export function reacaoAoVivo(e: Estado, c: Canal, dia: number, minuto: number): 
   const soma = pesos.reduce((a, b) => a + b, 0);
   const humores = pesos.map((x) => Math.round((x / soma) * 100));
   const faixa = nota >= 75 ? 'otimo' : nota >= 58 ? 'bom' : nota >= 40 ? 'medio' : 'ruim';
-  const s = semente(`${c.id}:${pos.p.id}:${dia}:${Math.floor(minuto / 10)}`);
+  const s = semente(`${c.id}:${pos.p.id}:${dia}:${minuto}`);
   const quem = CRITICOS[s % CRITICOS.length];
   const g = GENEROS[pos.p.genero];
   let frase = FRASES[faixa][(s >>> 4) % FRASES[faixa].length];
+  const bom = nota >= 58;
+  const aspecto = (s >>> 7) % 5;
   if (intervalo) frase = ['Intervalo longo demais ⏳', 'Esse comercial de novo? 🙄', 'Hora de pegar um café ☕'][s % 3];
-  else if ((s >>> 9) % 3 === 0) frase = `${g.emoji} "${pos.p.titulo}": ${frase}`;
+  else if (aspecto === 1) {
+    // a crítica lê o roteiro
+    const prod = pos.p.producaoId ? [...(e.producoes || []), ...(e.estudio || [])].find((x) => x.id === pos.p!.producaoId) : undefined;
+    const pts = prod ? avaliar(prod).partes.find((x) => x.nome === 'Roteiro') : null;
+    const fala = roteiroDe(e, pos.p, pos.tr.ep ?? pos.item.episodio).filter((l) => l.tipo === 'fala')[(s >>> 3) % 5];
+    const roteiroBom = pts ? pts.pontos / pts.max >= 0.55 : bom;
+    frase = fala
+      ? roteiroBom ? `Que diálogo! "${fala.texto}" ✍️👏` : `Diálogo previsível: "${fala.texto}" 🥱`
+      : roteiroBom ? 'Roteiro bem amarrado ✍️' : 'O roteiro se perde no meio 😕';
+  } else if (aspecto === 2 && pos.item.tom) {
+    const t = TONS[pos.item.tom];
+    frase = bom ? `O tom ${t.nome.toLowerCase()} ${t.emoji} combinou com quem está vendo agora.` : `Tom ${t.nome.toLowerCase()} ${t.emoji} nesse horário? Não conversa com o público.`;
+  } else if (aspecto === 3 && c.jogador) {
+    const feitas = e.pesquisa?.feitas || [];
+    const img = feitas.includes('cam_8k') ? '8K' : feitas.includes('cam_4k') ? '4K' : feitas.includes('cam_hd') ? 'HD' : null;
+    frase = img ? `Imagem em ${img} impressiona 🎥✨` : 'Imagem ainda com cara de antiga… falta investir em câmeras 📼';
+    if (feitas.includes('aud_surround') && (s & 1)) frase = 'Som surround caprichado 🔊';
+  } else if ((s >>> 9) % 3 === 0) frase = `${g.emoji} "${pos.p.titulo}": ${frase}`;
   return { nota: Math.round(nota), humores, critica: { autor: quem.nome, veiculo: quem.veiculo, avatar: quem.avatar, frase } };
 }
 
@@ -63,3 +86,40 @@ export function pessoasTexto(n: number) {
   return String(Math.round(n));
 }
 export const humorPrincipal = (r: Reacao | null) => (r ? HUMORES[r.humores.indexOf(Math.max(...r.humores))] : '📴');
+
+// ---------- comentários dos telespectadores (um por segundo) ----------
+const NOMES = ['Ana', 'Bruno', 'Carla', 'Diego', 'Elaine', 'Fábio', 'Gabi', 'Heitor', 'Isa', 'João', 'Kátia', 'Léo', 'Marta', 'Nando', 'Olga', 'Paulo', 'Rafa', 'Sônia', 'Tati', 'Vini', 'Wesley', 'Yara', 'Zeca', 'Bia', 'Cadu', 'Duda', 'Lu', 'Mel', 'Téo', 'Vó Nena'];
+const AVATARES = ['👩', '🧑', '👨', '👧', '🧔', '👵', '👴', '🧒', '👩‍🦱', '👨‍🦰', '🧑‍🎤', '👩‍💻'];
+export interface Comentario { id: string; nome: string; avatar: string; texto: string }
+
+/** Comentário do segundo `seg` (absoluto, em segundos) sobre o que passa agora no canal. */
+export function comentarioDoSegundo(e: Estado, c: Canal, dia: number, minuto: number, seg: number, linha?: Linha | null, manchete?: string | null): Comentario | null {
+  const r = reacaoAoVivo(e, c, dia, minuto);
+  if (!r) return null;
+  const pos = itemNoMinuto(e, c, dia, minuto);
+  const s = semente(`${c.id}:${seg}`);
+  const nome = `${NOMES[s % NOMES.length]}${(s >>> 5) % 3 === 0 ? `_${(s >>> 8) % 99}` : ` ${String.fromCharCode(65 + ((s >>> 11) % 26))}.`}`;
+  const avatar = AVATARES[(s >>> 3) % AVATARES.length];
+  const bom = ((s >>> 13) % 100) < r.nota;
+  const p = pos?.p;
+  const g = p ? G2[p.genero] : null;
+  let opcoes: string[];
+  if (!p) opcoes = ['Cadê a programação? 📼', 'Tela parada…', 'Vou mudar de canal 🔁'];
+  else if (pos?.it.tipo === 'intervalo') opcoes = ['Comercial de novo 🙄', 'Vou ao banheiro rapidinho 🚽', 'Esse comercial é bom kkk', `Volta logo ${p.titulo}!`];
+  else if (manchete) {
+    const curta = manchete.replace(/^(URGENTE: |⭐ EXCLUSIVO: |🎥 )/, '').split(' ').slice(0, 6).join(' ');
+    opcoes = bom ? [`Meu Deus, ${curta}… 😱`, 'Ótima reportagem 👏', `Isso é sério? ${curta} 😳`, 'Essa emissora tá sempre na frente 📡'] : ['Notícia velha… 😴', 'Só notícia ruim hoje 😞', `${curta}? E daí? 🙄`];
+  } else if (linha?.tipo === 'fala' && linha.quem) {
+    const quem = linha.quem.charAt(0) + linha.quem.slice(1).toLowerCase();
+    opcoes = bom
+      ? [`${quem} arrasou nessa 😍`, `"${linha.texto.slice(0, 40)}" 😂😂`, `${quem} tá certo(a)!`, `Arrepiei com ${quem} 🥹`, `${p.titulo} é muito bom!`]
+      : [`${quem} de novo com esse papo 🙄`, `Que fala estranha "${linha.texto.slice(0, 30)}" 😬`, `${p.titulo} tá arrastado 😴`];
+  } else if (linha?.tipo === 'cena') {
+    opcoes = bom ? ['Que cenário lindo 😍', 'Essa fotografia! 🎥', 'Agora vai!'] : ['Cenário de papelão kkk', 'Parece gravado no quintal 😅'];
+  } else {
+    opcoes = bom
+      ? [`Amo ${p.titulo}! ${g?.emoji || ''}`, 'Melhor horário da TV 📺', `Quem mais assistindo ${p.titulo}? 🙋`, 'Família toda na sala 🛋️']
+      : [`De novo ${p.titulo}? 😴`, `${g?.nome || 'Isso'} nesse horário não dá`, 'Vou ver o outro canal 🔁', 'Que sono…'];
+  }
+  return { id: `${seg}`, nome, avatar, texto: opcoes[(s >>> 17) % opcoes.length] };
+}

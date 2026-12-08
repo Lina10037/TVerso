@@ -31,6 +31,8 @@ export interface MateriaExclusiva {
   exclusiva: boolean; // chegou antes da concorrência
   polemica: boolean; // pode render processo se ficar no ar
   interesse: Publico;
+  /** foto enviada pela sua redação (data URL pequena) */
+  foto?: string;
 }
 
 const MODELOS: { emoji: string; editoria: string; gravidade: 1 | 2 | 3; textos: string[]; interesse: Publico }[] = [

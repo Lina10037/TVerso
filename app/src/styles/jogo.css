@@ -943,3 +943,29 @@ textarea.roteiro { font-family: 'Courier New', monospace; font-size: 14px; line-
 .piloto__produtora { display: flex; align-items: center; gap: 6px; }
 .piloto__logline { margin: 0; font-style: italic; font-size: 13px; color: var(--suave); }
 .piloto--meu { border-color: var(--ouro); }
+
+/* roteiro, legenda, fotos e comentários */
+.tv__legenda { position: absolute; left: 6%; right: 6%; bottom: 30px; z-index: 3; padding: 5px 10px; border-radius: 6px; background: #000c; color: #fff; font-size: 12.5px; line-height: 1.35; text-align: center; animation: legendaEntra .35s ease-out; }
+.tv__legenda b { color: #ffd84d; }
+.tv__legenda--cena { color: #9fd3ff; font-size: 11.5px; letter-spacing: .5px; text-transform: uppercase; }
+.tv__legenda--acao { color: #cfcfcf; }
+@keyframes legendaEntra { from { opacity: 0; transform: translateY(6px); } }
+.tv__pauta--materia { animation: legendaEntra .5s ease-out; white-space: normal; max-height: 3.2em; }
+.foto-noticia { position: relative; width: 150px; height: 86px; border-radius: 8px; overflow: hidden; background: linear-gradient(160deg, var(--cor-foto), #0a0f1c); box-shadow: 0 6px 16px #0008; display: grid; place-items: center; margin: 0 auto 6px; flex-shrink: 0; }
+.foto-noticia img { width: 100%; height: 100%; object-fit: cover; }
+.foto-noticia__fundo { position: absolute; inset: 0; display: flex; align-items: flex-end; justify-content: space-around; font-size: 22px; opacity: .45; padding-bottom: 6px; filter: saturate(.7); }
+.foto-noticia__principal { position: relative; font-size: 40px; filter: drop-shadow(0 4px 6px #0009); }
+.foto-noticia__credito { position: absolute; left: 0; right: 0; bottom: 0; padding: 1px 4px; font-size: 8.5px; background: #0009; color: #ddd; text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.foto-noticia--pequena { width: 56px; height: 40px; margin: 0; }
+.foto-noticia--pequena .foto-noticia__principal { font-size: 18px; color: #fff; font-weight: 800; }
+.foto-noticia--pequena .foto-noticia__fundo { font-size: 10px; }
+.pauta__roteiro { font-style: italic; }
+.tv__comentarios { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column-reverse; gap: 4px; }
+.tv__comentarios li { font-size: 12.5px; padding: 5px 10px; border-radius: 10px; background: var(--painel-2); animation: legendaEntra .4s ease-out; }
+.tv__comentarios li:last-child { opacity: .55; }
+.tv__comentarios b { color: var(--azul); margin-right: 4px; }
+.materia-redacao { align-items: flex-start; }
+.materia-redacao__foto { display: flex; flex-direction: column; align-items: center; gap: 2px; cursor: pointer; }
+.materia-redacao__foto small { font-size: 10.5px; }
+.materia-redacao__roteiro { flex-basis: 100%; font-size: 12.5px; }
+.materia-redacao__roteiro p { margin: 3px 0; }

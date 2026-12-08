@@ -33,6 +33,7 @@ export interface Materia {
   interesse: Publico; // quanto cada público se interessa
   peso: number; // importância 1–5
   urgente?: boolean;
+  foto?: string;
 }
 
 const EDITORIAS: { nome: string; emoji: string; interesse: Publico; modelos: string[] }[] = [
@@ -101,7 +102,7 @@ export function noticiasDoDia(dia: number, regiao: string): Materia[] {
 /** Notícias do dia + matérias da sua equipe de reportagem (exclusivas primeiro). */
 export function noticiasParaPauta(e: Estado, c: Canal, diaAbs: number): Materia[] {
   const proprias: Materia[] = c.jogador ? (e.redacao?.materias || []).filter((m) => m.dia === diaAbs || m.dia === diaAbs - 1).map((m) => ({
-    id: m.id, editoria: m.editoria, emoji: m.emoji, manchete: `${m.exclusiva ? '⭐ EXCLUSIVO: ' : '🎥 '}${m.titulo}`, interesse: m.interesse, peso: m.exclusiva ? 5 : 4,
+    id: m.id, editoria: m.editoria, emoji: m.emoji, manchete: `${m.exclusiva ? '⭐ EXCLUSIVO: ' : '🎥 '}${m.titulo}`, interesse: m.interesse, peso: m.exclusiva ? 5 : 4, foto: m.foto,
   })) : [];
   return [...proprias, ...noticiasDoDia(diaAbs, e.regiao)];
 }
@@ -160,7 +161,7 @@ export function diaDaGrade(e: Estado, diaSemana: number) {
 /** Desenhos que podem entrar num bloco infantil: séries infantis/anime e filmes de animação do acervo. */
 export const ehDesenho = (p?: Programa) => !!p && ['infantil', 'anime', 'animacao', 'pre_escolar', 'infantil_live'].includes(p.genero);
 
-export interface ResultadoPauta { fator: number; itens: { id: string; emoji: string; texto: string }[]; auto: boolean; custo: number }
+export interface ResultadoPauta { fator: number; itens: { id: string; emoji: string; texto: string; editoria?: string; foto?: string }[]; auto: boolean; custo: number }
 
 const pontuar = (interesse: Publico, mix: Publico) => interesse.reduce((t, v, i) => t + v * mix[i], 0);
 
@@ -180,7 +181,7 @@ export function avaliarPauta(e: Estado, c: Canal, slot: SlotPrograma, p: Program
     const ideal = melhor.reduce((s, m) => s + valor(m), 0) || 1;
     if (!pauta?.itens.length || pauta.dia !== diaAbs) {
       // pauta automática da redação: razoável, mas sem o toque do editor
-      return { fator: 1, auto: true, custo: 0, itens: melhor.slice(0, cap).map((m) => ({ id: m.id, emoji: m.emoji, texto: m.manchete })) };
+      return { fator: 1, auto: true, custo: 0, itens: melhor.slice(0, cap).map((m) => ({ id: m.id, emoji: m.emoji, texto: m.manchete, editoria: m.editoria, foto: m.foto })) };
     }
     const escolhidas = pauta.itens.map((id) => hoje.find((m) => m.id === id)).filter((m): m is Materia => !!m).slice(0, cap);
     const soma = escolhidas.reduce((s, m) => s + valor(m), 0);
@@ -189,7 +190,7 @@ export function avaliarPauta(e: Estado, c: Canal, slot: SlotPrograma, p: Program
     if (escolhidas.some((m) => m.urgente)) fator += 0.04;
     if (editorias >= 4) fator += 0.03;
     if (escolhidas.length < Math.min(3, cap)) fator -= 0.1;
-    return { fator: limitar(fator, 0.7, 1.3), auto: false, custo: 0, itens: escolhidas.map((m) => ({ id: m.id, emoji: m.emoji, texto: m.manchete })) };
+    return { fator: limitar(fator, 0.7, 1.3), auto: false, custo: 0, itens: escolhidas.map((m) => ({ id: m.id, emoji: m.emoji, texto: m.manchete, editoria: m.editoria, foto: m.foto })) };
   }
 
   if (t === 'bloco') {

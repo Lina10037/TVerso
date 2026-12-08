@@ -153,3 +153,14 @@ Em cada telejornal da grade, o botão 📝 abre a pauta da data daquele dia: esc
 - **Assinatura:** quando as duas partes aceitam, a caneta assina e o **carimbo verde APROVADO** cai na folha (≈3 s), com as marcas das duas empresas.
 - **Validade:** 3 dias antes do vencimento chega o aviso. Quando vence, o programa sai do acervo de quem exibe; dá para renovar (e renegociar) em até 7 dias. Nas licenças que você cedeu, a outra emissora pode pedir renovação.
 - Página **Contratos**: ativos, vencendo, vencidos, pedidos de renovação, folha de cada um, renovar ou encerrar antes do prazo.
+
+## Atualização: roteiro na tela, fotos das notícias e reações ao vivo
+
+Como o jogo não tem vídeo, **tudo passa pelo roteiro**:
+- **Produções suas** (estúdio ou produtora) usam o roteiro que você escreveu (ou o roteirista gerou). Linhas "CENA/INT./EXT." viram cenário e "NOME: fala" vira diálogo.
+- **Os outros programas** usam o roteiro do roteirista do jogo (o mesmo para cada episódio, com cenários e falas do gênero e o elenco do programa). Programas licenciados mostram o que a emissora dona configurou.
+- Na TV, as falas e o cenário aparecem como **legenda** (uma linha a cada 5 segundos).
+
+**Notícias.** Cada matéria tem **bloco de foto** (ilustração da agência por editoria ou a foto que a sua redação enviar) e um **roteiro do repórter** (cabeça do apresentador, off, entrevistado e nota pé). No telejornal, cada matéria fica **15 segundos** na tela para dar tempo de ler.
+
+**Reações.** A cada segundo chega um comentário de um telespectador com nome, falando do que está passando (das falas, do cenário, da notícia ou do comercial). A cada minuto o humor do público e a **crítica** mudam. A crítica usa o roteiro (qualidade dos diálogos), o estilo configurado (tom do programa) e a tecnologia da emissora (câmeras HD/4K/8K, som surround).

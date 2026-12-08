@@ -941,6 +941,13 @@ export function ignorarPlantao(e: Estado) {
   if (r.ativo) r.ignorado = r.ativo.id;
 }
 
+export function fotoDaMateria(e: Estado, id: string, foto: string | null): string | null {
+  const m = redacao(e).materias.find((x) => x.id === id);
+  if (!m) return 'Matéria não encontrada.';
+  if (foto) m.foto = foto; else delete m.foto;
+  return null;
+}
+
 export function apagarMateria(e: Estado, id: string): string | null {
   const r = redacao(e);
   if (!r.materias.some((m) => m.id === id)) return 'Matéria não encontrada.';

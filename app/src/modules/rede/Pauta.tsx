@@ -6,6 +6,8 @@ import { QUADROS, avaliarPauta, capacidade, definirPauta, diaDaGrade, ehDesenho,
 import { buscarTalentos } from '../../jogo/talentos';
 import { dataTexto } from '../../jogo/tempo';
 import type { Slot } from '../../jogo/tipos';
+import FotoNoticia from '../../components/FotoNoticia';
+import { roteiroDaMateria } from '../../jogo/roteiro';
 
 type SlotPrograma = Extract<Slot, { tipo: 'programa' }>;
 
@@ -61,9 +63,10 @@ export default function Pauta({ dia, hora, onFechar }: { dia: number; hora: numb
       <div className="opcoes">
         {tipo === 'jornal' && noticiasParaPauta(estado, eu, diaAbs).map((m) => (
           <button key={m.id} className={`opcao materia ${sel.includes(m.id) ? 'ativo' : ''} ${m.urgente ? 'urgente' : ''}`} onClick={() => alternar(m.id)}>
-            <span className="faixa__emoji">{sel.includes(m.id) ? `${itens.indexOf(m.id) + 1}` : m.emoji}</span>
+            <FotoNoticia emoji={sel.includes(m.id) ? `${itens.indexOf(m.id) + 1}` : m.emoji} editoria={m.editoria} foto={m.foto} pequena />
             <span className="opcao__txt">
               <strong>{m.manchete}</strong>
+              <small className="pauta__roteiro">📝 {roteiroDaMateria(m)[2]?.texto}</small>
               <small>{m.emoji} {m.editoria} · importância {'●'.repeat(m.peso)}{'○'.repeat(5 - m.peso)} · interesse: 🧒{m.interesse[0]} 🧑{m.interesse[1]} 👨{m.interesse[2]} 👴{m.interesse[3]}</small>
             </span>
           </button>
