@@ -20,7 +20,7 @@ interface Props {
 }
 
 export default function Fundar({ onFundar }: Props = {}) {
-  const { iniciar } = useJogo();
+  const { iniciar, pronto } = useJogo();
   const [enviando, setEnviando] = useState(false);
   const [nome, setNome] = useState('');
   const [cor, setCor] = useState(CORES[0]);
@@ -39,6 +39,8 @@ export default function Fundar({ onFundar }: Props = {}) {
       setErro((e as Error).message);
     }
   };
+
+  if (!pronto && !onFundar) return <div className="vazio">📡 Carregando seu jogo salvo…</div>;
 
   return (
     <div className="fundar">

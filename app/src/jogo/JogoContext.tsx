@@ -3,14 +3,20 @@ import type { Estado } from './tipos';
 import { VERSAO, novoJogo, sincronizar, type ConfigJogo } from './motor';
 import { agoraNaRegiao } from './tempo';
 import { useAuth } from '../services/auth';
+import { supabase } from '../services/supabase';
 
-/** O save do single player é separado por conta (e não se mistura com o multiplayer). */
+/** O save do single player é por conta: fica no aparelho e na nuvem (tabela saves). */
 const chaveDe = (uid: string) => `tverso.jogo.${uid}`;
+const chaveData = (uid: string) => `tverso.jogo.${uid}.em`;
 /** De quanto em quanto tempo o jogo confere o relógio real */
 const CONFERIR_MS = 5000;
+/** De quanto em quanto tempo o save vai para a nuvem (se mudou) */
+const NUVEM_MS = 30000;
 
 interface Jogo {
   estado: Estado | null;
+  /** false enquanto o save da conta está sendo carregado */
+  pronto: boolean;
   /** Executa uma ação no estado (recebe uma cópia). Retorna a mensagem de erro, se houver. */
   agir: (acao: (e: Estado) => string | null | void) => string | null;
   iniciar: (cfg: ConfigJogo) => void;
@@ -19,8 +25,7 @@ interface Jogo {
 
 const Ctx = createContext<Jogo | null>(null);
 
-function carregar(uid: string | undefined): Estado | null {
-  if (!uid) return null;
+function lerLocal(uid: string): { estado: Estado | null; em: number } {
   try {
     let bruto = localStorage.getItem(chaveDe(uid));
     // save antigo (antes do login): passa para a primeira conta que entrar
@@ -28,36 +33,90 @@ function carregar(uid: string | undefined): Estado | null {
       bruto = localStorage.getItem('tverso.jogo');
       localStorage.removeItem('tverso.jogo');
     }
-    if (!bruto) return null;
+    if (!bruto) return { estado: null, em: 0 };
     const e = JSON.parse(bruto) as Estado;
-    return e.versao === VERSAO ? e : null;
+    return { estado: e.versao === VERSAO ? e : null, em: Number(localStorage.getItem(chaveData(uid)) || 0) };
   } catch {
-    return null;
+    return { estado: null, em: 0 };
   }
+}
+
+function gravarLocal(uid: string, e: Estado) {
+  try {
+    localStorage.setItem(chaveDe(uid), JSON.stringify(e));
+    localStorage.setItem(chaveData(uid), String(Date.now()));
+  } catch {
+    /* sem armazenamento */
+  }
+}
+
+async function enviarNuvem(uid: string, e: Estado) {
+  await supabase.from('saves').upsert({ dono: uid, versao: e.versao, dados: e, atualizado_em: new Date().toISOString() });
 }
 
 export function JogoProvider({ children }: { children: ReactNode }) {
   const uid = useAuth().perfil?.id;
-  const [estado, setEstado] = useState<Estado | null>(() => carregar(uid));
+  const [estado, setEstado] = useState<Estado | null>(null);
+  const [pronto, setPronto] = useState(false);
   const ref = useRef(estado);
   ref.current = estado;
-  const uidRef = useRef(uid);
+  const uidRef = useRef<string | undefined>(undefined);
+  const sujo = useRef(false);
 
-  // troca de conta: carrega o save dessa conta
+  // ao entrar numa conta: carrega o save mais recente (aparelho ou nuvem)
   useEffect(() => {
-    if (uidRef.current === uid) return;
     uidRef.current = uid;
-    setEstado(carregar(uid));
+    sujo.current = false;
+    setEstado(null);
+    if (!uid) { setPronto(false); return; }
+    setPronto(false);
+    let cancelado = false;
+    const local = lerLocal(uid);
+    supabase.from('saves').select('versao, dados, atualizado_em').eq('dono', uid).maybeSingle().then(
+      ({ data, error }) => {
+        if (cancelado) return;
+        let escolhido = local.estado;
+        if (!error && data && data.versao === VERSAO) {
+          const emNuvem = new Date(data.atualizado_em).getTime();
+          if (!escolhido || emNuvem > local.em) escolhido = data.dados as Estado;
+        }
+        if (escolhido && !error && (!data || new Date(data.atualizado_em).getTime() < local.em)) sujo.current = true; // aparelho mais novo: envia
+        setEstado(escolhido);
+        setPronto(true);
+      },
+      () => { if (!cancelado) { setEstado(local.estado); setPronto(true); } },
+    );
+    return () => { cancelado = true; };
   }, [uid]);
 
-  // salva no navegador
+  // salva no aparelho a cada mudança e marca para enviar à nuvem
   useEffect(() => {
-    try {
-      if (estado && uidRef.current) localStorage.setItem(chaveDe(uidRef.current), JSON.stringify(estado));
-    } catch {
-      /* sem armazenamento */
+    if (estado && uidRef.current && pronto) {
+      gravarLocal(uidRef.current, estado);
+      sujo.current = true;
     }
-  }, [estado]);
+  }, [estado, pronto]);
+
+  // envia para a nuvem de tempos em tempos e ao sair/esconder a página
+  useEffect(() => {
+    if (!uid) return;
+    const enviar = () => {
+      const e = ref.current;
+      if (!sujo.current || !e || uidRef.current !== uid) return;
+      sujo.current = false;
+      enviarNuvem(uid, e).catch(() => { sujo.current = true; });
+    };
+    const id = window.setInterval(enviar, NUVEM_MS);
+    const aoEsconder = () => { if (document.visibilityState === 'hidden') enviar(); };
+    document.addEventListener('visibilitychange', aoEsconder);
+    window.addEventListener('pagehide', enviar);
+    return () => {
+      enviar();
+      window.clearInterval(id);
+      document.removeEventListener('visibilitychange', aoEsconder);
+      window.removeEventListener('pagehide', enviar);
+    };
+  }, [uid]);
 
   // relógio do jogo: segue o horário real da região (e recupera o tempo em que o jogo ficou fechado)
   const falido = estado?.falido || false;
@@ -97,13 +156,21 @@ export function JogoProvider({ children }: { children: ReactNode }) {
     return erro;
   }, []);
 
-  const iniciar = useCallback((cfg: ConfigJogo) => setEstado(novoJogo(cfg)), []);
+  const iniciar = useCallback((cfg: ConfigJogo) => {
+    const e = novoJogo(cfg);
+    setEstado(e);
+    if (uidRef.current) enviarNuvem(uidRef.current, e).catch(() => { sujo.current = true; });
+  }, []);
+
   const apagar = useCallback(() => {
-    try { if (uidRef.current) localStorage.removeItem(chaveDe(uidRef.current)); } catch { /* ignora */ }
+    const u = uidRef.current;
+    try { if (u) { localStorage.removeItem(chaveDe(u)); localStorage.removeItem(chaveData(u)); } } catch { /* ignora */ }
+    if (u) supabase.from('saves').delete().eq('dono', u).then(() => {}, () => {});
+    sujo.current = false;
     setEstado(null);
   }, []);
 
-  return <Ctx.Provider value={{ estado, agir, iniciar, apagar }}>{children}</Ctx.Provider>;
+  return <Ctx.Provider value={{ estado, pronto, agir, iniciar, apagar }}>{children}</Ctx.Provider>;
 }
 
 export function useJogo() {

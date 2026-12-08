@@ -67,7 +67,12 @@ export default function Conta({ sugestao }: { sugestao?: string }) {
         <button className="botao botao--principal" type="submit" disabled={enviando}>
           {enviando ? 'Aguarde…' : aba === 'entrar' ? 'Entrar no mundo TVerso' : 'Criar minha conta'}
         </button>
-        {aba === 'criar' && <small className="dica">Guarde bem sua senha: como o login é só por usuário, não há recuperação por e-mail por enquanto.</small>}
+        {aba === 'criar' && (
+          <small className="dica">
+            Cada nome de usuário é único: ninguém mais pode usar o seu. Guarde bem a senha, porque não há recuperação por e-mail.
+            Contas sem acesso por 90 dias são apagadas e o nome fica livre de novo.
+          </small>
+        )}
       </form>
     </div>
   );

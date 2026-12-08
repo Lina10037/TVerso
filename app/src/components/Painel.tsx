@@ -62,7 +62,7 @@ export default function Painel({ sessao, onSair, onTrocarModo }: Props) {
           <button className="botao botao--fantasma" onClick={onTrocarModo}>
             🌍 Ir para o multiplayer
           </button>
-          <button className="botao botao--fantasma" onClick={() => navigate('/funcao')}>
+          <button className="botao botao--fantasma" onClick={() => navigate('/trocar-funcao')}>
             🔁 Trocar função
           </button>
           <button className="botao botao--fantasma" onClick={onSair}>

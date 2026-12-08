@@ -1,7 +1,7 @@
-import { useEffect, useState } from 'react';
 import { Navigate, Route, Routes, useNavigate } from 'react-router-dom';
 import Landing from './modules/comum/Landing';
 import EscolherFuncao from './modules/comum/EscolherFuncao';
+import TrocarFuncao from './modules/comum/TrocarFuncao';
 import EscolherModo from './modules/comum/EscolherModo';
 import Multi from './modules/multi/Multi';
 import Painel from './components/Painel';
@@ -10,19 +10,15 @@ import Inicio from './modules/comum/Inicio';
 import Secao from './modules/comum/Secao';
 import Logo from './components/Logo';
 import { useAuth } from './services/auth';
-import { lerSessao, salvarSessao, type Sessao } from './services/sessao';
+import type { Sessao } from './services/sessao';
 
 export type Modo = 'single' | 'multi';
 
 export default function App() {
-  const { perfil, carregando, sair } = useAuth();
+  const { perfil, carregando, sair, salvarPrefs } = useAuth();
   const navigate = useNavigate();
-  const [prefs, setPrefs] = useState<Omit<Sessao, 'nome'>>({ funcao: null });
 
-  useEffect(() => {
-    if (perfil) setPrefs(lerSessao(perfil.id));
-  }, [perfil]);
-
+  // Só decide a tela depois de carregar a conta e as preferências (evita voltar para a escolha de função)
   if (carregando) {
     return (
       <div className="carregando">
@@ -35,29 +31,26 @@ export default function App() {
   // Sem login: tela inicial com cadastro/entrada (vale para os dois modos)
   if (!perfil) return <Landing />;
 
+  const prefs = { modo: perfil.modo, funcao: perfil.funcao };
   const sessao: Sessao = { nome: perfil.usuario, ...prefs };
-  const atualizar = (nova: Omit<Sessao, 'nome'>) => {
-    salvarSessao(perfil.id, nova);
-    setPrefs(nova);
-  };
   const trocarModo = (modo: Modo) => {
-    atualizar({ ...prefs, modo });
+    salvarPrefs({ ...prefs, modo });
     navigate(modo === 'multi' ? '/multi' : prefs.funcao ? '/painel' : '/funcao');
   };
+  const inicio = prefs.modo === 'multi' ? '/multi' : prefs.modo === 'single' ? (prefs.funcao ? '/painel' : '/funcao') : '/modo';
 
   return (
     <>
       <Routes>
-        <Route
-          path="/"
-          element={<Navigate to={prefs.modo === 'multi' ? '/multi' : prefs.modo === 'single' && prefs.funcao ? '/painel' : '/modo'} replace />}
-        />
+        <Route path="/" element={<Navigate to={inicio} replace />} />
         <Route path="/modo" element={<EscolherModo usuario={perfil.usuario} onEscolher={trocarModo} />} />
         <Route path="/multi" element={<Multi onTrocarModo={() => trocarModo('single')} />} />
+        {/* Escolha de função: só na primeira vez. Depois, a troca é feita em /trocar-funcao. */}
         <Route
           path="/funcao"
-          element={<EscolherFuncao atual={prefs.funcao} onEscolher={(funcao) => atualizar({ ...prefs, modo: 'single', funcao })} />}
+          element={prefs.funcao ? <Navigate to="/painel" replace /> : <EscolherFuncao atual={null} onEscolher={(funcao) => salvarPrefs({ modo: 'single', funcao })} />}
         />
+        <Route path="/trocar-funcao" element={<TrocarFuncao atual={prefs.funcao} onTrocar={(funcao) => salvarPrefs({ ...prefs, funcao })} />} />
         <Route
           path="/painel"
           element={prefs.funcao ? <Painel sessao={sessao} onSair={sair} onTrocarModo={() => trocarModo('multi')} /> : <Navigate to="/funcao" replace />}
