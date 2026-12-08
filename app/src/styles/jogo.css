@@ -490,3 +490,78 @@
 @media (max-width: 900px) { .mosaico { grid-template-columns: repeat(2, 1fr); } .mosaico__titulo { grid-column: span 2; min-height: auto !important; } }
 @media (max-width: 520px) { .mosaico { grid-template-columns: 1fr; } .mosaico__titulo { grid-column: auto; } }
 .faixa-talentos__numeros { grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 16px; }
+
+/* ===== landing v3: layout próprio ===== */
+.landing { overflow-x: hidden; }
+.landing__nav { padding-inline: max(24px, calc((100vw - 1180px) / 2)); }
+.rotulo-secao { display: inline-block; font-size: 12px; font-weight: 800; letter-spacing: 3px; color: var(--ciano); margin-bottom: 8px; }
+.papeis__cab { max-width: 1180px; margin: 0 auto 32px; }
+.papeis__cab h2 { font-family: var(--titulo); font-weight: 400; font-size: clamp(36px, 5vw, 52px); letter-spacing: 1px; line-height: 1; }
+.papeis__cab p { color: var(--suave); margin: 8px 0 0; }
+
+/* Funções: abas + detalhe + prévia */
+.papeis { padding: 80px 24px; border-top: 1px solid var(--borda); }
+.papeis__corpo { max-width: 1180px; margin: 0 auto; display: grid; grid-template-columns: 280px 1fr; gap: 20px; }
+.papeis__lista { display: flex; flex-direction: column; gap: 6px; }
+.papel { display: flex; align-items: center; gap: 12px; text-align: left; background: transparent; border: 1px solid transparent; border-radius: 14px; padding: 12px 14px; color: var(--suave); font-weight: 600; transition: background .2s, color .2s, border-color .2s; }
+.papel:hover { background: var(--painel); color: var(--texto); }
+.papel.ativo { background: var(--painel); color: var(--texto); border-color: var(--cor-papel); box-shadow: inset 4px 0 0 var(--cor-papel); }
+.papel__icone { font-size: 22px; width: 40px; height: 40px; display: grid; place-items: center; border-radius: 12px; background: color-mix(in srgb, var(--cor-papel) 16%, transparent); flex-shrink: 0; }
+.papel__nome { flex: 1; }
+.papel__breve { font-style: normal; font-size: 10px; text-transform: uppercase; letter-spacing: 1px; color: var(--ouro); }
+.papeis__detalhe { display: grid; grid-template-columns: 1.1fr 1fr; gap: 24px; align-items: center; padding: 30px; border-radius: 24px; border: 1px solid var(--borda); background: radial-gradient(circle at 100% 0%, color-mix(in srgb, var(--cor-funcao) 22%, transparent), transparent 55%), var(--painel); animation: entrar .35s ease; }
+@keyframes entrar { from { opacity: 0; transform: translateY(8px); } }
+.papeis__info { display: flex; flex-direction: column; gap: 14px; align-items: flex-start; }
+.papeis__icone { font-size: 52px; }
+.papeis__info h3 { font-family: var(--titulo); font-weight: 400; font-size: 44px; letter-spacing: 1px; line-height: 1; color: var(--cor-funcao); }
+.papeis__info p { color: var(--suave); margin: 0; font-size: 16px; }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.chip { font-size: 13px; padding: 6px 12px; border-radius: 999px; background: color-mix(in srgb, var(--cor-funcao) 14%, var(--painel-2)); border: 1px solid color-mix(in srgb, var(--cor-funcao) 35%, transparent); }
+.previa { background: #0a0f1c; border: 1px solid var(--borda); border-radius: 16px; overflow: hidden; box-shadow: 0 20px 50px rgba(0, 0, 0, .45); transform: rotate(1.5deg); }
+.previa__barra { display: flex; align-items: center; gap: 6px; padding: 10px 14px; background: #121a2d; font-size: 12px; color: var(--suave); }
+.previa__barra i { width: 10px; height: 10px; border-radius: 50%; background: #3a4560; }
+.previa__barra i:first-child { background: var(--cor-funcao); }
+.previa__barra span { margin-left: 8px; font-weight: 700; }
+.previa__linha { display: flex; justify-content: space-between; gap: 10px; padding: 12px 16px; border-top: 1px solid #ffffff0d; font-size: 14px; }
+.previa__linha b { color: var(--cor-funcao); font-weight: 700; }
+
+/* Talentos: ingressos */
+.ingressos { padding: 80px 24px; background: linear-gradient(180deg, #0b1222, var(--fundo)); border-block: 1px solid var(--borda); }
+.ingressos__lista { max-width: 1180px; margin: 0 auto; display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 18px; }
+.ingresso { position: relative; display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 22px 16px 16px; background: linear-gradient(160deg, #f6f1e4, #e9dfc6); color: #2a2213; border-radius: 10px; transform: rotate(var(--giro)); box-shadow: 0 14px 30px rgba(0, 0, 0, .45); transition: transform .2s; }
+.ingresso:hover { transform: rotate(0) translateY(-4px); }
+.ingresso::before, .ingresso::after { content: ''; position: absolute; top: 58%; width: 18px; height: 18px; border-radius: 50%; background: var(--fundo); }
+.ingresso::before { left: -9px; }
+.ingresso::after { right: -9px; }
+.ingresso__emoji { font-size: 34px; }
+.ingresso__corpo { text-align: center; width: 100%; padding-top: 10px; border-top: 2px dashed #b9a97f; }
+.ingresso__corpo strong { display: block; font-family: var(--titulo); font-weight: 400; font-size: 40px; line-height: 1; color: #1d4fd8; }
+.ingresso__corpo small { font-weight: 700; text-transform: uppercase; letter-spacing: 1px; font-size: 11px; }
+.ingresso__numero { font-size: 10px; letter-spacing: 2px; color: #8a7a52; }
+
+/* Recursos: jornada em linha do tempo */
+.jornada { padding: 80px 24px; }
+.jornada__linha { list-style: none; max-width: 900px; margin: 0 auto; padding: 0; position: relative; }
+.jornada__linha::before { content: ''; position: absolute; left: 50%; top: 0; bottom: 0; width: 3px; transform: translateX(-50%); background: linear-gradient(var(--azul), var(--roxo), var(--ciano)); border-radius: 3px; }
+.etapa { position: relative; display: grid; grid-template-columns: 1fr 64px 1fr; align-items: center; margin-bottom: 26px; }
+.etapa__hora { font-family: var(--titulo); font-size: 28px; color: var(--ouro); text-align: right; padding-right: 20px; }
+.etapa__ponto { width: 56px; height: 56px; border-radius: 50%; display: grid; place-items: center; font-size: 24px; background: var(--painel); border: 3px solid var(--azul); box-shadow: 0 0 0 6px var(--fundo), 0 0 24px rgba(47, 123, 255, .5); z-index: 1; justify-self: center; }
+.etapa__cartao { background: var(--painel); border: 1px solid var(--borda); border-radius: 16px; padding: 16px 18px; margin-left: 20px; }
+.etapa__cartao strong { display: block; font-size: 16px; margin-bottom: 4px; }
+.etapa__cartao p { margin: 0; color: var(--suave); font-size: 14px; }
+.etapa:nth-child(even) .etapa__hora { order: 3; text-align: left; padding: 0 0 0 20px; }
+.etapa:nth-child(even) .etapa__ponto { order: 2; }
+.etapa:nth-child(even) .etapa__cartao { order: 1; margin: 0 20px 0 0; text-align: right; }
+
+@media (max-width: 860px) {
+  .papeis__corpo { grid-template-columns: 1fr; }
+  .papeis__lista { flex-direction: row; overflow-x: auto; padding-bottom: 6px; }
+  .papel { flex-shrink: 0; }
+  .papel__nome { white-space: nowrap; }
+  .papeis__detalhe { grid-template-columns: 1fr; padding: 22px; }
+  .jornada__linha::before { left: 28px; }
+  .etapa, .etapa:nth-child(even) { grid-template-columns: 56px 1fr; grid-template-rows: auto auto; column-gap: 14px; }
+  .etapa__ponto, .etapa:nth-child(even) .etapa__ponto { order: 0; grid-row: span 2; }
+  .etapa__hora, .etapa:nth-child(even) .etapa__hora { order: 0; text-align: left; padding: 0; font-size: 22px; }
+  .etapa__cartao, .etapa:nth-child(even) .etapa__cartao { order: 0; margin: 0; text-align: left; }
+}

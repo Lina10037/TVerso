@@ -1,26 +1,36 @@
-import { useRef } from 'react';
+import { useRef, useState } from 'react';
 import Logo from '../../components/Logo';
 import Conta from '../multi/Conta';
-import { FUNCOES, ORDEM_FUNCOES } from './funcoes';
+import { FUNCOES, ORDEM_FUNCOES, type FuncaoId } from './funcoes';
 
 const TALENTOS = [
-  { n: '+5.300', nome: 'Atores e atrizes' },
-  { n: '+4.500', nome: 'Produtores' },
-  { n: '+1.500', nome: 'Diretores' },
-  { n: '+2.000', nome: 'Roteiristas' },
-  { n: '+200', nome: 'Apresentadores' },
-  { n: '+100', nome: 'Jurados' },
+  { n: '5.300', nome: 'Atores e atrizes', emoji: '🎭' },
+  { n: '4.500', nome: 'Produtores', emoji: '🎬' },
+  { n: '2.000', nome: 'Roteiristas', emoji: '✍️' },
+  { n: '1.500', nome: 'Diretores', emoji: '📣' },
+  { n: '200', nome: 'Apresentadores', emoji: '🎤' },
+  { n: '100', nome: 'Jurados', emoji: '⚖️' },
 ];
 
-const RECURSOS = [
-  { icone: '🎬', cor: 'roxo', titulo: 'Mais de 20 formatos', texto: 'Novelas, séries policiais, sitcoms, realities, telejornais, desenhos, documentários e muito mais.' },
-  { icone: '📝', cor: 'rosa', titulo: 'Crie do zero', texto: 'Escreva o roteiro (ou contrate um roteirista com IA), defina o orçamento, escale o elenco e produza o piloto.' },
-  { icone: '📡', cor: 'azul', titulo: 'Sua emissora no ar', texto: 'Concessão de canal, transmissor, operadora de cabo e grade hora a hora. Aberta, a cabo ou as duas.' },
-  { icone: '🎭', cor: 'ciano', titulo: 'Elenco com reputação', texto: 'Filtros para achar o talento ideal. Estrelas recusam propostas de emissoras sem prestígio.' },
-  { icone: '🏆', cor: 'verde', titulo: 'Competição de verdade', texto: 'Audiência disputada por público e horário, ranking, prêmios e rivalidade com outros jogadores.' },
-  { icone: '💰', cor: 'ouro', titulo: 'Gestão financeira', texto: 'Comerciais, patrocínios, assinaturas, licenças, royalties e empréstimos bancários.' },
-  { icone: '📱', cor: 'rosa2', titulo: 'Celular do jogo', texto: 'Chat privado com amigos, rede social, notícias e banco num celular dentro do jogo.' },
+const JORNADA = [
+  { hora: '06:00', icone: '🏢', titulo: 'Funde sua emissora', texto: 'Escolha a cidade, o nome, a cor e envie seu logo. Aberta, a cabo ou as duas.' },
+  { hora: '09:00', icone: '📡', titulo: 'Coloque o sinal no ar', texto: 'Dispute um número de canal, instale o transmissor ou feche com a operadora de cabo.' },
+  { hora: '12:00', icone: '📝', titulo: 'Crie e compre programas', texto: 'Mais de 20 formatos. Escreva o roteiro, monte o elenco e o orçamento, ou licencie filmes e séries.' },
+  { hora: '18:00', icone: '📅', titulo: 'Monte a grade', texto: 'Cada público assiste num horário. Acerte o programa certo na hora certa.' },
+  { hora: '21:00', icone: '📈', titulo: 'Vença o horário nobre', texto: 'A audiência é disputada hora a hora. Patrocinadores pagam a quem entrega pontos.' },
+  { hora: '00:00', icone: '🏆', titulo: 'Cresça e domine', texto: 'Prestígio, prêmios, novos canais, rede fechada e até streaming. Com amigos, ou contra eles.' },
 ];
+
+/** Prévia ilustrativa da tela de cada função. */
+const PREVIA: Record<FuncaoId, { titulo: string; linhas: [string, string][] }> = {
+  rede: { titulo: 'Grade · Sexta', linhas: [['20:00', '🗞️ Jornal da Noite'], ['21:00', '💔 Destino de Verão'], ['22:00', '🚔 Distrito Zero'], ['23:00', '🎤 Papo Franco']] },
+  produtora: { titulo: 'Nova produção', linhas: [['Formato', '🎬 Minissérie'], ['Roteiro', '✍️ 42 páginas'], ['Elenco', '🎭 6 atores'], ['Orçamento', '💰 R$ 2,4 mi']] },
+  critico: { titulo: 'Sua crítica', linhas: [['Enredo', '★★★★☆'], ['Diálogos', '★★★☆☆'], ['Elenco', '★★★★★'], ['Nota final', '8,2']] },
+  espectador: { titulo: 'Votação da semana', linhas: [['1º', '💔 Destino de Verão'], ['2º', '🚔 Distrito Zero'], ['3º', '📹 A Casa Total'], ['Fichas', '🎁 12']] },
+  programadora: { titulo: 'Seus canais', linhas: [['CH 41', '🎞️ Cine+'], ['CH 42', '⚽ Arena Esportes'], ['CH 43', '🗞️ Notícias 24h'], ['CH 44', '🧸 Kids']] },
+  operadora: { titulo: 'Pacotes', linhas: [['Básico', '40 canais'], ['Família', '80 canais'], ['Total', '150 canais'], ['Assinantes', '1,2 mi']] },
+  streaming: { titulo: 'Catálogo', linhas: [['Originais', '18'], ['Licenciados', '240'], ['Assinantes', '850 mil'], ['Top 1', '🚀 Órbita Zero']] },
+};
 
 const rolar = (id: string) => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth' });
 
@@ -28,6 +38,9 @@ const rolar = (id: string) => document.getElementById(id)?.scrollIntoView({ beha
 export default function Landing() {
   const contaRef = useRef<HTMLDivElement>(null);
   const irParaConta = () => contaRef.current?.scrollIntoView({ behavior: 'smooth' });
+  const [ativa, setAtiva] = useState<FuncaoId>('rede');
+  const f = FUNCOES[ativa];
+  const previa = PREVIA[ativa];
 
   return (
     <div className="landing">
@@ -65,58 +78,99 @@ export default function Landing() {
         </div>
       </header>
 
-      <section className="secao-landing secao-landing--clara" id="funcoes">
-        <h2>Conheça as funções</h2>
-        <p className="secao-landing__sub">Cada função joga de um jeito. Comece por uma e mude quando quiser.</p>
-        <div className="cartoes-funcao">
-          {ORDEM_FUNCOES.map((id) => {
-            const f = FUNCOES[id];
-            return (
-              <article key={id} className={`cartao-funcao2 ${f.breve ? 'breve' : ''}`} style={{ '--cor-funcao': f.cor } as React.CSSProperties}>
-                <span className="cartao-funcao2__selo">{f.breve ? 'EM BREVE' : 'GRÁTIS'}</span>
-                <div className="cartao-funcao2__icone">{f.icone}</div>
-                <h3>{f.nome}</h3>
-                <hr />
-                <p>{f.resumo}</p>
-                <ul>
-                  {f.recursos.map((r) => <li key={r}>{r}</li>)}
-                </ul>
-              </article>
-            );
-          })}
+      {/* ---------- Funções: seletor interativo ---------- */}
+      <section className="papeis" id="funcoes">
+        <div className="papeis__cab">
+          <span className="rotulo-secao">01 · FUNÇÕES</span>
+          <h2>Quem você quer ser no TVerso?</h2>
+          <p>Toque numa função para ver como ela joga. Você pode trocar depois.</p>
         </div>
-      </section>
-
-      <section className="faixa-talentos">
-        <p className="faixa-talentos__titulo">Banco de talentos fictícios <small>(chegando na fase de Talentos)</small></p>
-        <div className="faixa-talentos__numeros">
-          {TALENTOS.map((t) => (
-            <div key={t.nome}>
-              <strong>{t.n}</strong>
-              <hr />
-              <span>{t.nome}</span>
-            </div>
-          ))}
-        </div>
-      </section>
-
-      <section className="secao-recursos" id="recursos">
-        <div className="mosaico">
-          <div className="mosaico__titulo">
-            <h2>Recursos</h2>
-            <p>Tudo o que existe nos bastidores de uma emissora de verdade.</p>
+        <div className="papeis__corpo" style={{ '--cor-funcao': f.cor } as React.CSSProperties}>
+          <div className="papeis__lista" role="tablist">
+            {ORDEM_FUNCOES.map((id) => {
+              const x = FUNCOES[id];
+              return (
+                <button
+                  key={id}
+                  role="tab"
+                  aria-selected={ativa === id}
+                  className={`papel ${ativa === id ? 'ativo' : ''}`}
+                  style={{ '--cor-papel': x.cor } as React.CSSProperties}
+                  onClick={() => setAtiva(id)}
+                >
+                  <span className="papel__icone">{x.icone}</span>
+                  <span className="papel__nome">{x.nome}</span>
+                  {x.breve && <em className="papel__breve">em breve</em>}
+                </button>
+              );
+            })}
           </div>
-          {RECURSOS.map((r) => (
-            <div key={r.titulo} className={`mosaico__item mosaico__item--${r.cor}`}>
-              <span>{r.icone}</span>
-              <strong>{r.titulo}</strong>
-              <p>{r.texto}</p>
+          <div className="papeis__detalhe" key={ativa}>
+            <div className="papeis__info">
+              <span className="papeis__icone">{f.icone}</span>
+              <h3>{f.nome}</h3>
+              <p>{f.resumo}</p>
+              <div className="chips">
+                {f.recursos.map((r) => <span key={r} className="chip">{r}</span>)}
+              </div>
+              <button className="botao botao--principal" onClick={irParaConta} disabled={f.breve}>
+                {f.breve ? 'Disponível em breve' : `Jogar como ${f.nome}`}
+              </button>
+            </div>
+            <div className="previa" aria-hidden>
+              <div className="previa__barra"><i /><i /><i /><span>{previa.titulo}</span></div>
+              {previa.linhas.map(([a, b]) => (
+                <div key={a} className="previa__linha"><b>{a}</b><span>{b}</span></div>
+              ))}
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* ---------- Talentos: ingressos ---------- */}
+      <section className="ingressos">
+        <div className="papeis__cab">
+          <span className="rotulo-secao">02 · ELENCO</span>
+          <h2>Um universo inteiro de talentos</h2>
+          <p>Todos fictícios, com fama, cachê e reputação. Chegam na fase de Talentos.</p>
+        </div>
+        <div className="ingressos__lista">
+          {TALENTOS.map((t, i) => (
+            <div key={t.nome} className="ingresso" style={{ '--giro': `${(i % 2 ? 1 : -1) * 1.5}deg` } as React.CSSProperties}>
+              <span className="ingresso__emoji">{t.emoji}</span>
+              <div className="ingresso__corpo">
+                <strong>+{t.n}</strong>
+                <small>{t.nome}</small>
+              </div>
+              <span className="ingresso__numero">Nº {String(i + 1).padStart(3, '0')}</span>
             </div>
           ))}
         </div>
+      </section>
+
+      {/* ---------- Recursos: jornada ---------- */}
+      <section className="jornada" id="recursos">
+        <div className="papeis__cab">
+          <span className="rotulo-secao">03 · JORNADA</span>
+          <h2>Do zero ao horário nobre</h2>
+          <p>Um dia na vida de quem comanda uma emissora.</p>
+        </div>
+        <ol className="jornada__linha">
+          {JORNADA.map((j) => (
+            <li key={j.titulo} className="etapa">
+              <span className="etapa__hora">{j.hora}</span>
+              <span className="etapa__ponto">{j.icone}</span>
+              <div className="etapa__cartao">
+                <strong>{j.titulo}</strong>
+                <p>{j.texto}</p>
+              </div>
+            </li>
+          ))}
+        </ol>
       </section>
 
       <section className="secao-landing" id="modos">
+        <span className="rotulo-secao">04 · MODOS</span>
         <h2>Dois modos, uma conta</h2>
         <div className="landing__modos">
           <div className="landing__modo">
