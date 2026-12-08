@@ -3,6 +3,8 @@
 import { GENEROS, REGIOES } from './dados';
 import { preencherAnuncios, minutosDe } from './anuncios';
 import { horasProgramadas, invalidarLinha, jogadorDe, novoJogo, noticiar } from './motor';
+import { avaliarPauta, diaDaGrade, tipoDePauta } from './pauta';
+import type { PublicoCanal } from './tipos';
 import type { Canal, Estado, GeneroId, Programa, Slot } from './tipos';
 
 /** Emissora como vem do servidor (tabela emissoras). */
@@ -28,10 +30,11 @@ export interface EmissoraServidor {
   aud_pub?: number;
   aud_semana?: number;
   trofeus?: number;
+  publico?: PublicoCanal | null;
 }
 
 /** Grade publicada: 7 dias × 24 horas. Programa: título, gênero, qualidade, duração, classificação, episódios e intervalos [minuto, duração]. */
-export type HoraPublicada = null | { t: string; g: GeneroId; q: number; d: number; c: number; e?: number; i: [number, number][] } | { a: number };
+export type HoraPublicada = null | { t: string; g: GeneroId; q: number; d: number; c: number; e?: number; f?: number; i: [number, number][] } | { a: number };
 export type GradePublicada = HoraPublicada[][];
 
 /** Primeiro jogo do multiplayer: sem emissoras robôs, com os dados da emissora no servidor. */
@@ -62,6 +65,7 @@ export function aplicarServidor(e: Estado, em: EmissoraServidor, tudo = false) {
   eu.cor = em.cor;
   eu.logo = em.logo || undefined;
   eu.tipo = em.tipo;
+  eu.publico = em.tipo === 'cabo' ? em.publico || eu.publico || 'livre' : 'livre';
   eu.numero = em.numero || 0;
   eu.concessao = em.concessao;
   eu.transmissor = em.transmissor;
@@ -83,7 +87,7 @@ export function confirmarSincronia(e: Estado, em: EmissoraServidor, enviado: num
 /** Grade compacta para publicar (as outras emissoras usam para calcular a audiência). */
 export function gradeParaPublicar(e: Estado): GradePublicada {
   const eu = jogadorDe(e);
-  return eu.grade.map((dia) => dia.map((slot): HoraPublicada => {
+  return eu.grade.map((dia, d) => dia.map((slot, hora): HoraPublicada => {
     if (!slot) return null;
     if (slot.tipo === 'anuncios') return { a: minutosDe(slot.anuncios) };
     const p = e.programas[slot.p];
@@ -91,6 +95,7 @@ export function gradeParaPublicar(e: Estado): GradePublicada {
     return {
       t: p.titulo.slice(0, 60), g: p.genero, q: Math.round(p.qualidade), d: p.duracao, c: p.classificacao,
       ...(slot.eps && slot.eps > 1 ? { e: slot.eps } : {}),
+      ...(tipoDePauta(p) ? { f: Math.round(avaliarPauta(e, eu, slot, p, hora, diaDaGrade(e, d)).fator * 100) / 100 } : {}),
       i: slot.intervalos.map((x) => [x.apos, minutosDe(x.anuncios)] as [number, number]),
     };
   }));
@@ -106,7 +111,7 @@ export function atualizarRemotos(e: Estado, lista: EmissoraServidor[], donos: Re
     if (em.id === meu) continue;
     const c: Canal = {
       id: `r:${em.id}`, nome: em.nome, cor: em.cor, logo: em.logo || undefined, tipo: em.tipo, jogador: false, remoto: true,
-      donoNome: donos[em.dono], numero: em.numero || 0, noAr: em.no_ar && !!em.grade_pub, concessao: em.concessao,
+      donoNome: donos[em.dono], publico: em.tipo === 'cabo' ? em.publico || 'livre' : 'livre', numero: em.numero || 0, noAr: em.no_ar && !!em.grade_pub, concessao: em.concessao,
       transmissor: em.transmissor, contratoCabo: em.contrato_cabo, caixa: 0, prestigio: em.prestigio,
       cobertura: Number(em.cobertura), assinantes: Number(em.assinantes), acervo: [],
       grade: Array.from({ length: 7 }, () => Array.from({ length: 24 }, () => null)),
@@ -137,6 +142,7 @@ export function atualizarRemotos(e: Estado, lista: EmissoraServidor[], donos: Re
         tipo: 'programa', p: pid,
         intervalos: (h.i || []).slice(0, 8).map(([apos, min], k) => ({ apos: Number(apos) || 1, anuncios: preencherAnuncios(Math.min(30, Math.max(0, Number(min) || 0)) * 60, hora + k) })),
         ...(h.e && h.e > 1 ? { eps: Math.min(6, h.e) } : {}),
+        ...(h.f ? { fator: Math.max(0.6, Math.min(1.3, Number(h.f) || 1)) } : {}),
       };
       c.grade[d][hora] = slot;
     }));

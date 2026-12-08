@@ -1,9 +1,9 @@
 // Fase 3 e 4 para a emissora do jogador: elenco fixo (talentos contratados) e estúdio próprio (originais com roteiro).
 import { GENEROS, dinheiro } from './dados';
-import { jogadorDe, lancar, noticiar } from './motor';
+import { fator, jogadorDe, lancar, montarGradeAuto, noticiar } from './motor';
 import { avaliar, custoEpisodio, novaProducao, respostaTalento, type Producao } from './producao';
 import { porId } from './talentos';
-import type { Estado, GeneroId, Programa } from './tipos';
+import type { Estado, GeneroId, Licenca, Programa } from './tipos';
 
 const novoId = (e: Estado, prefixo: string) => `${prefixo}${++e.seq}`;
 /** Salário semanal de quem entra no elenco fixo: 3 cachês de episódio. */
@@ -110,5 +110,51 @@ export function lancarNaEmissora(e: Estado, id: string): string | null {
   p.comprador = eu.nome;
   p.programaId = prog.id;
   noticiar(e, `"${p.titulo}", produção original da ${eu.nome}, entrou no acervo. Coloque na grade!`, 'bom');
+  return null;
+}
+
+// ---------- licenciamento dos seus programas para outras emissoras ----------
+const mil = (v: number) => Math.round(v / 1000) * 1000;
+
+export interface PropostaLicenca { canal: string; canalNome: string; cor: string; taxa: number; royalty: number; exibicoes: number }
+
+/** Propostas das outras emissoras para licenciar um programa original seu (séries e filmes). */
+export function propostasLicenca(e: Estado, programaId: string): { erro?: string; propostas: PropostaLicenca[] } {
+  const p = e.programas[programaId];
+  if (!p) return { erro: 'Programa não encontrado.', propostas: [] };
+  if (p.formato === 'casa') return { erro: 'Programas da casa não são licenciados (só séries, novelas e filmes).', propostas: [] };
+  const f = fator(e);
+  const propostas = e.canais
+    .filter((c) => !c.jogador && !c.remoto && c.noAr && !c.acervo.some((i) => i.programaId === programaId))
+    .map((c, k) => {
+      // cada emissora valoriza de um jeito (prestígio dela e gosto da semana)
+      const gosto = 0.8 + (((e.dia + k * 7 + programaId.length) % 9) / 20) + c.prestigio / 250;
+      const exibicoes = p.formato === 'filme' ? 3 : p.episodios;
+      return {
+        canal: c.id, canalNome: c.nome, cor: c.cor, exibicoes,
+        taxa: mil(p.qualidade * p.qualidade * 60 * f * gosto * (p.formato === 'filme' ? 1 : 0.5 + exibicoes / 40)),
+        royalty: Math.max(1000, mil(p.qualidade * 260 * f * gosto * (p.formato === 'filme' ? 3 : 1))),
+      };
+    })
+    .filter(() => p.qualidade >= 35);
+  if (!propostas.length) return { erro: p.qualidade < 35 ? 'As emissoras acharam o programa fraco (qualidade abaixo de 35).' : 'Todas as emissoras já licenciaram esse programa.', propostas: [] };
+  return { propostas };
+}
+
+/** Fecha a licença: a emissora paga a taxa (mínimo garantido) agora e o royalty a cada exibição. */
+export function licenciarPara(e: Estado, programaId: string, canalId: string): string | null {
+  const { propostas, erro } = propostasLicenca(e, programaId);
+  const k = propostas.find((x) => x.canal === canalId);
+  if (!k) return erro || 'Proposta não encontrada.';
+  const eu = jogadorDe(e);
+  const c = e.canais.find((x) => x.id === canalId)!;
+  const p = e.programas[programaId];
+  lancar(c, 'licencas', -k.taxa);
+  lancar(eu, 'licencas', k.taxa);
+  c.acervo.push({ programaId, restantes: k.exibicoes, episodio: 1, frescor: 1, exibidos: 0, royalty: k.royalty, royaltyPara: eu.id });
+  const lic: Licenca = { id: `lic${++e.seq}`, programaId, canal: c.id, canalNome: c.nome, taxa: k.taxa, royalty: k.royalty, exibicoes: k.exibicoes, feitas: 0, recebido: 0, dia: e.dia };
+  e.licencas = [lic, ...(e.licencas || [])].slice(0, 40);
+  montarGradeAuto(e, c, false);
+  noticiar(e, `"${p.titulo}" licenciado para a ${c.nome}: ${dinheiro(k.taxa)} agora e ${dinheiro(k.royalty)} de royalty por exibição.`, 'bom');
   return null;
 }

@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useJogo } from '../../jogo/JogoContext';
 import { GENEROS, dinheiro } from '../../jogo/dados';
 import { duracaoTexto } from '../../jogo/tempo';
-import { comprar, descartar, jogadorDe } from '../../jogo/motor';
+import { comprar, condicoesRoyalty, descartar, jogadorDe } from '../../jogo/motor';
 import type { Formato } from '../../jogo/tipos';
 import Fundar from './Fundar';
 
@@ -68,6 +68,14 @@ export default function Mercado() {
                     {p.formato === 'casa' ? 'Contratar' : 'Comprar'}
                   </button>
                 </div>
+                {p.formato !== 'casa' && (() => {
+                  const k = condicoesRoyalty(p);
+                  return (
+                    <button className="botao botao--fantasma royalty" disabled={eu.caixa < k.entrada} onClick={() => setMsg(agir((e) => comprar(e, p.id, 'royalty')) || `"${p.titulo}" licenciado com royalty. Cada exibição custa ${dinheiro(k.royalty)}.`)}>
+                      🤝 Licenciar com royalty: {dinheiro(k.entrada)} + {dinheiro(k.royalty)}/exibição
+                    </button>
+                  );
+                })()}
               </div>
             );
           })}
@@ -93,6 +101,7 @@ export default function Mercado() {
                   {p.formato === 'filme' && `${item.restantes} exibições restantes`}
                   {p.formato === 'casa' && `${dinheiro(p.preco)} por exibição`}
                   {` · exibido ${item.exibidos}x`}
+                  {item.royalty ? ` · royalty ${dinheiro(item.royalty)}/exib.` : ''}
                 </small>
                 <button className="botao botao--fantasma" onClick={() => { if (confirm(`Tirar "${p.titulo}" do acervo? Ele sai da grade e não há reembolso.`)) agir((e) => descartar(e, p.id)); }}>
                   Descartar

@@ -11,6 +11,8 @@ import {
 import { duracaoTexto, hhmm } from '../../jogo/tempo';
 import type { Slot } from '../../jogo/tipos';
 import Fundar from './Fundar';
+import Pauta from './Pauta';
+import { diaDaGrade, tipoDePauta } from '../../jogo/pauta';
 
 function Estrelas({ n }: { n: number }) {
   const cheias = Math.round(n);
@@ -20,6 +22,7 @@ function Estrelas({ n }: { n: number }) {
 type Modal =
   | { tipo: 'programa'; hora: number }
   | { tipo: 'intervalos'; hora: number }
+  | { tipo: 'pauta'; hora: number }
   | { tipo: 'anuncio'; hora: number; intervalo?: number };
 
 /** Grade semanal: 24 horas por dia. Em cada hora entra um programa (com intervalos) ou uma hora de anúncios. */
@@ -137,6 +140,19 @@ export default function Grade() {
               </div>
             );
           })()}
+          {tipoDePauta(p) && (() => {
+            const t = tipoDePauta(p);
+            const pa = slot.pauta;
+            const valida = pa && (t !== 'jornal' || pa.dia === diaDaGrade(estado, dia));
+            return (
+              <button className={`pauta-chip ${valida ? 'ok' : ''}`} onClick={() => { setMsg(null); setModal({ tipo: 'pauta', hora: h }); }}>
+                {t === 'jornal' ? '📰' : t === 'bloco' ? '🎈' : '🎬'}{' '}
+                {valida
+                  ? t === 'jornal' ? `Pauta editada: ${pa!.itens.length} notícias` : t === 'bloco' ? `${pa!.itens.length} desenhos no bloco` : `${pa!.itens.filter((x) => x.startsWith('q:')).length} quadros${pa!.itens.some((x) => x.startsWith('t:')) ? ' + convidado' : ''}`
+                  : t === 'jornal' ? 'Pauta automática · toque para escolher as notícias' : t === 'bloco' ? 'Sem desenhos · toque para montar o bloco' : 'Escolher quadros e convidado'}
+              </button>
+            );
+          })()}
           <div className="blocos">
             {slot.intervalos.length === 0 && <small className="dica">Sem intervalos: não rende comerciais.</small>}
             {slot.intervalos.map((iv, i) => (
@@ -145,6 +161,7 @@ export default function Grade() {
           </div>
         </div>
         <div className="hora-grade__ctrl">
+          {tipoDePauta(p) && <button title="Pauta" onClick={() => { setMsg(null); setModal({ tipo: 'pauta', hora: h }); }}>📝</button>}
           <button title="Intervalos e anúncios" onClick={() => { setMsg(null); setModal({ tipo: 'intervalos', hora: h }); }}>⏸</button>
           <button title="Trocar programa" onClick={() => { setMsg(null); setModal({ tipo: 'programa', hora: h }); }}>⇄</button>
           <button title="Liberar esta hora" onClick={() => fazer((e) => limparHora(jogadorDe(e), dia, h))}>✕</button>
@@ -209,7 +226,7 @@ export default function Grade() {
         <div className="modal" onClick={() => setModal(null)}>
           <div className="modal__caixa modal__caixa--lista modal__caixa--largo" onClick={(e) => e.stopPropagation()}>
             <div className="modal__cab">
-              <h2>{DIAS[dia]} · {hhmm(horaModal * 60)} {modal.tipo === 'programa' ? '· Programa' : modal.tipo === 'intervalos' ? '· Intervalos' : '· Anúncios'}</h2>
+              <h2>{DIAS[dia]} · {hhmm(horaModal * 60)} {modal.tipo === 'programa' ? '· Programa' : modal.tipo === 'intervalos' ? '· Intervalos' : modal.tipo === 'pauta' ? '· Pauta' : '· Anúncios'}</h2>
               <button className="fechar" onClick={() => setModal(null)}>✕</button>
             </div>
             {msg && <div className="alerta" onClick={() => setMsg(null)}>{msg}</div>}
@@ -240,6 +257,8 @@ export default function Grade() {
                 </div>
               </>
             )}
+
+            {modal.tipo === 'pauta' && <Pauta dia={dia} hora={horaModal} onFechar={() => setModal(null)} />}
 
             {modal.tipo === 'intervalos' && slotAberto?.tipo === 'programa' && (() => {
               const s = slotAberto as Extract<Slot, { tipo: 'programa' }>;

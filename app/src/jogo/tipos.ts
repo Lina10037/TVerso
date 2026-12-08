@@ -8,7 +8,12 @@ export type Formato = 'filme' | 'serie' | 'casa';
 export type GeneroId =
   | 'telejornal' | 'novela' | 'acao' | 'comedia' | 'drama' | 'terror' | 'policial' | 'sitcom'
   | 'infantil' | 'reality' | 'auditorio' | 'esporte' | 'documentario' | 'talkshow' | 'culinaria'
-  | 'ficcao' | 'minisserie' | 'humor';
+  | 'ficcao' | 'minisserie' | 'humor'
+  | 'bloco_infantil' | 'anime' | 'animacao' | 'romance' | 'suspense' | 'teen' | 'dorama' | 'classico'
+  | 'game' | 'variedades' | 'revista' | 'musical';
+
+/** Público-alvo de um canal fechado (TV aberta é sempre livre). */
+export type PublicoCanal = 'livre' | 'infantil' | 'adolescente' | 'adulto' | 'nostalgico';
 
 export interface Genero {
   id: GeneroId;
@@ -45,7 +50,14 @@ export interface ItemAcervo {
   episodio: number; // próximo episódio (séries)
   frescor: number; // 0–1
   exibidos: number;
+  /** licença com royalty: valor pago a cada exibição */
+  royalty?: number;
+  /** quem recebe o royalty (id do canal); sem: a distribuidora */
+  royaltyPara?: string;
 }
+
+/** Programa da emissora do jogador licenciado para outra emissora. */
+export interface Licenca { id: string; programaId: string; canal: string; canalNome: string; taxa: number; royalty: number; exibicoes: number; feitas: number; recebido: number; dia: number }
 
 /** Intervalo comercial dentro de um programa: pausa no minuto `apos` do conteúdo e passa os anúncios. */
 export interface Intervalo {
@@ -55,7 +67,9 @@ export interface Intervalo {
 
 /** Espaço de uma hora na grade: um programa (com seus intervalos) ou uma hora de anúncios em blocos. */
 export type Slot =
-  | { tipo: 'programa'; p: string; intervalos: Intervalo[]; /** episódio fixo (sem: segue a sequência) */ ep?: number; /** episódios seguidos (sessão dupla, maratona) */ eps?: number }
+  | { tipo: 'programa'; p: string; intervalos: Intervalo[]; /** episódio fixo (sem: segue a sequência) */ ep?: number; /** episódios seguidos (sessão dupla, maratona) */ eps?: number;
+    /** pauta: notícias (do dia `dia`), quadros + convidado ou desenhos do bloco infantil */ pauta?: { dia?: number; itens: string[] };
+    /** emissora de outro jogador: efeito da pauta já calculado */ fator?: number }
   | { tipo: 'anuncios'; anuncios: string[] };
 
 /** (versão 3, usado só para converter saves antigos)
@@ -94,6 +108,8 @@ export interface Canal {
   contratados?: { talento: string; salario: number; desde: number }[];
   /** emissora de outro jogador (multiplayer): só a grade publicada, sem decisões locais */
   remoto?: boolean;
+  /** público-alvo (só canais a cabo escolhem; aberta = livre) */
+  publico?: PublicoCanal;
   /** dono (usuário) no multiplayer */
   donoNome?: string;
   nome: string;
@@ -191,6 +207,8 @@ export interface Estado {
   /** Produções do estúdio próprio da emissora do jogador (fase 4) */
   estudio?: import('./producao').Producao[];
   /** Multiplayer: emissora no servidor e caixa confirmado por ele */
+  /** licenças dos seus programas para outras emissoras */
+  licencas?: Licenca[];
   online?: { id: string; caixaBase: number; importados?: string[] };
   ofertasProd?: OfertaProducao[];
 }

@@ -39,6 +39,15 @@ export const DIAS = ['Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb', 'Dom'];
 export const DIAS_LONGO = ['Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado', 'Domingo'];
 export const PUBLICOS = ['Infantil', 'Jovem', 'Adulto', 'Sênior'];
 
+/** Públicos-alvo de canal fechado. idx = qual dos 4 públicos o canal atrai mais. */
+export const PUBLICOS_CANAL: Record<import('./tipos').PublicoCanal, { nome: string; emoji: string; desc: string; idx: number | null }> = {
+  livre: { nome: 'Livre', emoji: '🌈', desc: 'Para toda a família, como a TV aberta. Sem bônus nem penalidade.', idx: null },
+  infantil: { nome: 'Infantil', emoji: '🧸', desc: 'Desenhos e programas para crianças. Crianças viram fãs; adultos quase não assistem.', idx: 0 },
+  adolescente: { nome: 'Adolescente', emoji: '🎧', desc: 'Séries teen, animes, música e humor. Público jovem fiel.', idx: 1 },
+  adulto: { nome: 'Adulto', emoji: '🍷', desc: 'Filmes, séries e conteúdo +16/+18, à noite e de madrugada.', idx: 2 },
+  nostalgico: { nome: 'Nostálgico', emoji: '📼', desc: 'Clássicos e programas antigos. Quanto mais antigo, mais saudade (e mais público sênior).', idx: 3 },
+};
+
 /** Fração das TVs ligadas por hora */
 export const TV_LIGADA: Record<number, number> = {
   0: 0.18, 1: 0.1, 2: 0.06, 3: 0.04, 4: 0.04, 5: 0.06, 6: 0.08, 7: 0.12, 8: 0.14, 9: 0.14, 10: 0.14, 11: 0.17,
@@ -111,6 +120,30 @@ export const GENEROS: Record<GeneroId, Genero> = {
     palavrasA: ['Galáxia', 'Órbita', 'Colônia', 'Androides', 'Portal', 'Estação'], palavrasB: ['Perdida', 'Zero', 'Marte', '2099', 'Infinita', 'Ômega'] },
   minisserie: { id: 'minisserie', nome: 'Minissérie', emoji: '🎬', formato: 'serie', afinidade: [0.1, 0.7, 1.2, 1], horasBoas: [22, 23], duracao: [45, 55], classificacao: [12, 14, 16],
     palavrasA: ['Os Anos', 'Coronel', 'A Revolta', 'Cangaço', 'Império', 'O Julgamento'], palavrasB: ['Rebeldes', 'de Ferro', 'do Sertão', 'Dourados', 'de Sangue', 'Final'] },
+  bloco_infantil: { id: 'bloco_infantil', nome: 'Programa Infantil (bloco)', emoji: '🎈', formato: 'casa', afinidade: [1.7, 0.3, 0.1, 0.25], horasBoas: [7, 8, 9, 10, 11, 15, 16, 17], duracao: [120, 240], classificacao: [0],
+    palavrasA: ['Bom Dia', 'Clube', 'Turma', 'TV', 'Sessão', 'Manhã'], palavrasB: ['& Companhia', 'da Criançada', 'Animada', 'Mágica', 'Feliz', 'do Balão'] },
+  anime: { id: 'anime', nome: 'Anime', emoji: '🍥', formato: 'serie', afinidade: [0.8, 1.5, 0.5, 0.1], horasBoas: [8, 9, 10, 15, 16, 17, 18, 0], duracao: [22, 25], classificacao: [10, 12, 14],
+    palavrasA: ['Guerreiros', 'Lâmina', 'Dragão', 'Academia', 'Ninja', 'Robô'], palavrasB: ['Estelar', 'do Destino', 'Z', 'Sombrio', 'Lendário', 'Celestial'] },
+  animacao: { id: 'animacao', nome: 'Filme de Animação', emoji: '🎠', formato: 'filme', afinidade: [1.5, 0.8, 0.6, 0.5], horasBoas: [10, 14, 15, 16, 19], duracao: [80, 100], classificacao: [0, 10],
+    palavrasA: ['A Jornada', 'O Reino', 'Os Amigos', 'O Pequeno', 'A Ilha', 'O Segredo'], palavrasB: ['Encantado', 'da Floresta', 'do Oceano', 'Gelado', 'das Nuvens', 'Perdido'] },
+  romance: { id: 'romance', nome: 'Filme de Romance', emoji: '💞', formato: 'filme', afinidade: [0.1, 0.9, 1.1, 0.9], horasBoas: [14, 15, 21, 22], duracao: [95, 120], classificacao: [10, 12, 14],
+    palavrasA: ['Amor', 'Um Verão', 'Cartas', 'Encontro', 'Promessa', 'Coração'], palavrasB: ['em Paris', 'Inesquecível', 'de Outono', 'Proibido', 'para Sempre', 'no Litoral'] },
+  suspense: { id: 'suspense', nome: 'Filme de Suspense', emoji: '🕵️', formato: 'filme', afinidade: [0.05, 1.1, 1.2, 0.7], horasBoas: [22, 23, 0], duracao: [95, 125], classificacao: [14, 16],
+    palavrasA: ['O Suspeito', 'Testemunha', 'Sem Rastro', 'A Janela', 'O Cofre', 'Labirinto'], palavrasB: ['Oculto', 'da Noite', 'Silencioso', 'Fatal', 'Final', 'do Medo'] },
+  teen: { id: 'teen', nome: 'Série Teen', emoji: '🎒', formato: 'serie', afinidade: [0.6, 1.6, 0.4, 0.2], horasBoas: [15, 16, 17, 18, 19], duracao: [40, 50], classificacao: [10, 12, 14],
+    palavrasA: ['Colégio', 'Turma', 'Rebeldes', 'Galera', 'Malhação', 'Geração'], palavrasB: ['do Barulho', 'Z', 'em Férias', 'Sonhadora', 'Conectada', 'Total'] },
+  dorama: { id: 'dorama', nome: 'Dorama', emoji: '🌸', formato: 'serie', afinidade: [0.1, 1.3, 0.9, 0.5], horasBoas: [14, 15, 22, 23], duracao: [50, 70], classificacao: [10, 12],
+    palavrasA: ['Flor', 'Lua', 'Herdeiro', 'Destino', 'Promessa', 'Café'], palavrasB: ['de Seul', 'de Cerejeira', 'Secreto', 'da Primavera', 'Real', 'Escondido'] },
+  classico: { id: 'classico', nome: 'Clássico da TV', emoji: '📼', formato: 'serie', afinidade: [0.3, 0.3, 0.8, 1.6], horasBoas: [10, 11, 14, 15, 23, 0], duracao: [25, 50], classificacao: [0, 10],
+    palavrasA: ['Os Trapalhões', 'Vila', 'Sítio', 'Família', 'Agente', 'Turma'], palavrasB: ['Clássicos', 'de Ouro', 'dos Anos 80', 'da Saudade', 'Retrô', 'Eterna'] },
+  game: { id: 'game', nome: 'Game Show', emoji: '🎲', formato: 'casa', afinidade: [0.5, 1, 1, 1], horasBoas: [13, 14, 19, 20, 21], duracao: [45, 60], classificacao: [0],
+    palavrasA: ['Roda', 'Quem Sabe', 'Caixa', 'Jogo', 'Desafio'], palavrasB: ['da Fortuna', 'Mais', 'Misteriosa', 'do Milhão', 'Relâmpago'] },
+  variedades: { id: 'variedades', nome: 'Variedades (matinal)', emoji: '☀️', formato: 'casa', afinidade: [0.3, 0.3, 1, 1.3], horasBoas: [7, 8, 9, 10, 11], duracao: [60, 120], classificacao: [0],
+    palavrasA: ['Mais', 'Manhã', 'Encontro', 'Bem', 'Hoje'], palavrasB: ['Você', 'Leve', 'em Casa', 'Estar', 'Brasil'] },
+  revista: { id: 'revista', nome: 'Revista Eletrônica', emoji: '📺', formato: 'casa', afinidade: [0.2, 0.9, 1.2, 1.1], horasBoas: [20, 21, 22], duracao: [90, 120], classificacao: [10],
+    palavrasA: ['Fantástico', 'Domingo', 'Revista', 'Repórter', 'Show'], palavrasB: ['Show da Vida', 'Espetacular', 'Semanal', 'Especial', 'Total'] },
+  musical: { id: 'musical', nome: 'Programa Musical', emoji: '🎵', formato: 'casa', afinidade: [0.3, 1.4, 0.8, 0.6], horasBoas: [14, 15, 16, 17, 22, 23], duracao: [45, 90], classificacao: [0],
+    palavrasA: ['Palco', 'Som', 'Acústico', 'Batida', 'Festival'], palavrasB: ['Brasil', 'ao Vivo', 'Total', 'da Galera', 'Pop'] },
   humor: { id: 'humor', nome: 'Humor', emoji: '🤡', formato: 'casa', afinidade: [0.3, 1.2, 1, 0.7], horasBoas: [20, 21, 22, 23], duracao: [25, 45], classificacao: [10, 12, 14],
     palavrasA: ['Zorra', 'Risada', 'Escolinha', 'Praça', 'Gargalhada'], palavrasB: ['Geral', 'Nossa', 'do Professor', 'da Alegria', 'Total'] },
 };
@@ -164,8 +197,8 @@ export function gerarPrograma(id: string, generoId?: GeneroId, opcoes: { qMin?: 
 function gerarBase(id: string, generoId?: GeneroId, opcoes: { qMin?: number; qMax?: number } = {}): Programa {
   const g = generoId ? GENEROS[generoId] : sortear(LISTA_GENEROS);
   const qualidade = sortearQualidade(opcoes.qMin, opcoes.qMax);
-  const ano = entre(1985, 2026);
-  const novidade = 0.7 + ((ano - 1985) / 41) * 0.6; // mais novo = mais caro
+  const ano = g.id === 'classico' ? entre(1965, 1995) : entre(1985, 2026);
+  const novidade = Math.max(0.5, 0.7 + ((ano - 1985) / 41) * 0.6); // mais novo = mais caro
   const titulo = `${sortear(g.palavrasA)} ${sortear(g.palavrasB)}`;
   const classificacao = sortear(g.classificacao);
   const passo = g.duracao[1] - g.duracao[0] >= 20 ? 5 : 1;
@@ -177,7 +210,7 @@ function gerarBase(id: string, generoId?: GeneroId, opcoes: { qMin?: number; qMa
     return { id, titulo, genero: g.id, formato: 'filme', qualidade, ano, duracao, episodios: 1, exibicoes, classificacao, preco };
   }
   if (g.formato === 'serie') {
-    const episodios = g.id === 'novela' ? entre(30, 60) : g.id === 'minisserie' ? entre(5, 10) : entre(8, 26);
+    const episodios = g.id === 'novela' ? entre(30, 60) : g.id === 'minisserie' ? entre(5, 10) : g.id === 'classico' || g.id === 'anime' ? entre(26, 80) : entre(8, 26);
     const preco = arred(episodios * (6000 + qualidade * qualidade * 5) * novidade, 5000);
     return { id, titulo, genero: g.id, formato: 'serie', qualidade, ano, duracao, episodios, exibicoes: episodios, classificacao, preco };
   }

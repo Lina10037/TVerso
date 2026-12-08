@@ -2,7 +2,8 @@ import { useEffect, useState } from 'react';
 import type { Canal, Estado } from '../jogo/tipos';
 import { GENEROS, REGIOES } from '../jogo/dados';
 import { ANUNCIO } from '../jogo/anuncios';
-import { diaSemana, itemNoMinuto, temAberta, temCabo } from '../jogo/motor';
+import { diaSemana, itemNoMinuto, pautaDoTrecho, temAberta, temCabo } from '../jogo/motor';
+import { itemNoAr } from '../jogo/pauta';
 import { duracaoTexto, hhmm } from '../jogo/tempo';
 import LogoEmissora from './LogoEmissora';
 import { chiado as somChiado, silenciarTV, tocarAmbiente, volumeDaTV, type Ambiente } from '../jogo/som';
@@ -154,6 +155,11 @@ export default function TV({ estado }: { estado: Estado }) {
           {pos.p.formato === 'serie' && ` · Ep. ${pos.tr.ep ?? Math.max(1, Math.min(pos.item.episodio - 1, pos.p.episodios))}/${pos.p.episodios}`}
           {` · ${hhmm(pos.ini)}–${hhmm(pos.fim)} (${duracaoTexto(pos.it.dur)})`}
         </small>
+        {(() => {
+          const r = pautaDoTrecho(estado, canal!, d, pos.tr.hora);
+          const x = r && itemNoAr(r, (pos.tr.parte || 0) + (m - pos.ini), pos.p.duracao * ((canal!.grade[d][pos.tr.hora] as { eps?: number } | null)?.eps || 1));
+          return x ? <small className="tv__pauta">{x.emoji} {pos.p.genero === 'telejornal' ? 'Agora: ' : pos.p.genero === 'bloco_infantil' ? 'No bloco: ' : ''}{x.texto}</small> : null;
+        })()}
         <span className="tv__progresso"><i style={{ width: `${progresso}%` }} /></span>
         {proxTexto && <small className="tv__aseguir">A seguir: {proxTexto}</small>}
         <span className={`tv__classif c${pos.p.classificacao}`}>{pos.p.classificacao === 0 ? 'L' : pos.p.classificacao}</span>

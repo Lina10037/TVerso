@@ -110,3 +110,19 @@ Episódios curtos (até 30 min, como sitcoms e desenhos de 23 min) entram sozinh
 - Concessão, transmissor e operadora são comprados no servidor (quem compra primeiro leva). Para **entrar no ar** o servidor confere a implantação e a grade (84 h).
 - Produções compradas de outros jogadores (aba Pilotos) entram sozinhas no acervo.
 - Ainda sem empréstimos no multiplayer. Precisa do script `backend/database/005_multiplayer.sql`.
+
+## Atualização: novos formatos, público do canal, pauta e royalties
+
+**Novos formatos (12).** Programa Infantil de bloco (estilo "Bom Dia & Cia"), Anime, Filme de Animação, Filme de Romance, Filme de Suspense, Série Teen, Dorama, Clássico da TV (programas antigos, de 1965 a 1995), Game Show, Variedades (matinal), Revista Eletrônica e Programa Musical. Aparecem no Mercado, no Estúdio, na Produtora e no Tapete Vermelho.
+
+**Público do canal.** Ao fundar uma emissora **a cabo**, escolha o público: Livre, Infantil, Adolescente, Adulto ou Nostálgico. TV aberta e dupla são sempre Livre.
+O público-alvo vira fã (+45% de atração) e os outros quase não assistem (−45%). Nostálgico: programas de 2000 para trás ganham +30%. Infantil: conteúdo 12+ quase não funciona. Adulto: 16+ ganha +15%. Dá para trocar depois na Central (a primeira escolha é grátis; depois custa 5 de prestígio).
+
+**Pauta do jornal.** Todo dia saem 12 notícias novas por região (iguais para todos os jogadores da região), cada uma com editoria, importância e interesse por público; a mais importante vira URGENTE.
+Em cada telejornal da grade, o botão 📝 abre a pauta da data daquele dia: escolha as notícias (até 1 a cada 6 min de jornal). Sem pauta, a redação monta uma automática (efeito neutro). Uma boa pauta dá até +30%; uma pauta fraca ou curta tira até −30%. A TV mostra a manchete que está no ar.
+
+**Quadros e convidado.** Auditório, talk show, humor, culinária, esporte, game show, variedades, revista, musical e reality têm quadros para escolher (cada um agrada públicos diferentes) e um convidado famoso do banco de talentos, que paga cachê por exibição e atrai público pela fama.
+
+**Bloco infantil.** O programa de bloco exibe desenhos do seu acervo (séries infantis, animes e filmes de animação). Sem desenhos, ele rende pouco. Cada desenho exibido conta episódio, licença e royalty.
+
+**Royalties.** No Mercado, séries e filmes podem ser licenciados de dois jeitos: compra da licença (paga tudo agora) ou com **royalty** (entrada de 20% + um valor a cada exibição). No Estúdio, seus originais (séries e filmes) podem ser **licenciados para outras emissoras**: elas pagam a taxa de licenciamento (mínimo garantido) e um royalty a cada exibição, que entra no seu caixa.

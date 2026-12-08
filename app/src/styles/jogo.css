@@ -819,3 +819,21 @@ textarea.roteiro { font-family: 'Courier New', monospace; font-size: 14px; line-
 .status-sync { display: block; color: var(--suave); font-size: 11.5px; margin: -6px 0 12px; }
 .ranking__pts { margin-left: auto; font-weight: 800; white-space: nowrap; }
 .ranking__pts small { color: var(--suave); font-weight: 500; }
+
+/* pauta, público, royalty */
+.pauta-chip { align-self: flex-start; font-size: 12px; padding: 4px 10px; border-radius: 999px; border: 1px dashed var(--borda); background: transparent; color: var(--suave); text-align: left; }
+.pauta-chip.ok { border-style: solid; border-color: color-mix(in srgb, var(--ciano) 50%, transparent); color: var(--texto); background: color-mix(in srgb, var(--ciano) 10%, transparent); }
+.pauta { display: flex; flex-direction: column; gap: 12px; }
+.pauta__placar { display: flex; flex-wrap: wrap; gap: 8px 16px; padding: 10px 12px; border-radius: 12px; background: var(--painel-2); border: 1px solid var(--borda); font-size: 13px; }
+.opcao.ativo { border-color: var(--azul); background: color-mix(in srgb, var(--azul) 14%, var(--painel)); }
+.opcao.materia.urgente strong { color: #ff8a95; }
+.tv__pauta { display: block; max-width: 92%; margin: 4px auto 0; padding: 3px 8px; border-radius: 6px; background: #0009; font-size: 11.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.seletor-publico { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; padding: 10px 12px; border-radius: 12px; background: var(--painel); border: 1px solid var(--borda); font-size: 13px; }
+.seletor-publico select { background: var(--painel-2); color: var(--texto); border: 1px solid var(--borda); border-radius: 8px; padding: 5px 8px; }
+.seletor-publico small { flex-basis: 100%; color: var(--suave); }
+.tipos--publico { grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); }
+.botao.royalty { width: 100%; font-size: 12px; margin-top: 6px; }
+.licencas { display: flex; flex-direction: column; gap: 8px; }
+.licenca { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 10px 12px; border-radius: 12px; background: var(--painel); border: 1px solid var(--borda); }
+.licenca small { color: var(--suave); }
+.licenca .botao { margin-left: auto; }

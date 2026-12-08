@@ -85,9 +85,9 @@ export function registrarMes(e: Estado, c: Canal, programaId: string | null, pon
   }
 }
 
-const SERIES: GeneroId[] = ['policial', 'sitcom', 'ficcao', 'minisserie', 'reality', 'infantil'];
-const FILMES: GeneroId[] = ['acao', 'comedia', 'drama', 'terror', 'documentario'];
-const ENTRETENIMENTO: GeneroId[] = ['auditorio', 'talkshow', 'humor', 'culinaria', 'esporte'];
+const SERIES: GeneroId[] = ['policial', 'sitcom', 'ficcao', 'minisserie', 'reality', 'infantil', 'anime', 'teen', 'dorama', 'classico'];
+const FILMES: GeneroId[] = ['acao', 'comedia', 'drama', 'terror', 'documentario', 'animacao', 'romance', 'suspense'];
+const ENTRETENIMENTO: GeneroId[] = ['auditorio', 'talkshow', 'humor', 'culinaria', 'esporte', 'game', 'variedades', 'revista', 'musical', 'bloco_infantil'];
 
 /** Cerimônia do mês que acabou. Devolve null se ninguém exibiu nada. */
 export function cerimonia(e: Estado): Cerimonia | null {
@@ -143,7 +143,7 @@ export function cerimonia(e: Estado): Cerimonia | null {
     return { id: 'emissora', nome: 'Emissora do Mês', emoji: '📡', indicados, vencedor: indicados[0] };
   })() : null;
 
-  const dramaturgia: GeneroId[] = ['novela', 'drama', 'policial', 'minisserie', 'ficcao', 'terror', 'acao', 'comedia', 'sitcom'];
+  const dramaturgia: GeneroId[] = ['novela', 'drama', 'policial', 'minisserie', 'ficcao', 'terror', 'acao', 'comedia', 'sitcom', 'teen', 'dorama', 'romance', 'suspense'];
   const categorias = [
     deProgramas('novela', 'Melhor Novela', '💔', ['novela']),
     deProgramas('serie', 'Melhor Série', '🎞️', SERIES),

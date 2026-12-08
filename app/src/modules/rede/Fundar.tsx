@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useJogo } from '../../jogo/JogoContext';
-import { REGIOES, dinheiro } from '../../jogo/dados';
-import type { TipoEmissora } from '../../jogo/tipos';
+import { REGIOES, dinheiro, PUBLICOS_CANAL } from '../../jogo/dados';
+import type { PublicoCanal, TipoEmissora } from '../../jogo/tipos';
 import type { ConfigJogo } from '../../jogo/motor';
 import LogoEmissora, { lerLogo } from '../../components/LogoEmissora';
 
@@ -26,6 +26,7 @@ export default function Fundar({ onFundar }: Props = {}) {
   const [cor, setCor] = useState(CORES[0]);
   const [tipo, setTipo] = useState<TipoEmissora>('aberta');
   const [regiao, setRegiao] = useState('rj');
+  const [publico, setPublico] = useState<PublicoCanal>('livre');
   const [logo, setLogo] = useState<string | undefined>();
   const [erro, setErro] = useState<string | null>(null);
   const reg = REGIOES.find((r) => r.id === regiao)!;
@@ -94,11 +95,27 @@ export default function Fundar({ onFundar }: Props = {}) {
         </div>
       </div>
 
+      <div className="campo">
+        <span>Público do canal</span>
+        {tipo === 'cabo' ? (
+          <div className="tipos tipos--publico">
+            {(Object.keys(PUBLICOS_CANAL) as PublicoCanal[]).map((k) => (
+              <button key={k} className={`tipo ${publico === k ? 'ativo' : ''}`} onClick={() => setPublico(k)}>
+                <strong>{PUBLICOS_CANAL[k].emoji} {PUBLICOS_CANAL[k].nome}</strong>
+                <small>{PUBLICOS_CANAL[k].desc}</small>
+              </button>
+            ))}
+          </div>
+        ) : (
+          <small className="dica">🌈 <strong>Livre.</strong> Canal com sinal aberto é para toda a família: só canais fechados (a cabo) escolhem um público (infantil, adolescente, adulto ou nostálgico).</small>
+        )}
+      </div>
+
       <button
         className="botao botao--principal"
         disabled={!nome.trim() || enviando}
         onClick={async () => {
-          const cfg = { nome: nome.trim(), cor, tipo, regiao, logo };
+          const cfg = { nome: nome.trim(), cor, tipo, regiao, logo, publico: tipo === 'cabo' ? publico : 'livre' as PublicoCanal };
           if (!onFundar) return iniciar(cfg);
           setEnviando(true);
           const falha = await onFundar(cfg);

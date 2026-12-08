@@ -10,6 +10,7 @@ import { CARREGAMENTO_CABO, NUMEROS_CANAL, REGIOES, TRANSMISSORES, bonusConcessa
 import { supabase, traduzirErro } from '../../services/supabase';
 import LogoEmissora, { lerLogo } from '../../components/LogoEmissora';
 import TV from '../../components/TV';
+import SeletorPublico from '../../components/SeletorPublico';
 import Grade from '../rede/Grade';
 import Mercado from '../rede/Mercado';
 import Publicidade from '../rede/Publicidade';
@@ -150,6 +151,8 @@ function CentralMulti({ minha, usuario, recarregar }: { minha: EmissoraServidor;
         </div>
         <span className={`selo ${eu.noAr ? '' : 'selo--vermelho'}`}>{eu.noAr ? '● NO AR' : 'FORA DO AR'}</span>
       </div>
+
+      {eu.tipo === 'cabo' && <SeletorPublico tipo={eu.tipo} publico={eu.publico} onMudar={(p) => rpc('definir_publico', { p_publico: p }, 'Público do canal atualizado.')} />}
 
       <div className="indicadores">
         <div className="indicador"><small>Caixa</small><strong className={eu.caixa < 0 ? 'neg' : ''}>{dinheiro(eu.caixa)}</strong><em>{pendente(estado) ? `${dinheiro(pendente(estado))} a confirmar` : 'confirmado no servidor'}</em></div>

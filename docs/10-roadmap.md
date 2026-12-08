@@ -11,7 +11,7 @@
 | **3 — Talentos** ✅ | Banco de talentos com fama e talento; aceite, recusa e contraproposta; elenco fixo da emissora com salário |
 | **4 — Produção** ✅ | Assistente de produção (produtora e estúdio próprio da emissora) com roteiro, ficha técnica, elenco, orçamento e pôster |
 | 5 — Roteirista IA | Contratação de roteirista e geração de roteiro |
-| 6 — Licenciamento | Acordos entre empresas: taxa de licenciamento, período, território, royalties, mínimo garantido, exclusividade |
+| 6 — Licenciamento | ✅ (parcial) Royalty no Mercado e licenciamento dos originais para outras emissoras (taxa + royalty). Falta: território, exclusividade e licenças entre jogadores |
 | 7 — Avaliação | Críticas por critério, votos do público, nota técnica |
 | 8 — TV completa | Tipo de TV (aberta por região / cabo), loja de apps, portal de notícias |
 | 9 — Programadora e Headend | Executivo de Rede (grupos de canais fechados) e operadora (pacotes, preço, instalação, atendimento) |

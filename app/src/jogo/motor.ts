@@ -4,12 +4,13 @@
 // Todas as funções recebem uma cópia do estado e a alteram diretamente.
 import {
   ANUNCIANTES, CARREGAMENTO_CABO, EVENTOS, FAIXAS, GENEROS, NUMEROS_CANAL, POP, PRECO_MILHAO, REGIOES, RIVAIS,
-  TRANSMISSORES, TV_LIGADA, bonusConcessao, entre, faixaDaHora, gerarPrograma, limitar, mixPublico, precoConcessao, sortear, dinheiro,
+  TRANSMISSORES, TV_LIGADA, PUBLICOS_CANAL, bonusConcessao, entre, faixaDaHora, gerarPrograma, limitar, mixPublico, precoConcessao, sortear, dinheiro,
 } from './dados';
 import { agoraNaRegiao, diaDaSemana, hhmm, segundaDe } from './tempo';
 import { diaDaProdutora, registrarAudienciaProducao, rodadaDeOfertas, semanaDaProdutora } from './produtoraSingle';
-import type { Canal, Categoria, Contrato, Estado, FaixaId, GeneroId, Intervalo, ItemAcervo, ItemGrade, Noticia, Post, Programa, Slot, TipoEmissora } from './tipos';
+import type { Canal, Categoria, Contrato, Estado, FaixaId, GeneroId, Intervalo, ItemAcervo, ItemGrade, Noticia, Post, Programa, PublicoCanal, Slot, TipoEmissora } from './tipos';
 import { porId } from './talentos';
+import { avaliarPauta, ehDesenho, tipoDePauta, type ResultadoPauta } from './pauta';
 import { aplicarPremios, cerimonia, mesDoDia, nomeDoMes, registrarMes } from './premios';
 import { ANUNCIO, TELEVENDAS, atencaoMedia, melhoresAnuncios, minutosDe, preencherAnuncios, segundosDe } from './anuncios';
 
@@ -425,7 +426,7 @@ function criarPrograma(e: Estado, genero?: GeneroId, opcoes: { qMin?: number; qM
   return p;
 }
 
-export interface ConfigJogo { nome: string; cor: string; tipo: TipoEmissora; regiao: string; logo?: string }
+export interface ConfigJogo { nome: string; cor: string; tipo: TipoEmissora; regiao: string; logo?: string; publico?: PublicoCanal }
 
 export function novoJogo(cfg: ConfigJogo, quando = new Date()): Estado {
   const regiao = REGIOES.find((r) => r.id === cfg.regiao) || REGIOES[1];
@@ -441,6 +442,7 @@ export function novoJogo(cfg: ConfigJogo, quando = new Date()): Estado {
   const f = fator(e);
   const eu = novoCanal('jogador', cfg.nome, cfg.cor, cfg.tipo, true, f);
   eu.logo = cfg.logo;
+  eu.publico = cfg.tipo === 'cabo' ? cfg.publico || 'livre' : 'livre';
   e.canais.push(eu);
 
   const numeros = [4, 7, 11];
@@ -483,6 +485,18 @@ export function requisitos(e: Estado) {
   const hs = horasProgramadas(e, eu);
   lista.push({ id: 'grade', nome: 'Grade mínima', ok: hs * 60 >= MIN_GRADE, detalhe: `${hs}h de ${MIN_GRADE / 60}h programadas na semana` });
   return lista;
+}
+
+/** Muda o público-alvo (só canal a cabo). Depois da primeira escolha, trocar custa prestígio. */
+export function definirPublico(e: Estado, publico: PublicoCanal): string | null {
+  const eu = jogadorDe(e);
+  if (eu.tipo !== 'cabo') return 'Só canais fechados (a cabo) escolhem público. TV aberta é sempre livre.';
+  if (eu.publico === publico) return null;
+  const primeira = !eu.publico || eu.publico === 'livre';
+  if (!primeira) eu.prestigio = Math.max(0, eu.prestigio - 5);
+  eu.publico = publico;
+  noticiar(e, `${eu.nome} agora é um canal ${PUBLICOS_CANAL[publico].nome.toLowerCase()}.${primeira ? '' : ' Mudar de público custou 5 de prestígio.'}`, 'info');
+  return null;
 }
 
 export function comprarConcessao(e: Estado, numero: number): string | null {
@@ -553,6 +567,14 @@ export function atratividade(e: Estado, c: Canal, p: Programa | null, item: Item
   if (e.evento?.genero === p.genero) a *= e.evento.bonus || 1;
   if (p.formato === 'serie' && item.exibidos > 0) a *= 1.05; // público fiel
   if (p.premios) a *= 1 + Math.min(0.12, p.premios * 0.04); // premiado no Tapete Vermelho
+  if (c.publico && c.publico !== 'livre' && c.tipo === 'cabo') {
+    // canal segmentado: o seu público vira fã; os outros quase não aparecem
+    const alvo = PUBLICOS_CANAL[c.publico].idx;
+    a *= alvo === publico ? 1.45 : 0.55;
+    if (c.publico === 'nostalgico' && p.ano <= 2000) a *= 1.3;
+    if (c.publico === 'infantil' && p.classificacao >= 12) a *= 0.3;
+    if (c.publico === 'adulto' && p.classificacao >= 16) a *= 1.15;
+  }
   if (g.formato === 'casa' && c.contratados?.length) {
     // apresentadores do elenco fixo dão cara aos programas da casa
     const apres = c.contratados.filter((k) => k.talento.startsWith('apresentador-')).length;
@@ -591,7 +613,8 @@ export function calcularMinuto(e: Estado) {
     const pos = posicoes[i];
     if (!c.noAr) return null;
     const sat = 1 - Math.max(0, minutosComerciaisNaHora(linhas[i], m) - LIMITE_COMERCIAL) * 0.03;
-    if (pos?.it.tipo === 'prog' && pos.p && pos.item) return { p: pos.p, item: pos.item, mult: sat };
+    const pauta = pos?.p ? pautaDoTrecho(e, c, d, pos.tr.hora) : null;
+    if (pos?.it.tipo === 'prog' && pos.p && pos.item) return { p: pos.p, item: pos.item, mult: sat * (pauta?.fator ?? 1) };
     if (pos?.it.tipo === 'intervalo') {
       const aten = atencaoMedia(pos.tr.anuncios || []);
       // no intervalo de um programa, parte do público espera ele voltar; numa hora só de anúncios, quase ninguém fica
@@ -634,7 +657,15 @@ export function calcularMinuto(e: Estado) {
         lancar(c, 'comerciais', Math.round(receita));
       }
     }
-    if (pos?.it.tipo === 'prog' && pos.p && pos.item && m === pos.ini && (pos.tr.parte || 0) % pos.p.duracao === 0) exibir(e, c, pos.p, pos.item, h, f, pos.tr.ep);
+    if (pos?.it.tipo === 'prog' && pos.p && pos.item && m === pos.ini && (pos.tr.parte || 0) % pos.p.duracao === 0) {
+      exibir(e, c, pos.p, pos.item, h, f, pos.tr.ep);
+      const slot = c.grade[d][pos.tr.hora];
+      if (slot?.tipo === 'programa' && slot.pauta && !c.remoto) {
+        const r = pautaDoTrecho(e, c, d, pos.tr.hora);
+        if (r?.custo) lancar(c, 'producao', -r.custo); // cachê do convidado
+        if (pos.p.genero === 'bloco_infantil') exibirDesenhos(e, c, slot.pauta.itens);
+      }
+    }
     registrarMes(e, c, pos?.it.tipo === 'prog' && pos.p ? pos.p.id : null, pontos);
     if (pos?.it.tipo === 'prog' && pos.p?.producaoId) registrarAudienciaProducao(e, pos.p.producaoId, pontos);
   });
@@ -653,6 +684,7 @@ export function calcularMinuto(e: Estado) {
 
 function exibir(e: Estado, c: Canal, p: Programa, item: ItemAcervo, h: number, f: number, ep?: number) {
   item.exibidos++;
+  pagarRoyalty(e, c, item);
   if (p.formato === 'casa') {
     lancar(c, 'producao', -Math.round(p.preco * (c.tipo === 'cabo' ? 0.4 : 1)));
     item.frescor = Math.max(0.3, item.frescor - 0.02);
@@ -701,6 +733,49 @@ function cumprirContratos(e: Estado, c: Canal, anunciante: string, pontos: numbe
     noticiar(e, `Contrato com ${contrato.anunciante} cumprido! Total recebido: ${dinheiro(contrato.valor * contrato.total)}.`, 'bom');
   }
   return true;
+}
+
+// ---------- pauta (jornal, quadros, bloco infantil) ----------
+const cachePauta = new WeakMap<object, { dia: number; r: ResultadoPauta }>();
+/** Resultado da pauta do espaço onde está o trecho (guardado por dia). */
+export function pautaDoTrecho(e: Estado, c: Canal, dia: number, hora: number): ResultadoPauta | null {
+  const slot = c.grade[dia]?.[hora];
+  if (!slot || slot.tipo !== 'programa') return null;
+  const p = e.programas[slot.p];
+  if (!p || !tipoDePauta(p)) return null;
+  const g = cachePauta.get(slot);
+  if (g && g.dia === e.dia) return g.r;
+  const r = avaliarPauta(e, c, slot, p, hora, e.dia);
+  cachePauta.set(slot, { dia: e.dia, r });
+  return r;
+}
+
+/** Royalty de uma exibição: paga a distribuidora ou a emissora dona do programa. */
+function pagarRoyalty(e: Estado, c: Canal, item: ItemAcervo) {
+  if (!item.royalty) return;
+  lancar(c, 'licencas', -item.royalty);
+  if (!item.royaltyPara) return;
+  const dono = e.canais.find((x) => x.id === item.royaltyPara);
+  if (dono) lancar(dono, 'licencas', item.royalty);
+  const lic = e.licencas?.find((l) => l.programaId === item.programaId && l.canal === c.id);
+  if (lic) { lic.feitas++; lic.recebido += item.royalty; }
+}
+
+/** Bloco infantil: cada desenho da pauta conta uma exibição (episódio, licença e royalty). */
+function exibirDesenhos(e: Estado, c: Canal, slotIds: string[]) {
+  for (const id of slotIds) {
+    const p = e.programas[id];
+    const item = c.acervo.find((x) => x.programaId === id);
+    if (!ehDesenho(p) || !item || item.restantes === 0) continue;
+    item.exibidos++;
+    if (p.formato === 'serie') item.episodio++;
+    item.frescor = Math.max(0.2, item.frescor - (p.formato === 'filme' ? 0.3 : 0.02));
+    pagarRoyalty(e, c, item);
+    if (item.restantes > 0 && --item.restantes === 0) {
+      removerDoAcervo(c, id);
+      if (c.jogador) noticiar(e, `A licença de "${p.titulo}" acabou e o desenho saiu do bloco infantil.`, 'info');
+    }
+  }
 }
 
 // ---------- relógio em tempo real ----------
@@ -916,17 +991,25 @@ export function publicarNoSocial(e: Estado, texto: string, autor: string) {
 }
 
 // ---------- ações do jogador ----------
-export function comprar(e: Estado, programaId: string): string | null {
+/** Licença com royalty: entrada de 20% e um valor por exibição (no fim sai 20% mais caro, mas o caixa agradece). */
+export const condicoesRoyalty = (p: Programa) => ({ entrada: mil(p.preco * 0.2), royalty: Math.max(1000, mil((p.preco * 1.0) / Math.max(1, p.exibicoes))) });
+
+export function comprar(e: Estado, programaId: string, modo: 'licenca' | 'royalty' = 'licenca'): string | null {
   const eu = jogadorDe(e);
   const p = e.programas[programaId];
   if (!p || !e.mercado.includes(programaId)) return 'Programa indisponível.';
+  let royalty = 0;
   if (p.formato !== 'casa') {
-    if (eu.caixa < p.preco) return 'Caixa insuficiente.';
-    lancar(eu, 'licencas', -p.preco);
+    const k = condicoesRoyalty(p);
+    const preco = modo === 'royalty' ? k.entrada : p.preco;
+    if (eu.caixa < preco) return 'Caixa insuficiente.';
+    lancar(eu, 'licencas', -preco);
+    if (modo === 'royalty') royalty = k.royalty;
   }
   adicionarAoAcervo(eu, p);
+  if (royalty) eu.acervo[eu.acervo.length - 1].royalty = royalty;
   e.mercado = e.mercado.filter((id) => id !== programaId);
-  noticiar(e, p.formato === 'casa' ? `Você contratou a produção de "${p.titulo}".` : `Você comprou "${p.titulo}" por ${dinheiro(p.preco)}.`, 'bom');
+  noticiar(e, p.formato === 'casa' ? `Você contratou a produção de "${p.titulo}".` : royalty ? `Você licenciou "${p.titulo}" com royalty de ${dinheiro(royalty)} por exibição.` : `Você comprou "${p.titulo}" por ${dinheiro(p.preco)}.`, 'bom');
   return null;
 }
 

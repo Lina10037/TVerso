@@ -64,6 +64,7 @@ export default function Multi({ onTrocarModo }: { onTrocarModo: () => void }) {
       <Fundar onFundar={async (cfg) => {
         const { error } = await supabase.rpc('fundar_emissora', { p_nome: cfg.nome, p_cor: cfg.cor, p_logo: cfg.logo || null, p_tipo: cfg.tipo, p_regiao: cfg.regiao });
         if (error) return traduzirErro(/emissoras_nome_unico/.test(error.message) ? 'Já existe uma emissora com esse nome.' : error.message);
+        if (cfg.tipo === 'cabo' && cfg.publico && cfg.publico !== 'livre') await supabase.rpc('definir_publico', { p_publico: cfg.publico });
         await carregar();
         return null;
       }} />
