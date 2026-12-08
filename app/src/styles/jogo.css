@@ -707,3 +707,42 @@ textarea.roteiro { font-family: 'Courier New', monospace; font-size: 14px; line-
   .talento { flex-wrap: wrap; }
   .talento__lado { flex-direction: row; align-items: center; width: 100%; justify-content: flex-end; }
 }
+
+/* ===== grade por hora ===== */
+.horas-grade { display: flex; flex-direction: column; gap: 4px; }
+.hora-grade { display: flex; align-items: stretch; gap: 10px; background: var(--painel); border: 1px solid var(--borda); border-left: 4px solid var(--azul); border-radius: 12px; padding: 8px 10px; min-height: 52px; }
+.hora-grade.agora { box-shadow: 0 0 0 1px #ff6b75, 0 0 18px rgba(255, 107, 117, .25); }
+.hora-grade--vazia { border-left-color: transparent; border-style: dashed; background: transparent; align-items: center; }
+.hora-grade--vazia.nobre { background: color-mix(in srgb, var(--ouro) 5%, transparent); }
+.hora-grade--cont { border-left-color: var(--azul); opacity: .6; min-height: 34px; align-items: center; padding-block: 4px; }
+.hora-grade--anuncios { border-left-color: var(--ouro); background: color-mix(in srgb, var(--ouro) 6%, var(--painel)); }
+.hora-grade__h { width: 58px; flex-shrink: 0; font-family: var(--titulo); font-weight: 400; font-size: 20px; line-height: 1; display: flex; flex-direction: column; }
+.hora-grade__h small, .hora-grade__h i { font-family: Inter, sans-serif; font-size: 10.5px; color: var(--suave); font-style: normal; margin-top: 2px; }
+.hora-grade__h i { color: var(--ouro); text-transform: uppercase; letter-spacing: 1px; font-size: 9px; }
+.hora-grade__cont { font-size: 12.5px; color: var(--suave); }
+.hora-grade__vazia { flex: 1; display: flex; gap: 8px; flex-wrap: wrap; }
+.hora-grade__vazia button { background: var(--painel); border: 1px solid var(--borda); border-radius: 10px; padding: 8px 12px; font-size: 13px; color: var(--suave); font-weight: 600; }
+.hora-grade__vazia button:hover { color: var(--texto); border-color: var(--azul); }
+.hora-grade__corpo { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+.hora-grade__corpo > strong small { color: var(--suave); font-weight: 500; }
+.hora-grade__prog { display: flex; align-items: center; gap: 10px; }
+.hora-grade__ctrl { display: flex; flex-direction: column; gap: 4px; justify-content: center; }
+.hora-grade__ctrl button { width: 30px; height: 28px; border-radius: 8px; background: var(--painel-2); border: 1px solid var(--borda); color: var(--suave); font-size: 13px; }
+.hora-grade__ctrl button:hover { color: var(--texto); border-color: var(--azul); }
+.blocos { display: flex; flex-wrap: wrap; gap: 5px; align-items: center; }
+.bloco-anuncio, .bloco-intervalo { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; background: var(--painel-2); border: 1px solid var(--borda); border-radius: 999px; padding: 3px 4px 3px 9px; }
+.bloco-intervalo { background: color-mix(in srgb, var(--ouro) 12%, var(--painel-2)); border-color: color-mix(in srgb, var(--ouro) 30%, transparent); padding-right: 9px; }
+.bloco-anuncio.televenda { background: color-mix(in srgb, var(--roxo) 18%, var(--painel-2)); }
+.bloco-anuncio small { color: var(--suave); }
+.bloco-anuncio button { width: 18px; height: 18px; border-radius: 50%; border: 0; background: #ffffff14; font-size: 10px; line-height: 1; }
+.bloco-novo { font-size: 12px; border: 1px dashed var(--ouro); color: var(--ouro); background: transparent; border-radius: 999px; padding: 3px 10px; font-weight: 700; }
+.intervalo-edit { display: flex; flex-direction: column; gap: 8px; padding: 10px; border: 1px solid var(--borda); border-radius: 12px; background: var(--painel-2); }
+.intervalo-edit input[type=range] { flex: 1; accent-color: var(--ouro); }
+.anuncio-notas { display: flex; flex-direction: column; gap: 3px; width: 90px; }
+.anuncio-notas small { display: flex; align-items: center; gap: 4px; font-size: 11px; }
+.anuncio-notas i { display: block; height: 5px; border-radius: 4px; background: var(--ouro); }
+.anuncio-notas small + small i { background: var(--ciano); }
+@media (max-width: 600px) {
+  .hora-grade { flex-wrap: wrap; }
+  .hora-grade__ctrl { flex-direction: row; width: 100%; justify-content: flex-end; }
+}

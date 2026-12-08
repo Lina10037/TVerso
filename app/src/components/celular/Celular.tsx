@@ -6,7 +6,7 @@ import { useAuth } from '../../services/auth';
 import { useJogo } from '../../jogo/JogoContext';
 import { supabase } from '../../services/supabase';
 import { GENEROS, dinheiro } from '../../jogo/dados';
-import { diaSemana, inicios, jogadorDe } from '../../jogo/motor';
+import { diaSemana, jogadorDe, linhaDoDia } from '../../jogo/motor';
 import { dataTexto, duracaoTexto, hhmm } from '../../jogo/tempo';
 
 type App = 'papo' | 'social' | 'noticias' | 'banco' | 'agenda' | 'ajustes';
@@ -160,15 +160,13 @@ function Agenda({ modo }: { modo: 'single' | 'multi' }) {
     <div>
       <div className="app-cab app-cab--agenda">📅 Grade de hoje · {dataTexto(estado.dia)}</div>
       <div className="app-lista">
-        {eu.grade[d].length === 0 && <p className="app-vazio">Nenhum programa hoje.</p>}
-        {eu.grade[d].map((it, i) => {
-          const ini = inicios(eu.grade[d])[i];
-          const p = it.p ? estado.programas[it.p] : null;
-          const agora = estado.minuto >= ini && estado.minuto < ini + it.dur;
+        {linhaDoDia(estado, eu, d).filter((x) => x.tipo !== 'intervalo').map((x) => {
+          const p = x.p ? estado.programas[x.p] : null;
+          const agora = estado.minuto >= x.ini && estado.minuto < x.fim;
           return (
-            <div key={it.id} className={`agenda-linha ${agora ? 'agora' : ''}`}>
-              <b>{hhmm(ini)}</b>
-              <span>{p ? `${GENEROS[p.genero].emoji} ${p.titulo}` : it.tipo === 'intervalo' ? `📺 Intervalo (${it.dur} min)` : `📼 Local (${duracaoTexto(it.dur)})`}</span>
+            <div key={x.ini} className={`agenda-linha ${agora ? 'agora' : ''}`}>
+              <b>{hhmm(x.ini)}</b>
+              <span>{p ? `${GENEROS[p.genero].emoji} ${p.titulo}${x.parte ? ' (continua)' : ''}` : `📼 Local (${duracaoTexto(x.fim - x.ini)})`}</span>
             </div>
           );
         })}

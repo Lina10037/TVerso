@@ -77,3 +77,14 @@ Ligar as outras funções a este mundo:
 - **Programas que acabam:** quando uma série termina ou uma licença acaba, o item sai da grade e os horários seguintes são adiantados.
 - **Grade mínima para entrar no ar:** 84h de programas na semana (12h por dia em média).
 - **Mídia do programa:** o vídeo foi descartado. No futuro, o jogador poderá enviar uma **imagem** do programa.
+
+## Atualização: grade por hora e anúncios
+
+- A grade de cada dia tem **24 linhas, uma por hora**. Em cada hora vazia você escolhe: **＋ Programa** ou **＋ Hora de anúncios**. A linha do tempo continua no topo mostrando o dia inteiro.
+- Programa maior que 1 hora ocupa as horas seguintes ("↳ continua").
+- **Anúncios de dois tipos:**
+  1. **Intervalo** dentro do programa: o programa pausa, passam os anúncios e ele volta de onde parou. Não muda o roteiro nem a crítica.
+  2. **Hora de anúncios**: blocos empilhados, cada bloco é um anúncio, até completar no máximo 60 min (estilo Tele Cine). Televendas (10–30 min, valor fixo) só entram aqui.
+- Cada anúncio tem **duração real** (15s, 30s, 60s...), **receita** (pela audiência do momento) e **atenção**: anúncio chato faz o público trocar de canal. Acima de 12 min de comerciais por hora a audiência cai.
+- **Contratos são por anunciante**: coloque um anúncio dele na faixa do contrato. Cada exibição com a audiência mínima conta para o contrato.
+- Saves antigos são convertidos automaticamente para a grade por hora.

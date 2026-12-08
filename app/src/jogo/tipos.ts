@@ -46,7 +46,19 @@ export interface ItemAcervo {
   exibidos: number;
 }
 
-/** Item da grade: um programa, um intervalo comercial ou programação local (preenchimento).
+/** Intervalo comercial dentro de um programa: pausa no minuto `apos` do conteúdo e passa os anúncios. */
+export interface Intervalo {
+  apos: number;
+  anuncios: string[]; // ids do catálogo de anúncios (cada um é um bloco)
+}
+
+/** Espaço de uma hora na grade: um programa (com seus intervalos) ou uma hora de anúncios em blocos. */
+export type Slot =
+  | { tipo: 'programa'; p: string; intervalos: Intervalo[] }
+  | { tipo: 'anuncios'; anuncios: string[] };
+
+/** (versão 3, usado só para converter saves antigos)
+ *  Item da grade: um programa, um intervalo comercial ou programação local (preenchimento).
  *  Os itens de um dia são contínuos a partir das 00:00: cada um começa quando o anterior termina. */
 export interface ItemGrade {
   id: string;
@@ -92,7 +104,7 @@ export interface Canal {
   cobertura: number; // 0–1 (aberta)
   assinantes: number; // milhões (cabo)
   acervo: ItemAcervo[];
-  grade: ItemGrade[][]; // [dia da semana 0–6] → itens em sequência
+  grade: (Slot | null)[][]; // [dia da semana 0–6][hora 0–23]
   nivelComercial: 0 | 1 | 2;
   contratos: Contrato[];
   emprestimo: number;

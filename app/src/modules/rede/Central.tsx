@@ -6,7 +6,7 @@ import LogoEmissora from '../../components/LogoEmissora';
 import { useJogo } from '../../jogo/JogoContext';
 import { FAIXAS, HORAS, REGIOES, dinheiro } from '../../jogo/dados';
 import { dataTexto } from '../../jogo/tempo';
-import { MIN_GRADE, NOME_TIPO, jogadorDe, minutosProgramados, temAberta, temCabo } from '../../jogo/motor';
+import { MIN_GRADE, NOME_TIPO, horasProgramadas, jogadorDe, temAberta, temCabo } from '../../jogo/motor';
 
 export default function Central() {
   const { estado, apagar } = useJogo();
@@ -17,7 +17,7 @@ export default function Central() {
   const ranking = audAgora ? [...estado.canais].sort((a, b) => (audAgora[b.id] || 0) - (audAgora[a.id] || 0)) : [];
   const posicao = ranking.findIndex((c) => c.jogador) + 1;
   const mediaSemana = eu.horasMedidas ? eu.somaPontos / eu.horasMedidas : 0;
-  const semGrade = minutosProgramados(eu) < MIN_GRADE;
+  const semGrade = horasProgramadas(estado, eu) * 60 < MIN_GRADE;
   const parcial = estado.acumHora.n ? Object.fromEntries(Object.entries(estado.acumHora.soma).map(([k, v]) => [k, v / estado.acumHora.n])) : null;
 
   return (

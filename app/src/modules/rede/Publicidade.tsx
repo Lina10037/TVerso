@@ -19,9 +19,8 @@ export default function Publicidade() {
       <section className="bloco">
         <h3 className="secao-titulo">📺 Intervalos comerciais</h3>
         <p className="dica">
-          Os comerciais agora fazem parte da grade: cada intervalo ocupa minutos de verdade e gera receita pela audiência daquele momento.
-          Mais intervalos = mais dinheiro, mas acima de 12 minutos por hora o público começa a trocar de canal.
-          Cada intervalo também conta uma exibição para o patrocínio da faixa, se a audiência atingir o mínimo.
+          Os anúncios ficam na grade. Pode ser em intervalos que interrompem o programa (ele volta depois, sem mudar o roteiro) ou numa hora inteira de anúncios em blocos.
+          Cada anúncio tem duração real, rende dinheiro pela audiência do momento e tem uma "atenção": os chatos fazem o público trocar de canal. Acima de 12 min por hora, a audiência cai.
         </p>
         <Link className="botao botao--fantasma" to="/painel/grade">📅 Ajustar intervalos na grade</Link>
       </section>
@@ -30,7 +29,7 @@ export default function Publicidade() {
 
       <section className="bloco">
         <h3 className="secao-titulo">🤝 Contratos ativos ({eu.contratos.length}/6)</h3>
-        <p className="dica">O contrato é cumprido automaticamente: cada intervalo comercial na faixa em que sua audiência atingir o mínimo conta uma exibição (1 contrato por intervalo). Se o prazo vencer, você paga multa.</p>
+        <p className="dica">Para cumprir um contrato, coloque um anúncio desse anunciante na grade, na faixa do contrato. Cada vez que ele passar com a audiência mínima, conta uma exibição e o contrato paga o valor combinado. Se o prazo vencer, você paga multa.</p>
         {eu.contratos.length === 0 ? <div className="vazio">Nenhum contrato ativo.</div> : (
           <ul className="contratos">
             {eu.contratos.map((k) => (

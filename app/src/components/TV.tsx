@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import type { Canal, Estado } from '../jogo/tipos';
-import { ANUNCIANTES, GENEROS, REGIOES } from '../jogo/dados';
+import { GENEROS, REGIOES } from '../jogo/dados';
+import { ANUNCIO } from '../jogo/anuncios';
 import { diaSemana, itemNoMinuto, temAberta, temCabo } from '../jogo/motor';
 import { duracaoTexto, hhmm } from '../jogo/tempo';
 import LogoEmissora from './LogoEmissora';
@@ -123,7 +124,13 @@ export default function TV({ estado }: { estado: Estado }) {
       <div className="tv__programa tv__programa--intervalo">
         <span className="tv__emoji">📺</span>
         <strong className="tv__titulo">Intervalo comercial</strong>
-        <small>Oferecimento: {ANUNCIANTES[(m + canal.numero) % ANUNCIANTES.length]}</small>
+        {(() => {
+          const ids = pos.tr.anuncios || [];
+          let seg = (m - pos.ini) * 60;
+          const atual = ids.map((id) => ANUNCIO[id]).find((a) => a && (seg -= a.segundos) < 0) || ANUNCIO[ids[ids.length - 1]];
+          return atual ? <small>{atual.emoji} {atual.anunciante}: {atual.produto}</small> : null;
+        })()}
+        {pos.p && <small>"{pos.p.titulo}" volta já</small>}
         <span className="tv__progresso"><i style={{ width: `${progresso}%` }} /></span>
         {proxTexto && <small className="tv__aseguir">A seguir: {proxTexto}</small>}
       </div>

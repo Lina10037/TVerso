@@ -1,13 +1,15 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useJogo } from '../../jogo/JogoContext';
-import { DIAS, DIAS_LONGO, GENEROS, dinheiro } from '../../jogo/dados';
+import { DIAS, DIAS_LONGO, FAIXAS, GENEROS, dinheiro, faixaDaHora } from '../../jogo/dados';
+import { ANUNCIO, SPOTS, TELEVENDAS, minutosDe, segundosDe, segundosTexto, type Anuncio } from '../../jogo/anuncios';
 import {
-  DIA_MIN, ajustarDuracao, copiarDia, diaSemana, encaixe, inicios, inserirIntervalo, inserirLocal, inserirPrograma,
-  jogadorDe, limparDia, montarGradeAuto, moverItem, removerItem, totalDia, violaClassificacao,
+  DIA_MIN, adicionarAnuncio, adicionarIntervalo, colocarAnuncios, colocarPrograma, copiarDia, diaSemana, duracaoSlot, encaixe,
+  horasDoSlot, jogadorDe, limparDia, limparHora, linhaDoDia, montarGradeAuto, moverIntervalo, ocupadaPor, removerAnuncio,
+  removerIntervalo, violaClassificacao,
 } from '../../jogo/motor';
 import { duracaoTexto, hhmm } from '../../jogo/tempo';
-import type { ItemGrade } from '../../jogo/tipos';
+import type { Slot } from '../../jogo/tipos';
 import Fundar from './Fundar';
 
 function Estrelas({ n }: { n: number }) {
@@ -15,43 +17,135 @@ function Estrelas({ n }: { n: number }) {
   return <span className="estrelas">{'★'.repeat(cheias)}<span>{'★'.repeat(5 - cheias)}</span></span>;
 }
 
-/** Editor da grade: linha do tempo do dia, em minutos. Cada item começa quando o anterior termina. */
+type Modal =
+  | { tipo: 'programa'; hora: number }
+  | { tipo: 'intervalos'; hora: number }
+  | { tipo: 'anuncio'; hora: number; intervalo?: number };
+
+/** Grade semanal: 24 horas por dia. Em cada hora entra um programa (com intervalos) ou uma hora de anúncios. */
 export default function Grade() {
   const { estado, agir } = useJogo();
   const [dia, setDia] = useState(() => (estado ? diaSemana(estado) : 0));
-  const [inserir, setInserir] = useState<number | null>(null);
-  const [aba, setAba] = useState<'prog' | 'intervalo' | 'local'>('prog');
+  const [modal, setModal] = useState<Modal | null>(null);
+  const [msg, setMsg] = useState<string | null>(null);
+  const [comIntervalos, setComIntervalos] = useState(true);
   if (!estado) return <Fundar />;
 
   const eu = jogadorDe(estado);
   const hoje = diaSemana(estado);
-  const itens = eu.grade[dia];
-  const ini = inicios(itens);
-  const total = totalDia(itens);
-  const minProg = itens.reduce((t, it) => t + (it.tipo === 'prog' ? it.dur : 0), 0);
-  const minCom = itens.reduce((t, it) => t + (it.tipo === 'intervalo' ? it.dur : 0), 0);
+  const linha = linhaDoDia(estado, eu, dia);
   const agora = dia === hoje ? estado.minuto : -1;
-  const fazer = (acao: Parameters<typeof agir>[0]) => agir(acao);
+  const minAnuncio = linha.filter((x) => x.tipo === 'intervalo').reduce((t, x) => t + x.fim - x.ini, 0);
+  const minProg = linha.filter((x) => x.tipo === 'prog').reduce((t, x) => t + x.fim - x.ini, 0);
+  const fazer = (acao: Parameters<typeof agir>[0], ok?: string) => { const erro = agir(acao); setMsg(erro || ok || null); return erro; };
+  const slotAberto = modal ? eu.grade[dia][modal.hora] : null;
 
-  const inicioInsercao = inserir === null ? 0 : inserir < itens.length ? ini[inserir] : total;
-  const horaInsercao = Math.floor(Math.min(inicioInsercao, DIA_MIN - 1) / 60);
-  const opcoes = inserir === null ? [] : eu.acervo
+  const corTrecho = (t: string) => (t === 'prog' ? '#2f7bff' : t === 'intervalo' ? '#f5c451' : '#2a3348');
+
+  // ---------- linhas da grade ----------
+  const linhas = Array.from({ length: 24 }, (_, h) => {
+    const slot = eu.grade[dia][h];
+    const dono = slot ? null : ocupadaPor(estado, eu, dia, h);
+    const noAr = agora >= h * 60 && agora < (h + 1) * 60;
+    if (dono !== null) {
+      const s = eu.grade[dia][dono]!;
+      const p = s.tipo === 'programa' ? estado.programas[s.p] : null;
+      return (
+        <div key={h} className={`hora-grade hora-grade--cont ${noAr ? 'agora' : ''}`}>
+          <b className="hora-grade__h">{hhmm(h * 60)}</b>
+          <span className="hora-grade__cont">↳ {p ? `"${p.titulo}" continua` : 'anúncios continuam'} até {hhmm(dono * 60 + duracaoSlot(estado, s))}</span>
+        </div>
+      );
+    }
+    if (!slot) {
+      return (
+        <div key={h} className={`hora-grade hora-grade--vazia ${noAr ? 'agora' : ''} ${h >= 18 && h <= 22 ? 'nobre' : ''}`}>
+          <b className="hora-grade__h">{hhmm(h * 60)}{h >= 18 && h <= 22 && <i>nobre</i>}</b>
+          <div className="hora-grade__vazia">
+            <button onClick={() => { setMsg(null); setModal({ tipo: 'programa', hora: h }); }}>＋ Programa</button>
+            <button onClick={() => fazer((e) => colocarAnuncios(e, jogadorDe(e), dia, h))}>＋ Hora de anúncios</button>
+          </div>
+        </div>
+      );
+    }
+    const fim = h * 60 + duracaoSlot(estado, slot);
+    if (slot.tipo === 'anuncios') {
+      const seg = segundosDe(slot.anuncios);
+      return (
+        <div key={h} className={`hora-grade hora-grade--anuncios ${noAr ? 'agora' : ''}`}>
+          <b className="hora-grade__h">{hhmm(h * 60)}<small>até {hhmm(fim)}</small></b>
+          <div className="hora-grade__corpo">
+            <strong>📺 Hora de anúncios <small>· {slot.anuncios.length} blocos · {segundosTexto(seg)} de 60 min</small></strong>
+            <span className="progresso"><i style={{ width: `${Math.min(100, (seg / 3600) * 100)}%` }} /></span>
+            <div className="blocos">
+              {slot.anuncios.map((id, i) => {
+                const a = ANUNCIO[id];
+                return a ? (
+                  <span key={i} className={`bloco-anuncio ${a.tipo}`} title={`${a.anunciante}: ${a.produto}`}>
+                    {a.emoji} {a.anunciante} <small>{segundosTexto(a.segundos)}</small>
+                    <button onClick={() => fazer((e) => removerAnuncio(jogadorDe(e), dia, h, i))}>✕</button>
+                  </span>
+                ) : null;
+              })}
+              <button className="bloco-novo" onClick={() => { setMsg(null); setModal({ tipo: 'anuncio', hora: h }); }}>＋ bloco</button>
+            </div>
+          </div>
+          <div className="hora-grade__ctrl"><button title="Liberar esta hora" onClick={() => fazer((e) => limparHora(jogadorDe(e), dia, h))}>✕</button></div>
+        </div>
+      );
+    }
+    const p = estado.programas[slot.p];
+    const item = eu.acervo.find((x) => x.programaId === slot.p);
+    if (!p || !item) return null;
+    const g = GENEROS[p.genero];
+    const minAn = slot.intervalos.reduce((t, x) => t + minutosDe(x.anuncios), 0);
+    const sobra = horasDoSlot(estado, slot) * 60 - duracaoSlot(estado, slot);
+    return (
+      <div key={h} className={`hora-grade hora-grade--prog ${noAr ? 'agora' : ''}`}>
+        <b className="hora-grade__h">{hhmm(h * 60)}<small>até {hhmm(fim)}</small></b>
+        <div className="hora-grade__corpo">
+          <div className="hora-grade__prog">
+            <span className="faixa__emoji">{p.producaoId ? '⭐' : g.emoji}</span>
+            <span className="bloco-grade__txt">
+              <strong>{p.titulo}{noAr && <em className="no-ar">● NO AR</em>}</strong>
+              <small>
+                {g.nome} · conteúdo {duracaoTexto(p.duracao)} + {minAn} min de anúncios · Q{p.qualidade}
+                {p.formato === 'serie' && ` · ep. ${item.episodio}/${p.episodios}`}
+                {p.formato === 'filme' && ` · ${item.restantes} exib.`}
+                {p.formato === 'casa' && ` · ${dinheiro(p.preco)}/exib.`}
+                {sobra >= 3 && ` · ${sobra} min livres no fim`}
+              </small>
+            </span>
+            {violaClassificacao(eu, p, h) ? <em className="multa">⚠️ multa</em> : <Estrelas n={encaixe(estado, eu, p, item, h)} />}
+          </div>
+          <div className="blocos">
+            {slot.intervalos.length === 0 && <small className="dica">Sem intervalos: não rende comerciais.</small>}
+            {slot.intervalos.map((iv, i) => (
+              <span key={i} className="bloco-intervalo">⏸ aos {iv.apos} min · {iv.anuncios.length} anúncios · {segundosTexto(segundosDe(iv.anuncios))}</span>
+            ))}
+          </div>
+        </div>
+        <div className="hora-grade__ctrl">
+          <button title="Intervalos e anúncios" onClick={() => { setMsg(null); setModal({ tipo: 'intervalos', hora: h }); }}>⏸</button>
+          <button title="Trocar programa" onClick={() => { setMsg(null); setModal({ tipo: 'programa', hora: h }); }}>⇄</button>
+          <button title="Liberar esta hora" onClick={() => fazer((e) => limparHora(jogadorDe(e), dia, h))}>✕</button>
+        </div>
+      </div>
+    );
+  });
+
+  // ---------- modais ----------
+  const horaModal = modal?.hora ?? 0;
+  const opcoes = modal?.tipo === 'programa' ? eu.acervo
     .map((item) => ({ item, p: estado.programas[item.programaId] }))
     .filter((x) => x.p)
-    .map((x) => ({ ...x, nota: encaixe(estado, eu, x.p, x.item, horaInsercao), multa: violaClassificacao(eu, x.p, horaInsercao) }))
-    .sort((a, b) => b.nota - a.nota);
+    .map((x) => ({ ...x, nota: encaixe(estado, eu, x.p, x.item, horaModal), multa: violaClassificacao(eu, x.p, horaModal) }))
+    .sort((a, b) => b.nota - a.nota) : [];
 
-  const adicionar = (fn: (pos: number) => void) => {
-    if (inserir === null) return;
-    fn(inserir);
-    setInserir(null);
-  };
-
-  const cor = (it: ItemGrade) => {
-    if (it.tipo === 'intervalo') return '#f5c451';
-    if (it.tipo === 'local') return '#3a4560';
-    return '#2f7bff';
-  };
+  const contrato = (a: Anuncio) => eu.contratos.find((k) => k.anunciante === a.anunciante && k.faixa === faixaDaHora(horaModal));
+  const catalogo = modal?.tipo === 'anuncio'
+    ? [...(slotAberto?.tipo === 'anuncios' ? TELEVENDAS : []), ...SPOTS].sort((a, b) => Number(!!contrato(b)) - Number(!!contrato(a)) || b.valor * b.atencao - a.valor * a.atencao)
+    : [];
 
   return (
     <div className="grade">
@@ -64,151 +158,127 @@ export default function Grade() {
       </div>
 
       <div className="linha-dia" title="Linha do tempo de 24 horas">
-        {itens.map((it, i) => (
-          <i key={it.id} style={{ left: `${(ini[i] / DIA_MIN) * 100}%`, width: `${(Math.min(it.dur, Math.max(0, DIA_MIN - ini[i])) / DIA_MIN) * 100}%`, background: cor(it) }} />
-        ))}
+        {linha.map((x) => <i key={x.ini} style={{ left: `${(x.ini / DIA_MIN) * 100}%`, width: `${((x.fim - x.ini) / DIA_MIN) * 100}%`, background: corTrecho(x.tipo) }} />)}
         {agora >= 0 && <b style={{ left: `${(agora / DIA_MIN) * 100}%` }} />}
         {[0, 6, 12, 18, 24].map((h) => <span key={h} style={{ left: `${(h / 24) * 100}%` }}>{String(h).padStart(2, '0')}h</span>)}
       </div>
 
       <div className="grade__resumo">
         <span>🎬 Programas <b>{duracaoTexto(minProg)}</b></span>
-        <span>📺 Comerciais <b>{minCom} min</b></span>
-        <span>{total < DIA_MIN ? <>⏳ Sem programação <b>{duracaoTexto(DIA_MIN - total)}</b></> : total > DIA_MIN ? <em className="multa">⚠️ Passa de 24h em {duracaoTexto(total - DIA_MIN)}</em> : <>✅ Dia completo</>}</span>
+        <span>📺 Anúncios <b>{duracaoTexto(minAnuncio)}</b></span>
+        <span>📼 Sem programação <b>{duracaoTexto(DIA_MIN - minProg - minAnuncio)}</b></span>
       </div>
 
       <div className="grade__acoes">
-        <button className="botao botao--fantasma" onClick={() => fazer((e) => montarGradeAuto(e, jogadorDe(e), true, [dia]))}>✨ Completar até 24h</button>
+        <button className="botao botao--fantasma" onClick={() => fazer((e) => montarGradeAuto(e, jogadorDe(e), true, [dia]), 'Horários vazios preenchidos.')}>✨ Preencher vazios</button>
         <button className="botao botao--fantasma" onClick={() => { if (confirm(`Refazer toda a grade de ${DIAS_LONGO[dia]} automaticamente?`)) fazer((e) => montarGradeAuto(e, jogadorDe(e), false, [dia])); }}>🔄 Montar automático</button>
-        <button className="botao botao--fantasma" onClick={() => fazer((e) => copiarDia(e, jogadorDe(e), dia))}>📋 Copiar {DIAS[dia]} p/ semana</button>
+        <button className="botao botao--fantasma" onClick={() => fazer((e) => copiarDia(e, jogadorDe(e), dia), `${DIAS_LONGO[dia]} copiada para toda a semana.`)}>📋 Copiar {DIAS[dia]} p/ semana</button>
         <button className="botao botao--fantasma" onClick={() => { if (confirm(`Apagar toda a grade de ${DIAS_LONGO[dia]}?`)) fazer((e) => limparDia(jogadorDe(e), dia)); }}>🗑️ Limpar</button>
       </div>
 
       <p className="dica">
-        {DIAS_LONGO[dia]}: a programação roda exatamente nesta ordem a partir das 00:00. Cada programa tem a sua duração real, e os intervalos
-        comerciais também ocupam tempo: ao mudar um item, tudo o que vem depois é empurrado. Os comerciais dão a receita, mas mais de 12 min por hora irrita o público.
+        Cada programa começa na hora escolhida. Os <b>intervalos</b> interrompem o programa, passam os anúncios e ele volta de onde parou, sem mudar o roteiro.
+        Uma <b>hora de anúncios</b> recebe blocos (cada bloco é um anúncio) até completar 60 min. Cada anúncio rende dinheiro, mas os chatos espantam o público; acima de 12 min por hora, a audiência cai.
         {eu.acervo.length < 6 && <> Seu acervo está pequeno: <Link className="link" to="/painel/mercado">compre programas no Mercado</Link>.</>}
       </p>
+      {msg && <div className="alerta" onClick={() => setMsg(null)}>{msg}</div>}
 
-      <div className="linha-tempo">
-        {itens.length === 0 && <div className="vazio">Dia vazio. Use <b>✨ Completar até 24h</b> ou adicione itens.</div>}
-        {itens.map((it, i) => {
-          const p = it.p ? estado.programas[it.p] : null;
-          const item = it.p ? eu.acervo.find((x) => x.programaId === it.p) : null;
-          const g = p ? GENEROS[p.genero] : null;
-          const fim = ini[i] + it.dur;
-          const noArAgora = agora >= ini[i] && agora < fim;
-          const fora = ini[i] >= DIA_MIN;
-          const h = Math.floor(ini[i] / 60);
-          return (
-            <div key={it.id} className={`bloco-grade bloco-grade--${it.tipo} ${noArAgora ? 'agora' : ''} ${fora ? 'fora' : ''}`} style={it.tipo === 'prog' ? { minHeight: Math.min(120, 44 + it.dur / 2) } : undefined}>
-              <div className="bloco-grade__hora">
-                <b>{hhmm(ini[i])}</b>
-                <small>até {hhmm(fim)}</small>
-              </div>
-              <div className="bloco-grade__corpo">
-                {it.tipo === 'prog' && p && g && item ? (
-                  <>
-                    <span className="faixa__emoji">{g.emoji}</span>
-                    <span className="bloco-grade__txt">
-                      <strong>{p.titulo}{noArAgora && <em className="no-ar">● NO AR</em>}</strong>
-                      <small>
-                        {g.nome} · {duracaoTexto(p.duracao)} · Q{p.qualidade}
-                        {p.formato === 'serie' && ` · ep. ${item.episodio}/${p.episodios}`}
-                        {p.formato === 'filme' && ` · ${item.restantes} exib.`}
-                        {p.formato === 'casa' && ` · ${dinheiro(p.preco)}/exib.`}
-                      </small>
-                    </span>
-                    {violaClassificacao(eu, p, h) ? <em className="multa">⚠️ multa</em> : <Estrelas n={encaixe(estado, eu, p, item, h)} />}
-                  </>
-                ) : it.tipo === 'intervalo' ? (
-                  <>
-                    <span className="faixa__emoji">📺</span>
-                    <span className="bloco-grade__txt"><strong>Intervalo comercial{noArAgora && <em className="no-ar">● NO AR</em>}</strong><small>Receita de anúncios e patrocínios</small></span>
-                    <span className="ajuste">
-                      <button onClick={() => fazer((e) => ajustarDuracao(jogadorDe(e), dia, i, it.dur - 1))}>−</button>
-                      <b>{it.dur} min</b>
-                      <button onClick={() => fazer((e) => ajustarDuracao(jogadorDe(e), dia, i, it.dur + 1))}>+</button>
-                    </span>
-                  </>
-                ) : (
-                  <>
-                    <span className="faixa__emoji">📼</span>
-                    <span className="bloco-grade__txt"><strong>Programação local{noArAgora && <em className="no-ar">● NO AR</em>}</strong><small>Preenchimento: grátis, mas quase sem audiência</small></span>
-                    <span className="ajuste">
-                      <button onClick={() => fazer((e) => ajustarDuracao(jogadorDe(e), dia, i, it.dur - 15))}>−</button>
-                      <b>{duracaoTexto(it.dur)}</b>
-                      <button onClick={() => fazer((e) => ajustarDuracao(jogadorDe(e), dia, i, it.dur + 15))}>+</button>
-                    </span>
-                  </>
-                )}
-              </div>
-              <div className="bloco-grade__ctrl">
-                <button title="Subir" disabled={i === 0} onClick={() => fazer((e) => moverItem(jogadorDe(e), dia, i, -1))}>↑</button>
-                <button title="Descer" disabled={i === itens.length - 1} onClick={() => fazer((e) => moverItem(jogadorDe(e), dia, i, 1))}>↓</button>
-                <button title="Inserir depois" onClick={() => { setInserir(i + 1); setAba('prog'); }}>＋</button>
-                <button title="Remover" onClick={() => fazer((e) => removerItem(jogadorDe(e), dia, i))}>✕</button>
-              </div>
-            </div>
-          );
-        })}
-        <button className="botao botao--principal" onClick={() => { setInserir(itens.length); setAba('prog'); }}>＋ Adicionar às {hhmm(Math.min(total, DIA_MIN))}</button>
-      </div>
+      <div className="horas-grade">{linhas}</div>
 
-      {inserir !== null && (
-        <div className="modal" onClick={() => setInserir(null)}>
-          <div className="modal__caixa modal__caixa--lista" onClick={(e) => e.stopPropagation()}>
+      {modal && (
+        <div className="modal" onClick={() => setModal(null)}>
+          <div className="modal__caixa modal__caixa--lista modal__caixa--largo" onClick={(e) => e.stopPropagation()}>
             <div className="modal__cab">
-              <h2>{DIAS[dia]} · começa {hhmm(inicioInsercao)}</h2>
-              <button className="fechar" onClick={() => setInserir(null)}>✕</button>
+              <h2>{DIAS[dia]} · {hhmm(horaModal * 60)} {modal.tipo === 'programa' ? '· Programa' : modal.tipo === 'intervalos' ? '· Intervalos' : '· Anúncios'}</h2>
+              <button className="fechar" onClick={() => setModal(null)}>✕</button>
             </div>
-            <div className="abas">
-              <button className={`aba ${aba === 'prog' ? 'ativo' : ''}`} onClick={() => setAba('prog')}>🎬 Programa</button>
-              <button className={`aba ${aba === 'intervalo' ? 'ativo' : ''}`} onClick={() => setAba('intervalo')}>📺 Intervalo</button>
-              <button className={`aba ${aba === 'local' ? 'ativo' : ''}`} onClick={() => setAba('local')}>📼 Local</button>
-            </div>
-            {aba === 'prog' && (
-              <div className="opcoes">
-                {opcoes.length === 0 && <div className="vazio">Seu acervo está vazio. <Link className="link" to="/painel/mercado">Ir ao Mercado →</Link></div>}
-                {opcoes.map(({ item, p, nota, multa }) => {
-                  const g = GENEROS[p.genero];
-                  return (
-                    <button key={p.id} className="opcao" onClick={() => adicionar((pos) => fazer((e) => inserirPrograma(e, jogadorDe(e), dia, pos, p.id)))}>
-                      <span className="faixa__emoji">{g.emoji}</span>
-                      <span className="opcao__txt">
-                        <strong>{p.titulo}</strong>
-                        <small>
-                          {g.nome} · {duracaoTexto(p.duracao)} (até {hhmm(inicioInsercao + p.duracao)}) · Q{p.qualidade} · {p.classificacao === 0 ? 'Livre' : `${p.classificacao} anos`}
-                          {p.formato === 'serie' && ` · ep. ${item.episodio}/${p.episodios}`}
-                          {p.formato === 'filme' && ` · ${item.restantes} exib. · frescor ${Math.round(item.frescor * 100)}%`}
-                          {p.formato === 'casa' && ` · ${dinheiro(p.preco)}/exib.`}
-                        </small>
-                      </span>
-                      {multa ? <em className="multa">⚠️ multa</em> : <Estrelas n={nota} />}
-                    </button>
-                  );
-                })}
-              </div>
+            {msg && <div className="alerta" onClick={() => setMsg(null)}>{msg}</div>}
+
+            {modal.tipo === 'programa' && (
+              <>
+                <label className="check"><input type="checkbox" checked={comIntervalos} onChange={(e) => setComIntervalos(e.target.checked)} /> Colocar intervalos com anúncios automaticamente (completa a hora)</label>
+                <div className="opcoes">
+                  {opcoes.length === 0 && <div className="vazio">Seu acervo está vazio. <Link className="link" to="/painel/mercado">Ir ao Mercado →</Link></div>}
+                  {opcoes.map(({ item, p, nota, multa }) => {
+                    const g = GENEROS[p.genero];
+                    return (
+                      <button key={p.id} className="opcao" onClick={() => { if (!fazer((e) => colocarPrograma(e, jogadorDe(e), dia, horaModal, p.id, comIntervalos))) setModal(null); }}>
+                        <span className="faixa__emoji">{p.producaoId ? '⭐' : g.emoji}</span>
+                        <span className="opcao__txt">
+                          <strong>{p.titulo}</strong>
+                          <small>
+                            {g.nome} · {duracaoTexto(p.duracao)} · ocupa {Math.max(1, Math.ceil(p.duracao / 60))}h · Q{p.qualidade} · {p.classificacao === 0 ? 'Livre' : `${p.classificacao} anos`}
+                            {p.formato === 'serie' && ` · ep. ${item.episodio}/${p.episodios}`}
+                            {p.formato === 'filme' && ` · ${item.restantes} exib. · frescor ${Math.round(item.frescor * 100)}%`}
+                            {p.formato === 'casa' && ` · ${dinheiro(p.preco)}/exib.`}
+                          </small>
+                        </span>
+                        {multa ? <em className="multa">⚠️ multa</em> : <Estrelas n={nota} />}
+                      </button>
+                    );
+                  })}
+                </div>
+              </>
             )}
-            {aba === 'intervalo' && (
-              <div className="opcoes-tempo">
-                <p className="dica">Intervalo comercial: gera receita pela audiência do momento e cumpre contratos de patrocínio. O público cai um pouco durante os comerciais.</p>
-                {[2, 3, 4, 5, 8].map((m) => (
-                  <button key={m} className="tipo" onClick={() => adicionar((pos) => fazer((e) => inserirIntervalo(e, jogadorDe(e), dia, pos, m)))}>
-                    <strong>{m} min</strong><small>até {hhmm(inicioInsercao + m)}</small>
-                  </button>
-                ))}
-              </div>
-            )}
-            {aba === 'local' && (
-              <div className="opcoes-tempo">
-                <p className="dica">Programação local (vinheta, clipes, chamada): não custa nada, mas quase ninguém assiste. Boa para a madrugada.</p>
-                {[15, 30, 60, 120, 240].map((m) => (
-                  <button key={m} className="tipo" onClick={() => adicionar((pos) => fazer((e) => inserirLocal(e, jogadorDe(e), dia, pos, m)))}>
-                    <strong>{duracaoTexto(m)}</strong><small>até {hhmm(inicioInsercao + m)}</small>
-                  </button>
-                ))}
-              </div>
+
+            {modal.tipo === 'intervalos' && slotAberto?.tipo === 'programa' && (() => {
+              const s = slotAberto as Extract<Slot, { tipo: 'programa' }>;
+              const p = estado.programas[s.p];
+              return (
+                <div className="opcoes">
+                  <p className="dica">"{p?.titulo}" tem {duracaoTexto(p?.duracao || 0)} de conteúdo e termina às {hhmm(horaModal * 60 + duracaoSlot(estado, s))}. Em cada intervalo o programa pausa e volta depois dos anúncios.</p>
+                  {s.intervalos.map((iv, i) => (
+                    <div key={i} className="intervalo-edit">
+                      <div className="linha-input">
+                        <strong>⏸ Intervalo {i + 1}</strong>
+                        <span>aos {iv.apos} min</span>
+                        <input type="range" min={1} max={Math.max(1, (p?.duracao || 2) - 1)} value={iv.apos} onChange={(ev) => fazer((e) => moverIntervalo(e, jogadorDe(e), dia, horaModal, i, Number(ev.target.value)))} />
+                        <button className="botao botao--fantasma" onClick={() => fazer((e) => removerIntervalo(jogadorDe(e), dia, horaModal, i))}>✕</button>
+                      </div>
+                      <div className="blocos">
+                        {iv.anuncios.map((id, k) => {
+                          const a = ANUNCIO[id];
+                          return a ? (
+                            <span key={k} className="bloco-anuncio spot">{a.emoji} {a.anunciante} <small>{segundosTexto(a.segundos)}</small>
+                              <button onClick={() => fazer((e) => removerAnuncio(jogadorDe(e), dia, horaModal, k, i))}>✕</button>
+                            </span>
+                          ) : null;
+                        })}
+                        <button className="bloco-novo" onClick={() => setModal({ tipo: 'anuncio', hora: horaModal, intervalo: i })}>＋ anúncio</button>
+                      </div>
+                    </div>
+                  ))}
+                  <button className="botao botao--fantasma" onClick={() => fazer((e) => adicionarIntervalo(e, jogadorDe(e), dia, horaModal, (p?.duracao || 30) / 2), 'Intervalo adicionado.')}>＋ Novo intervalo</button>
+                </div>
+              );
+            })()}
+
+            {modal.tipo === 'anuncio' && (
+              <>
+                <p className="dica">
+                  Toque para adicionar. {modal.intervalo !== undefined ? `Entra no intervalo ${modal.intervalo + 1}.` : 'Cada toque empilha um bloco na hora de anúncios.'}
+                  {' '}<b>💰 Receita</b> depende da audiência do momento ({FAIXAS[faixaDaHora(horaModal)].nome}). <b>👀 Atenção</b>: quanto do público fica durante o anúncio.
+                  {modal.intervalo !== undefined && <> <button className="link-botao" onClick={() => setModal({ tipo: 'intervalos', hora: horaModal })}>← voltar aos intervalos</button></>}
+                </p>
+                <div className="opcoes">
+                  {catalogo.map((a) => {
+                    const k = contrato(a);
+                    return (
+                      <button key={a.id} className="opcao" onClick={() => fazer((e) => adicionarAnuncio(e, jogadorDe(e), dia, horaModal, a.id, modal.intervalo), `${a.anunciante} adicionado.`)}>
+                        <span className="faixa__emoji">{a.emoji}</span>
+                        <span className="opcao__txt">
+                          <strong>{a.anunciante}{k && <em className="selo-mini">contrato {k.feitos}/{k.total}</em>}</strong>
+                          <small>{a.produto} · {segundosTexto(a.segundos)}{a.tipo === 'televenda' ? ` · paga fixo ${dinheiro(Math.round(a.fixo * estado.pop / 13))}` : ''}</small>
+                        </span>
+                        <span className="anuncio-notas">
+                          {a.tipo === 'spot' && <small>💰 <i style={{ width: `${(a.valor / 1.6) * 100}%` }} /></small>}
+                          <small>👀 <i style={{ width: `${(a.atencao / 1.15) * 100}%` }} /></small>
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </>
             )}
           </div>
         </div>

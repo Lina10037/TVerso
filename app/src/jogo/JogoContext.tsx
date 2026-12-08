@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import type { Estado } from './tipos';
-import { VERSAO, novoJogo, sincronizar, type ConfigJogo } from './motor';
+import { VERSAO, migrar, novoJogo, sincronizar, type ConfigJogo } from './motor';
 import { agoraNaRegiao } from './tempo';
 import { useAuth } from '../services/auth';
 import { supabase } from '../services/supabase';
@@ -37,7 +37,7 @@ function lerLocal(uid: string): { estado: Estado | null; em: number } {
     }
     if (!bruto) return { estado: null, em: 0 };
     const e = JSON.parse(bruto) as Estado;
-    return { estado: e.versao === VERSAO ? e : null, em: Number(localStorage.getItem(chaveData(uid)) || 0) };
+    return { estado: migrar(e), em: Number(localStorage.getItem(chaveData(uid)) || 0) };
   } catch {
     return { estado: null, em: 0 };
   }
@@ -78,9 +78,10 @@ export function JogoProvider({ children }: { children: ReactNode }) {
       ({ data, error }) => {
         if (cancelado) return;
         let escolhido = local.estado;
-        if (!error && data && data.versao === VERSAO) {
-          const emNuvem = new Date(data.atualizado_em).getTime();
-          if (!escolhido || emNuvem > local.em) escolhido = data.dados as Estado;
+        const nuvem = !error && data ? migrar(data.dados as Estado) : null;
+        if (nuvem) {
+          const emNuvem = new Date(data!.atualizado_em).getTime();
+          if (!escolhido || emNuvem > local.em) escolhido = nuvem;
         }
         if (escolhido && !error && (!data || new Date(data.atualizado_em).getTime() < local.em)) sujo.current = true; // aparelho mais novo: envia
         setEstado(escolhido);
