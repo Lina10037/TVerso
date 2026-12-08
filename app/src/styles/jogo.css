@@ -489,3 +489,4 @@
 .landing__rodape { display: flex; flex-direction: column; align-items: center; gap: 10px; }
 @media (max-width: 900px) { .mosaico { grid-template-columns: repeat(2, 1fr); } .mosaico__titulo { grid-column: span 2; min-height: auto !important; } }
 @media (max-width: 520px) { .mosaico { grid-template-columns: 1fr; } .mosaico__titulo { grid-column: auto; } }
+.faixa-talentos__numeros { grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 16px; }
