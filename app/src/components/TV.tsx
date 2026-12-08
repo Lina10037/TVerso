@@ -5,6 +5,7 @@ import { ANUNCIO } from '../jogo/anuncios';
 import { diaSemana, itemNoMinuto, temAberta, temCabo } from '../jogo/motor';
 import { duracaoTexto, hhmm } from '../jogo/tempo';
 import LogoEmissora from './LogoEmissora';
+import { chiado as somChiado, silenciarTV, tocarAmbiente, volumeDaTV, type Ambiente } from '../jogo/som';
 
 type TipoTV = 'aberta' | 'cabo';
 type Tela = 'canal' | 'menu' | 'guia' | 'noticias' | 'loja';
@@ -39,8 +40,11 @@ export default function TV({ estado }: { estado: Estado }) {
   };
   const regiao = REGIOES.find((r) => r.id === estado.regiao)?.nome;
 
+  useEffect(() => () => silenciarTV(), []);
+  useEffect(() => { volumeDaTV(volume / 10); }, [volume]);
   useEffect(() => {
     if (!chiado) return;
+    somChiado();
     const t = window.setTimeout(() => setChiado(false), 350);
     return () => window.clearTimeout(t);
   }, [chiado]);
@@ -65,6 +69,11 @@ export default function TV({ estado }: { estado: Estado }) {
   const prox = canal && pos ? itemNoMinuto(estado, canal, d, pos.fim) : null;
   const proxTexto = prox ? (prox.it.tipo === 'prog' && prox.p ? `${prox.p.titulo} às ${hhmm(prox.ini)}` : prox.it.tipo === 'intervalo' ? `intervalo às ${hhmm(prox.ini)}` : `programação local às ${hhmm(prox.ini)}`) : null;
   const progresso = pos ? ((m - pos.ini + 1) / pos.it.dur) * 100 : 0;
+
+  const ambiente: Ambiente = chiado || tela !== 'canal' || !canal || volume === 0 ? 'nada'
+    : pos?.it.tipo === 'intervalo' ? 'intervalo'
+    : pos?.it.tipo === 'prog' && pos.p ? pos.p.genero : 'local';
+  useEffect(() => { tocarAmbiente(ambiente); }, [ambiente]);
 
   let conteudo;
   if (chiado) conteudo = <div className="tv__chiado" />;
@@ -142,7 +151,7 @@ export default function TV({ estado }: { estado: Estado }) {
         <strong className="tv__titulo">{pos.p.titulo}</strong>
         <small>
           {g.nome}
-          {pos.p.formato === 'serie' && ` · Ep. ${Math.max(1, Math.min(pos.item.episodio - 1, pos.p.episodios))}/${pos.p.episodios}`}
+          {pos.p.formato === 'serie' && ` · Ep. ${pos.tr.ep ?? Math.max(1, Math.min(pos.item.episodio - 1, pos.p.episodios))}/${pos.p.episodios}`}
           {` · ${hhmm(pos.ini)}–${hhmm(pos.fim)} (${duracaoTexto(pos.it.dur)})`}
         </small>
         <span className="tv__progresso"><i style={{ width: `${progresso}%` }} /></span>

@@ -55,13 +55,15 @@ export default function Financas() {
               <button className="botao botao--principal" disabled={!eu.contratoCabo} onClick={() => setMsg(agir(campanhaAssinantes))}>{dinheiro(custoCampanha(estado))}</button>
             </div>
           )}
-          <div className="acao-inv">
+          {estado.modo === 'multi' ? (
+            <div className="acao-inv"><div><strong>🏦 Empréstimo bancário</strong><small>No multiplayer o banco ainda não abriu: o caixa fica no servidor e só cresce com o resultado da emissora.</small></div></div>
+          ) : <div className="acao-inv">
             <div><strong>🏦 Empréstimo bancário</strong><small>Até {dinheiro(5 * passoEmprestimo(estado))}. Juros de 2% por semana.</small></div>
             <div className="botoes-linha">
               <button className="botao botao--fantasma" onClick={() => setMsg(agir((e) => emprestimo(e, passoEmprestimo(e))))}>Pegar {dinheiro(passoEmprestimo(estado))}</button>
               <button className="botao botao--fantasma" disabled={eu.emprestimo <= 0} onClick={() => setMsg(agir((e) => emprestimo(e, -passoEmprestimo(e))))}>Pagar {dinheiro(passoEmprestimo(estado))}</button>
             </div>
-          </div>
+          </div>}
         </section>
       </div>
 

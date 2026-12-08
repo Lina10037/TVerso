@@ -6,6 +6,8 @@ import { supabase, traduzirErro } from '../../services/supabase';
 import { avaliar, novaProducao, type Producao } from '../../jogo/producao';
 import { porId } from '../../jogo/talentos';
 import type { GeneroId } from '../../jogo/tipos';
+import { jogadorDe } from '../../jogo/motor';
+import { criarNoEstudio, excluirDoEstudio, lancarNaEmissora, pilotoNoEstudio, salvarNoEstudio } from '../../jogo/estudio';
 import {
   aceitarOfertaProducao, criarProducao, excluirProducao, fundarProdutora, oferecerProducao, produzirPiloto, recusarOfertaProducao, salvarProducao,
 } from '../../jogo/produtoraSingle';
@@ -14,7 +16,9 @@ export interface ProdutoraInfo { nome: string; cor: string; logo?: string; caixa
 export interface Oferta { id: string; producaoId: string; titulo: string; comprador: string; valorEpisodio: number; episodios: number; expira?: string }
 
 export interface Fonte {
-  modo: 'single' | 'multi';
+  modo: 'single' | 'multi' | 'estudio';
+  /** talentos do elenco fixo (estúdio da emissora): não cobram cachê */
+  contratados?: string[];
   carregando: boolean;
   produtora: ProdutoraInfo | null;
   producoes: Producao[];
@@ -64,6 +68,34 @@ function useFonteSingle(): Fonte {
     oferecer: (id) => rodar((x) => oferecerProducao(x, id)),
     aceitar: (id) => rodar((x) => aceitarOfertaProducao(x, id)),
     recusar: (id) => rodar((x) => { recusarOfertaProducao(x, id); }),
+    recarregar: () => {},
+  };
+}
+
+// ---------- estúdio da emissora (CEO da Rede) ----------
+function useFonteEstudio(): Fonte {
+  const { estado, agir, pronto } = useJogo();
+  const eu = estado?.canais.some((c) => c.jogador) ? jogadorDe(estado) : null;
+  const rodar = async (fn: Parameters<typeof agir>[0]) => agir(fn);
+  return {
+    modo: 'estudio',
+    carregando: !pronto,
+    produtora: eu ? { nome: eu.nome, cor: eu.cor, logo: eu.logo, caixa: eu.caixa, prestigio: eu.prestigio } : null,
+    producoes: estado?.estudio || [],
+    contratados: (eu?.contratados || []).map((k) => k.talento),
+    ofertas: [],
+    fundar: async () => 'Funde sua emissora primeiro.',
+    criar: async (genero) => {
+      let id: string | undefined;
+      const erro = agir((x) => { id = criarNoEstudio(x, genero); });
+      return erro ? { erro } : { id };
+    },
+    salvar: (p) => rodar((x) => salvarNoEstudio(x, p)),
+    excluir: (id) => rodar((x) => excluirDoEstudio(x, id)),
+    produzirPiloto: (id) => rodar((x) => pilotoNoEstudio(x, id)),
+    oferecer: (id) => rodar((x) => lancarNaEmissora(x, id)),
+    aceitar: async () => null,
+    recusar: async () => null,
     recarregar: () => {},
   };
 }
@@ -168,8 +200,13 @@ function useFonteMulti(): Fonte {
   };
 }
 
-export function FonteProvider({ modo, children }: { modo: 'single' | 'multi'; children: ReactNode }) {
+export function FonteProvider({ modo, children }: { modo: 'single' | 'multi' | 'estudio'; children: ReactNode }) {
+  if (modo === 'estudio') return <FonteEstudio>{children}</FonteEstudio>;
   return modo === 'multi' ? <FonteMulti>{children}</FonteMulti> : <FonteSingle>{children}</FonteSingle>;
+}
+function FonteEstudio({ children }: { children: ReactNode }) {
+  const f = useFonteEstudio();
+  return <Ctx.Provider value={f}>{children}</Ctx.Provider>;
 }
 function FonteSingle({ children }: { children: ReactNode }) {
   const f = useFonteSingle();

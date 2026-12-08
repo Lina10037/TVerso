@@ -7,9 +7,9 @@
 | **1.5 — Emissora jogável** ✅ | CEO da Rede contra a máquina: relógio, grade, mercado, audiência, patrocínios, finanças, TV ao vivo (docs/11) |
 | **1.6 — Implantação** ✅ | Modos single/multi, região, aberta/cabo/dupla, logo própria, emissora nasce fora do ar (concessão, transmissor, operadora), TV com controle remoto e menu (docs/12) |
 | **2 — Servidor e contas** ✅ (beta) | Supabase: login com usuário e senha, emissora online, implantação online (concessão, transmissor, operadora) e mundo por região |
-| 2b — Multiplayer jogável | Grade, mercado, relógio global e audiência calculados no servidor |
-| 3 — Talentos | Banco de talentos fictícios com reputação, aceite/recusa/contraproposta |
-| 4 — Produção | Assistente de produção com roteiro, ficha técnica, elenco, orçamento, mídia |
+| **2b — Multiplayer jogável** ✅ (beta) | Emissora online com grade, mercado, estúdio, talentos e audiência disputada com as emissoras dos outros jogadores da região (script 005) |
+| **3 — Talentos** ✅ | Banco de talentos com fama e talento; aceite, recusa e contraproposta; elenco fixo da emissora com salário |
+| **4 — Produção** ✅ | Assistente de produção (produtora e estúdio próprio da emissora) com roteiro, ficha técnica, elenco, orçamento e pôster |
 | 5 — Roteirista IA | Contratação de roteirista e geração de roteiro |
 | 6 — Licenciamento | Acordos entre empresas: taxa de licenciamento, período, território, royalties, mínimo garantido, exclusividade |
 | 7 — Avaliação | Críticas por critério, votos do público, nota técnica |
@@ -19,5 +19,6 @@
 | 11 — Figurinhas | Criação e venda de figurinhas para robôs e jogadores, álbuns |
 | 12 — Tecnologia | Árvore de pesquisa (digital, HD, 4K, estúdio virtual, Live Web…) |
 | 13 — Expansão | Emissora abre novos canais e rede própria (com sócios/amigos) |
-| 14 — Portal e prêmios | Notícias, entrevistas, prêmios anuais |
+| 14 — Portal e prêmios | ✅ Tapete Vermelho (premiação mensal). Falta: portal de notícias, entrevistas |
+| — Som ✅ | Música de fundo, som de cada gênero na TV e chiado ao trocar de canal |
 | 15 — Polimento e APK | Balanceamento, notificações, APK pelo GitHub Actions |

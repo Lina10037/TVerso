@@ -40,6 +40,8 @@ export interface Producao {
   valorEpisodio?: number;
   programaId?: string; // programa criado na emissora compradora (single)
   audiencia?: { soma: number; n: number };
+  /** cachês combinados em contraproposta (talento → R$ por episódio) */
+  caches?: Record<string, number>;
 }
 
 /** Gênero do programa → especialidade que mais combina no elenco. */
@@ -66,7 +68,7 @@ export const palavras = (texto: string) => (texto.trim() ? texto.trim().split(/\
 
 /** Custo de produção de um episódio (cachês + produção). */
 export function custoEpisodio(p: Producao) {
-  const cache = (id?: string) => (id ? porId(id)?.cache || 0 : 0);
+  const cache = (id?: string) => (id ? p.caches?.[id] ?? porId(id)?.cache ?? 0 : 0);
   const elenco = p.personagens.reduce((t, c) => t + cache(c.atorId), 0);
   const equipe = cache(p.diretorId) + (p.roteiroAuto ? cache(p.roteiristaId) : 0);
   const producao = p.duracao * 2500 + p.cenarios.filter((c) => c.trim()).length * 12000 + [0, 20000, 70000, 160000][p.efeitos] + p.locacoes * 30000;
@@ -110,11 +112,17 @@ export function avaliar(p: Producao): Avaliacao {
   return { qualidade, partes };
 }
 
-/** Um talento aceita trabalhar com você? Depende do prestígio da sua empresa e do cachê. */
-export function respostaTalento(t: Talento, prestigio: number): { aceita: boolean; motivo: string } {
+/** Resposta de um talento: aceita, recusa ou faz contraproposta (pede um cachê maior). Depende do prestígio da empresa. */
+export function respostaTalento(t: Talento, prestigio: number): { aceita: boolean; motivo: string; contra?: number } {
   const exige = t.fama * 0.75; // estrelas exigem empresas de prestígio
-  if (prestigio + 15 < exige) {
+  const falta = exige - 15 - prestigio;
+  if (falta > 15) {
     return { aceita: false, motivo: `${t.nome} recusou: só trabalha com empresas de mais prestígio (precisa de ~${Math.round(exige - 15)}, você tem ${Math.round(prestigio)}).` };
+  }
+  if (falta > 0 || (t.fama >= 60 && prestigio < t.fama)) {
+    // quase lá: aceita, mas cobrando mais
+    const contra = Math.round((t.cache * (1.25 + Math.max(0, falta) / 30)) / 500) * 500;
+    return { aceita: false, contra, motivo: `${t.nome} fez uma contraproposta: ${dinheiro(contra)} por episódio (o cachê normal é ${dinheiro(t.cache)}).` };
   }
   return { aceita: true, motivo: `${t.nome} aceitou o papel por ${dinheiro(t.cache)} por episódio.` };
 }

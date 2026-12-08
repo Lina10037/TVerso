@@ -4,6 +4,9 @@ import Logo from './Logo';
 import { FUNCOES, MENU_COMUM, type ItemMenu } from '../modules/comum/funcoes';
 import type { Sessao } from '../services/sessao';
 import Relogio from '../modules/rede/Relogio';
+import BotaoSom from './BotaoSom';
+import { useJogo } from '../jogo/JogoContext';
+import { nomeDoMes } from '../jogo/premios';
 
 interface Props {
   sessao: Sessao;
@@ -17,6 +20,8 @@ export default function Painel({ sessao, onSair, onTrocarModo }: Props) {
   const navigate = useNavigate();
   const location = useLocation();
 
+  const { estado } = useJogo();
+  const cerimonia = estado?.cerimoniaNova && !location.pathname.endsWith('/tapete-vermelho') ? estado.cerimoniaNova : null;
   const itemAtual = [...funcao.menu, ...MENU_COMUM].find((i) => location.pathname.endsWith(`/${i.slug}`));
 
   const link = (item: ItemMenu) => (
@@ -82,6 +87,7 @@ export default function Painel({ sessao, onSair, onTrocarModo }: Props) {
             <small>Single player · {funcao.nome}</small>
             <h1>{itemAtual ? itemAtual.nome : 'Início'}</h1>
           </div>
+          <BotaoSom />
           <button className="troca-modo" onClick={onTrocarModo} title="Trocar para o multiplayer">🕹️ Single <span>⇄</span> 🌍 Multi</button>
           {sessao.funcao === 'rede' || sessao.funcao === 'produtora' ? (
             <Relogio />
@@ -93,6 +99,13 @@ export default function Painel({ sessao, onSair, onTrocarModo }: Props) {
           )}
         </header>
         <main className="principal">
+          {cerimonia && (
+            <button className="aviso-cerimonia" onClick={() => navigate('/painel/tapete-vermelho')}>
+              <span>🏆</span>
+              <b>Tapete Vermelho de {nomeDoMes(cerimonia)}</b>
+              <small>A cerimônia aconteceu! Toque para assistir e ver quem ganhou.</small>
+            </button>
+          )}
           <Outlet context={{ sessao }} />
         </main>
       </div>

@@ -88,3 +88,25 @@ Ligar as outras funções a este mundo:
 - Cada anúncio tem **duração real** (15s, 30s, 60s...), **receita** (pela audiência do momento) e **atenção**: anúncio chato faz o público trocar de canal. Acima de 12 min de comerciais por hora a audiência cai.
 - **Contratos são por anunciante**: coloque um anúncio dele na faixa do contrato. Cada exibição com a audiência mínima conta para o contrato.
 - Saves antigos são convertidos automaticamente para a grade por hora.
+
+## Atualização: episódios, som, Tapete Vermelho, estúdio e talentos
+
+**Episódios.** Em cada horário de série dá para escolher o episódio (ou deixar "próximo da sequência") e quantos passam seguidos.
+Episódios curtos (até 30 min, como sitcoms e desenhos de 23 min) entram sozinhos em **sessão dupla** ou **tripla** para completar a hora com intervalos. Até 6 seguidos (maratona, pode ocupar mais de uma hora). Reprisar um episódio já exibido cansa um pouco mais o público.
+
+**Som.** Botão 🔊 no topo: música de fundo e sons da TV, cada um com volume. Cada gênero tem seu som (ação: tiros, explosões e correria; terror: coração e rangidos; sitcom e humor: risadas; esporte: torcida e apito; novela e drama: cordas; telejornal: vinheta e teclado; infantil: xilofone; documentário: vento e pássaros…). Trocar de canal faz o chiado. O volume do controle da TV vale para os sons.
+
+**Tapete Vermelho (todo mês).** O jogo soma qualidade e audiência de cada programa no mês. Na virada do mês acontece a cerimônia, com 4 indicados por categoria: Novela, Série, Filme exibido, Entretenimento, Telejornal, Atriz, Ator, Direção, Roteiro, Apresentador(a) e Emissora do Mês. Vencer dá prestígio (+2, emissora do mês +4) e o programa premiado ganha até +12% de audiência. Os troféus ficam no Perfil do jogador e no cartão de cada talento (🏆 ×N).
+
+**Talentos (fase 3).** Estrelas exigem prestígio. Perto do exigido, o talento faz **contraproposta** (cachê maior); longe, recusa. A emissora pode ter até 8 talentos no **elenco fixo** (salário semanal = 3 cachês): eles não cobram cachê no estúdio, apresentadores dão +6% aos programas da casa e estrelas (fama 70+) dão prestígio toda semana. Demitir custa 2 salários.
+
+**Estúdio próprio (fase 4).** A emissora cria originais como a produtora: ideia, roteiro, elenco, direção, piloto. Ao lançar, paga os episódios que faltam (programa da casa paga por exibição) e o programa vai direto para o acervo, podendo reprisar 3 vezes.
+
+## Multiplayer (fase 2b, beta)
+
+- O jogo do multiplayer é o mesmo do single, mas **sem robôs**: os rivais são as emissoras dos outros jogadores da sua região.
+- Cada aparelho simula a própria emissora em tempo real e **publica a grade** no servidor. A audiência é disputada com a grade publicada dos outros, minuto a minuto.
+- O **caixa fica no servidor**. A cada ~45 s o aparelho envia o resultado e o servidor aceita até R$ 6 milhões de lucro por hora (proporcional à região). Fora do ar não há lucro.
+- Concessão, transmissor e operadora são comprados no servidor (quem compra primeiro leva). Para **entrar no ar** o servidor confere a implantação e a grade (84 h).
+- Produções compradas de outros jogadores (aba Pilotos) entram sozinhas no acervo.
+- Ainda sem empréstimos no multiplayer. Precisa do script `backend/database/005_multiplayer.sql`.

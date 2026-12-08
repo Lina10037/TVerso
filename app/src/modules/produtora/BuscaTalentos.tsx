@@ -1,3 +1,5 @@
+import { useJogo } from '../../jogo/JogoContext';
+import { nomeDoMes, trofeusDoTalento } from '../../jogo/premios';
 import { useMemo, useState } from 'react';
 import { dinheiro } from '../../jogo/dados';
 import { CATEGORIAS, ESPECIALIDADES, buscarTalentos, type CategoriaTalento, type Especialidade, type Talento } from '../../jogo/talentos';
@@ -14,13 +16,14 @@ interface Props {
 
 export function CartaoTalento({ t, acao, prestigio }: { t: Talento; acao?: React.ReactNode; prestigio?: number }) {
   const longe = prestigio !== undefined && prestigio + 15 < t.fama * 0.75;
+  const trofeus = trofeusDoTalento(useJogo().estado, t.id);
   return (
     <div className="talento">
       <span className="talento__avatar" style={{ background: `hsl(${(t.nome.charCodeAt(0) * 37) % 360} 55% 40%)` }}>
         {t.nome.split(' ').map((x) => x[0]).join('')}
       </span>
       <div className="talento__info">
-        <strong>{t.nome}</strong>
+        <strong>{t.nome}{trofeus.length > 0 && <em className="selo-mini" title={trofeus.map((x) => `${x.cat.nome} (${nomeDoMes(x.cer.mes)})`).join('\n')}>🏆 ×{trofeus.length}</em>}</strong>
         <small>{CATEGORIAS[t.categoria].nome} · {t.idade} anos · {t.especialidades.map((e) => ESPECIALIDADES[e]).join(', ')}</small>
         <div className="talento__barras">
           <span title="Fama">⭐ <i style={{ width: `${t.fama}%` }} /></span>

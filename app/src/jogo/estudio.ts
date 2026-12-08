@@ -1,0 +1,114 @@
+// Fase 3 e 4 para a emissora do jogador: elenco fixo (talentos contratados) e estúdio próprio (originais com roteiro).
+import { GENEROS, dinheiro } from './dados';
+import { jogadorDe, lancar, noticiar } from './motor';
+import { avaliar, custoEpisodio, novaProducao, respostaTalento, type Producao } from './producao';
+import { porId } from './talentos';
+import type { Estado, GeneroId, Programa } from './tipos';
+
+const novoId = (e: Estado, prefixo: string) => `${prefixo}${++e.seq}`;
+/** Salário semanal de quem entra no elenco fixo: 3 cachês de episódio. */
+export const salarioDe = (cache: number) => Math.round((cache * 3) / 1000) * 1000;
+export const MAX_ELENCO = 8;
+
+// ---------- elenco fixo ----------
+/** Tenta contratar um talento para o elenco fixo. aceitarContra = aceita a contraproposta, se houver. */
+export function contratarTalento(e: Estado, id: string, aceitarContra = false): { erro?: string; contra?: number; msg?: string } {
+  const eu = jogadorDe(e);
+  const t = porId(id);
+  if (!t) return { erro: 'Talento não encontrado.' };
+  eu.contratados = eu.contratados || [];
+  if (eu.contratados.some((k) => k.talento === id)) return { erro: `${t.nome} já é do seu elenco.` };
+  if (eu.contratados.length >= MAX_ELENCO) return { erro: `O elenco fixo tem no máximo ${MAX_ELENCO} pessoas.` };
+  const r = respostaTalento(t, eu.prestigio);
+  let cache = t.cache;
+  if (r.contra) {
+    if (!aceitarContra) return { contra: r.contra, msg: r.motivo };
+    cache = r.contra;
+  } else if (!r.aceita) return { erro: r.motivo };
+  const salario = salarioDe(cache);
+  if (eu.caixa < salario) return { erro: `Caixa insuficiente: a primeira semana custa ${dinheiro(salario)}.` };
+  lancar(eu, 'producao', -salario); // primeira semana adiantada
+  eu.contratados.push({ talento: id, salario, desde: e.dia });
+  noticiar(e, `${t.nome} assinou com a ${eu.nome}! Salário de ${dinheiro(salario)} por semana.`, 'bom');
+  return { msg: `${t.nome} contratado(a)!` };
+}
+
+export function demitirTalento(e: Estado, id: string): string | null {
+  const eu = jogadorDe(e);
+  const k = eu.contratados?.find((x) => x.talento === id);
+  if (!k) return 'Talento não está no elenco.';
+  const multa = k.salario * 2;
+  lancar(eu, 'multas', -multa);
+  eu.contratados = eu.contratados!.filter((x) => x.talento !== id);
+  noticiar(e, `${porId(id)?.nome} deixou a ${eu.nome}. Rescisão de ${dinheiro(multa)}.`, 'info');
+  return null;
+}
+
+// ---------- estúdio próprio ----------
+export function criarNoEstudio(e: Estado, genero: GeneroId) {
+  const p = novaProducao(novoId(e, 'est'), genero);
+  e.estudio = [...(e.estudio || []), p];
+  return p.id;
+}
+
+export function salvarNoEstudio(e: Estado, p: Producao): string | null {
+  const lista = e.estudio || [];
+  const i = lista.findIndex((x) => x.id === p.id);
+  if (i < 0) return 'Produção não encontrada.';
+  if (lista[i].status !== 'rascunho') return 'Só dá para editar rascunhos.';
+  lista[i] = p;
+  return null;
+}
+
+export function excluirDoEstudio(e: Estado, id: string): string | null {
+  const p = e.estudio?.find((x) => x.id === id);
+  if (!p) return 'Produção não encontrada.';
+  if (p.status === 'vendida') return 'Produções lançadas não podem ser apagadas.';
+  e.estudio = e.estudio!.filter((x) => x.id !== id);
+  return null;
+}
+
+export function pilotoNoEstudio(e: Estado, id: string): string | null {
+  const p = e.estudio?.find((x) => x.id === id);
+  const eu = jogadorDe(e);
+  if (!p) return 'Produção não encontrada.';
+  if (p.status !== 'rascunho') return 'O piloto já foi produzido.';
+  if (!p.titulo.trim()) return 'Dê um título à produção.';
+  if (!p.roteiro.trim()) return 'Escreva ou encomende o roteiro do piloto.';
+  if (!p.personagens.some((c) => c.atorId) && GENEROS[p.genero].formato !== 'casa') return 'Contrate pelo menos um ator.';
+  if (!p.diretorId) return 'Contrate um diretor.';
+  const custo = custoEpisodio(p);
+  if (eu.caixa < custo) return `Caixa insuficiente: o piloto custa ${dinheiro(custo)}.`;
+  lancar(eu, 'producao', -custo);
+  p.custoEpisodio = custo;
+  p.qualidade = avaliar(p).qualidade;
+  p.status = 'piloto';
+  noticiar(e, `Piloto de "${p.titulo}" pronto no estúdio da ${eu.nome}! Nota técnica ${p.qualidade}.`, 'bom');
+  return null;
+}
+
+/** Lança a produção na emissora: vira programa do acervo. Séries/filmes pagam os episódios que faltam; programas da casa pagam por exibição. */
+export function lancarNaEmissora(e: Estado, id: string): string | null {
+  const p = e.estudio?.find((x) => x.id === id);
+  const eu = jogadorDe(e);
+  if (!p) return 'Produção não encontrada.';
+  if (p.status !== 'piloto') return 'Produza o piloto primeiro.';
+  const g = GENEROS[p.genero];
+  const custo = p.custoEpisodio || custoEpisodio(p);
+  const resto = g.formato === 'casa' ? 0 : custo * Math.max(0, p.episodios - 1);
+  if (eu.caixa < resto) return `Caixa insuficiente: faltam ${dinheiro(resto)} para produzir os outros episódios.`;
+  if (resto) lancar(eu, 'producao', -resto);
+  const prog: Programa = {
+    id: novoId(e, 'po'), titulo: p.titulo, genero: p.genero, formato: g.formato, qualidade: p.qualidade || 40,
+    ano: new Date(e.dia * 86_400_000).getUTCFullYear(), duracao: p.duracao,
+    episodios: g.formato === 'casa' ? 0 : p.episodios, exibicoes: g.formato === 'casa' ? -1 : p.episodios * 3,
+    classificacao: p.classificacao, preco: g.formato === 'casa' ? custo : 0, producaoId: p.id,
+  };
+  e.programas[prog.id] = prog;
+  eu.acervo.push({ programaId: prog.id, restantes: prog.exibicoes, episodio: 1, frescor: 1, exibidos: 0 });
+  p.status = 'vendida';
+  p.comprador = eu.nome;
+  p.programaId = prog.id;
+  noticiar(e, `"${p.titulo}", produção original da ${eu.nome}, entrou no acervo. Coloque na grade!`, 'bom');
+  return null;
+}

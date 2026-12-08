@@ -36,6 +36,7 @@ export interface Programa {
   classificacao: number; // 0 (livre), 10, 12, 14, 16, 18
   preco: number; // filme/série: licença; casa: custo por exibição
   producaoId?: string; // criado por uma produtora do jogador
+  premios?: number; // troféus do Tapete Vermelho
 }
 
 export interface ItemAcervo {
@@ -54,7 +55,7 @@ export interface Intervalo {
 
 /** Espaço de uma hora na grade: um programa (com seus intervalos) ou uma hora de anúncios em blocos. */
 export type Slot =
-  | { tipo: 'programa'; p: string; intervalos: Intervalo[] }
+  | { tipo: 'programa'; p: string; intervalos: Intervalo[]; /** episódio fixo (sem: segue a sequência) */ ep?: number; /** episódios seguidos (sessão dupla, maratona) */ eps?: number }
   | { tipo: 'anuncios'; anuncios: string[] };
 
 /** (versão 3, usado só para converter saves antigos)
@@ -89,6 +90,12 @@ export type Categoria =
 
 export interface Canal {
   id: string;
+  /** elenco fixo contratado pela emissora (fase 3) */
+  contratados?: { talento: string; salario: number; desde: number }[];
+  /** emissora de outro jogador (multiplayer): só a grade publicada, sem decisões locais */
+  remoto?: boolean;
+  /** dono (usuário) no multiplayer */
+  donoNome?: string;
   nome: string;
   cor: string;
   tipo: TipoEmissora;
@@ -175,6 +182,16 @@ export interface Estado {
   /** função Produtora no single */
   produtora?: ProdutoraSingle;
   producoes?: import('./producao').Producao[];
+  /** Audiência do mês corrente (para a premiação) */
+  mes?: import('./premios').MesCorrente;
+  /** Cerimônias do Tapete Vermelho (mais recente primeiro) */
+  premios?: import('./premios').Cerimonia[];
+  /** Mês da cerimônia que o jogador ainda não assistiu */
+  cerimoniaNova?: string;
+  /** Produções do estúdio próprio da emissora do jogador (fase 4) */
+  estudio?: import('./producao').Producao[];
+  /** Multiplayer: emissora no servidor e caixa confirmado por ele */
+  online?: { id: string; caixaBase: number; importados?: string[] };
   ofertasProd?: OfertaProducao[];
 }
 

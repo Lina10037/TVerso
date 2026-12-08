@@ -7,16 +7,20 @@ import Mercado from '../rede/Mercado';
 import Publicidade from '../rede/Publicidade';
 import Audiencia from '../rede/Audiencia';
 import Financas from '../rede/Financas';
+import Estudio from '../rede/Estudio';
+import Talentos from '../rede/Talentos';
 import Ranking from './Ranking';
+import TapeteVermelho from './TapeteVermelho';
+import Perfil from './Perfil';
 import AreaProdutora, { type SecaoProdutora } from '../produtora/AreaProdutora';
 import { FonteProvider } from '../produtora/fonte';
 import { useNavigate } from 'react-router-dom';
 
 /** Seções que já funcionam, por função. */
 const PRONTAS: Partial<Record<FuncaoId, Record<string, ComponentType>>> = {
-  rede: { grade: Grade, mercado: Mercado, publicidade: Publicidade, audiencia: Audiencia, financas: Financas },
+  rede: { grade: Grade, mercado: Mercado, publicidade: Publicidade, audiencia: Audiencia, financas: Financas, estudio: Estudio, talentos: Talentos },
 };
-const COMUNS: Record<string, ComponentType> = { ranking: Ranking };
+const COMUNS: Record<string, ComponentType> = { ranking: Ranking, 'tapete-vermelho': TapeteVermelho, perfil: Perfil };
 const SECOES_PRODUTORA: SecaoProdutora[] = ['nova', 'producoes', 'roteirista', 'elenco', 'pitches', 'negociacoes', 'financas'];
 
 export default function Secao() {

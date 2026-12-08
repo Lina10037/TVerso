@@ -4,7 +4,7 @@ import { useJogo } from '../../jogo/JogoContext';
 import { DIAS, DIAS_LONGO, FAIXAS, GENEROS, dinheiro, faixaDaHora } from '../../jogo/dados';
 import { ANUNCIO, SPOTS, TELEVENDAS, minutosDe, segundosDe, segundosTexto, type Anuncio } from '../../jogo/anuncios';
 import {
-  DIA_MIN, adicionarAnuncio, adicionarIntervalo, colocarAnuncios, colocarPrograma, copiarDia, diaSemana, duracaoSlot, encaixe,
+  DIA_MIN, adicionarAnuncio, ajustarEpisodios, conteudoSlot, sessaoSugerida, adicionarIntervalo, colocarAnuncios, colocarPrograma, copiarDia, diaSemana, duracaoSlot, encaixe,
   horasDoSlot, jogadorDe, limparDia, limparHora, linhaDoDia, montarGradeAuto, moverIntervalo, ocupadaPor, removerAnuncio,
   removerIntervalo, violaClassificacao,
 } from '../../jogo/motor';
@@ -109,8 +109,7 @@ export default function Grade() {
             <span className="bloco-grade__txt">
               <strong>{p.titulo}{noAr && <em className="no-ar">● NO AR</em>}</strong>
               <small>
-                {g.nome} · conteúdo {duracaoTexto(p.duracao)} + {minAn} min de anúncios · Q{p.qualidade}
-                {p.formato === 'serie' && ` · ep. ${item.episodio}/${p.episodios}`}
+                {g.nome} · conteúdo {duracaoTexto(conteudoSlot(estado, slot))} + {minAn} min de anúncios · Q{p.qualidade}
                 {p.formato === 'filme' && ` · ${item.restantes} exib.`}
                 {p.formato === 'casa' && ` · ${dinheiro(p.preco)}/exib.`}
                 {sobra >= 3 && ` · ${sobra} min livres no fim`}
@@ -118,6 +117,26 @@ export default function Grade() {
             </span>
             {violaClassificacao(eu, p, h) ? <em className="multa">⚠️ multa</em> : <Estrelas n={encaixe(estado, eu, p, item, h)} />}
           </div>
+          {p.formato === 'serie' && (() => {
+            const n = slot.eps || 1;
+            const primeiro = slot.ep || item.episodio;
+            return (
+              <div className="episodios">
+                <label>🎞️ Episódio
+                  <select value={slot.ep ?? 0} onChange={(ev) => fazer((e) => ajustarEpisodios(e, jogadorDe(e), dia, h, { ep: Number(ev.target.value) || null }))}>
+                    <option value={0}>Próximo da sequência (ep. {item.episodio})</option>
+                    {Array.from({ length: p.episodios }, (_, i) => i + 1).map((k) => <option key={k} value={k}>Ep. {k}{k < item.episodio ? ' (reprise)' : ''}</option>)}
+                  </select>
+                </label>
+                <span className="episodios__seguidos">
+                  <button disabled={n <= 1} onClick={() => fazer((e) => ajustarEpisodios(e, jogadorDe(e), dia, h, { eps: n - 1 }))}>−</button>
+                  <b>{n === 1 ? '1 episódio' : n === 2 ? 'Sessão dupla' : n === 3 ? 'Sessão tripla' : `Maratona ${n} eps`}</b>
+                  <button disabled={n >= 6} onClick={() => fazer((e) => ajustarEpisodios(e, jogadorDe(e), dia, h, { eps: n + 1 }))}>＋</button>
+                </span>
+                <small>{n > 1 ? `eps. ${primeiro}–${Math.min(p.episodios, primeiro + n - 1)} de ${p.episodios}` : `ep. ${primeiro} de ${p.episodios}`}</small>
+              </div>
+            );
+          })()}
           <div className="blocos">
             {slot.intervalos.length === 0 && <small className="dica">Sem intervalos: não rende comerciais.</small>}
             {slot.intervalos.map((iv, i) => (
@@ -178,6 +197,7 @@ export default function Grade() {
 
       <p className="dica">
         Cada programa começa na hora escolhida. Os <b>intervalos</b> interrompem o programa, passam os anúncios e ele volta de onde parou, sem mudar o roteiro.
+        Séries com episódios curtos (como sitcoms e desenhos de 23 min) entram em <b>sessão dupla</b> ou tripla para completar a hora; você pode escolher o episódio e quantos passam seguidos.
         Uma <b>hora de anúncios</b> recebe blocos (cada bloco é um anúncio) até completar 60 min. Cada anúncio rende dinheiro, mas os chatos espantam o público; acima de 12 min por hora, a audiência cai.
         {eu.acervo.length < 6 && <> Seu acervo está pequeno: <Link className="link" to="/painel/mercado">compre programas no Mercado</Link>.</>}
       </p>
@@ -207,7 +227,7 @@ export default function Grade() {
                         <span className="opcao__txt">
                           <strong>{p.titulo}</strong>
                           <small>
-                            {g.nome} · {duracaoTexto(p.duracao)} · ocupa {Math.max(1, Math.ceil(p.duracao / 60))}h · Q{p.qualidade} · {p.classificacao === 0 ? 'Livre' : `${p.classificacao} anos`}
+                            {g.nome} · {sessaoSugerida(p) > 1 ? `${sessaoSugerida(p)} eps de ${p.duracao} min (sessão ${sessaoSugerida(p) === 2 ? 'dupla' : 'tripla'})` : duracaoTexto(p.duracao)} · ocupa {Math.max(1, Math.ceil((p.duracao * sessaoSugerida(p)) / 60))}h · Q{p.qualidade} · {p.classificacao === 0 ? 'Livre' : `${p.classificacao} anos`}
                             {p.formato === 'serie' && ` · ep. ${item.episodio}/${p.episodios}`}
                             {p.formato === 'filme' && ` · ${item.restantes} exib. · frescor ${Math.round(item.frescor * 100)}%`}
                             {p.formato === 'casa' && ` · ${dinheiro(p.preco)}/exib.`}
@@ -226,13 +246,13 @@ export default function Grade() {
               const p = estado.programas[s.p];
               return (
                 <div className="opcoes">
-                  <p className="dica">"{p?.titulo}" tem {duracaoTexto(p?.duracao || 0)} de conteúdo e termina às {hhmm(horaModal * 60 + duracaoSlot(estado, s))}. Em cada intervalo o programa pausa e volta depois dos anúncios.</p>
+                  <p className="dica">"{p?.titulo}" tem {duracaoTexto(conteudoSlot(estado, s))} de conteúdo e termina às {hhmm(horaModal * 60 + duracaoSlot(estado, s))}. Em cada intervalo o programa pausa e volta depois dos anúncios.</p>
                   {s.intervalos.map((iv, i) => (
                     <div key={i} className="intervalo-edit">
                       <div className="linha-input">
                         <strong>⏸ Intervalo {i + 1}</strong>
                         <span>aos {iv.apos} min</span>
-                        <input type="range" min={1} max={Math.max(1, (p?.duracao || 2) - 1)} value={iv.apos} onChange={(ev) => fazer((e) => moverIntervalo(e, jogadorDe(e), dia, horaModal, i, Number(ev.target.value)))} />
+                        <input type="range" min={1} max={Math.max(1, conteudoSlot(estado, s) - 1)} value={iv.apos} onChange={(ev) => fazer((e) => moverIntervalo(e, jogadorDe(e), dia, horaModal, i, Number(ev.target.value)))} />
                         <button className="botao botao--fantasma" onClick={() => fazer((e) => removerIntervalo(jogadorDe(e), dia, horaModal, i))}>✕</button>
                       </div>
                       <div className="blocos">
@@ -248,7 +268,7 @@ export default function Grade() {
                       </div>
                     </div>
                   ))}
-                  <button className="botao botao--fantasma" onClick={() => fazer((e) => adicionarIntervalo(e, jogadorDe(e), dia, horaModal, (p?.duracao || 30) / 2), 'Intervalo adicionado.')}>＋ Novo intervalo</button>
+                  <button className="botao botao--fantasma" onClick={() => fazer((e) => adicionarIntervalo(e, jogadorDe(e), dia, horaModal, conteudoSlot(estado, s) / 2), 'Intervalo adicionado.')}>＋ Novo intervalo</button>
                 </div>
               );
             })()}

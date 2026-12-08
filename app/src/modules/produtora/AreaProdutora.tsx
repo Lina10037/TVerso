@@ -52,7 +52,7 @@ function FundarProdutora() {
   );
 }
 
-function NovaProducao({ onCriada }: { onCriada: (id: string) => void }) {
+export function NovaProducao({ onCriada }: { onCriada: (id: string) => void }) {
   const f = useFonte();
   const [msg, setMsg] = useState<string | null>(null);
   return (
@@ -72,7 +72,7 @@ function NovaProducao({ onCriada }: { onCriada: (id: string) => void }) {
   );
 }
 
-function CartaoProducao({ p, onEditar }: { p: Producao; onEditar: (id: string) => void }) {
+export function CartaoProducao({ p, onEditar }: { p: Producao; onEditar: (id: string) => void }) {
   const f = useFonte();
   const [msg, setMsg] = useState<string | null>(null);
   const g = GENEROS[p.genero];
@@ -86,13 +86,17 @@ function CartaoProducao({ p, onEditar }: { p: Producao; onEditar: (id: string) =
         <span className="selo-status">{NOME_STATUS[p.status]}</span>
         <strong>{p.titulo || 'Sem título'}</strong>
         <small>{g.nome} · {p.episodios} ep. de {duracaoTexto(p.duracao)}{p.qualidade !== undefined && ` · nota ${p.qualidade}`}</small>
-        {p.status === 'vendida' && <small className="pos">Vendida para {p.comprador} · {dinheiro(p.valorEpisodio || 0)}/ep.{media !== null && ` · audiência média ${media.toFixed(1)} pts`}</small>}
+        {p.status === 'vendida' && (f.modo === 'estudio'
+          ? <small className="pos">No acervo da {p.comprador} · produção original</small>
+          : <small className="pos">Vendida para {p.comprador} · {dinheiro(p.valorEpisodio || 0)}/ep.{media !== null && ` · audiência média ${media.toFixed(1)} pts`}</small>)}
         {p.status === 'oferecida' && <small>{ofertas.length ? `📨 ${ofertas.length} proposta(s)!` : 'Aguardando propostas das emissoras…'}</small>}
         {msg && <small className="dica">{msg}</small>}
       </div>
       <div className="cartao-producao__acoes">
         <button className="botao botao--fantasma" onClick={() => onEditar(p.id)}>{p.status === 'rascunho' ? 'Continuar' : 'Ver'}</button>
-        {p.status === 'piloto' && <button className="botao botao--principal" onClick={() => acao(() => f.oferecer(p.id), 'Oferecida às emissoras!')}>Oferecer às emissoras</button>}
+        {p.status === 'piloto' && (f.modo === 'estudio'
+          ? <button className="botao botao--principal" onClick={() => acao(() => f.oferecer(p.id), 'Lançada! Já está no acervo.')}>📺 Lançar na emissora</button>
+          : <button className="botao botao--principal" onClick={() => acao(() => f.oferecer(p.id), 'Oferecida às emissoras!')}>Oferecer às emissoras</button>)}
         {p.status !== 'vendida' && <button className="botao botao--fantasma perigo" onClick={() => { if (confirm(`Apagar "${p.titulo || 'Sem título'}"?`)) acao(() => f.excluir(p.id), 'Apagada.'); }}>Apagar</button>}
       </div>
     </div>

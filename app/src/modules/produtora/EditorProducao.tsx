@@ -60,12 +60,20 @@ export default function EditorProducao({ id, onVoltar }: { id: string; onVoltar:
 
   const contratar = (t: Talento) => {
     if (!escolha) return;
-    const r = respostaTalento(t, prestigio);
+    const r = respostaTalento(t, f.contratados?.includes(t.id) ? 100 : prestigio);
     setMsg(r.motivo);
-    if (!r.aceita) return;
-    if (escolha.alvo === 'diretor') mudar({ diretorId: t.id });
-    else if (escolha.alvo === 'roteirista') mudar({ roteiristaId: t.id });
-    else mudar({ personagens: p.personagens.map((c) => (c.id === escolha.alvo ? { ...c, atorId: t.id } : c)) });
+    let caches = p.caches;
+    if (f.contratados?.includes(t.id)) {
+      caches = { ...(p.caches || {}), [t.id]: 0 };
+      setMsg(`${t.nome} é do elenco fixo da emissora: não cobra cachê por episódio.`);
+    } else if (r.contra) {
+      if (!window.confirm(`${r.motivo}\n\nAceitar a contraproposta?`)) return;
+      caches = { ...(p.caches || {}), [t.id]: r.contra };
+      setMsg(`Fechado! ${t.nome} entra por ${dinheiro(r.contra)} por episódio.`);
+    } else if (!r.aceita) return;
+    if (escolha.alvo === 'diretor') mudar({ diretorId: t.id, caches });
+    else if (escolha.alvo === 'roteirista') mudar({ roteiristaId: t.id, caches });
+    else mudar({ caches, personagens: p.personagens.map((c) => (c.id === escolha.alvo ? { ...c, atorId: t.id } : c)) });
     setEscolha(null);
   };
 
@@ -73,7 +81,7 @@ export default function EditorProducao({ id, onVoltar }: { id: string; onVoltar:
     const erro = await salvarAgora();
     if (erro) return setMsg(erro);
     const e2 = await f.produzirPiloto(p.id);
-    setMsg(e2 || '🎬 Piloto produzido! Agora ofereça às emissoras.');
+    setMsg(e2 || (f.modo === 'estudio' ? '🎬 Piloto produzido! Agora lance na sua emissora.' : '🎬 Piloto produzido! Agora ofereça às emissoras.'));
     if (!e2) onVoltar();
   };
 
@@ -241,9 +249,11 @@ export default function EditorProducao({ id, onVoltar }: { id: string; onVoltar:
             <li><span>Episódios</span><b>{p.episodios}</b></li>
             <li><span>Custo da temporada</span><b>{dinheiro((p.custoEpisodio ?? custo) * p.episodios)}</b></li>
             <li><span>Piloto (paga agora)</span><b>{dinheiro(p.custoEpisodio ?? custo)}</b></li>
-            <li><span>Caixa da produtora</span><b>{dinheiro(f.produtora?.caixa || 0)}</b></li>
+            <li><span>{f.modo === 'estudio' ? 'Caixa da emissora' : 'Caixa da produtora'}</span><b>{dinheiro(f.produtora?.caixa || 0)}</b></li>
           </ul>
-          <p className="dica">O piloto custa 1 episódio. Os outros episódios só são pagos quando uma emissora comprar a série, e o valor da venda entra na mesma hora.</p>
+          <p className="dica">{f.modo === 'estudio'
+            ? 'O piloto custa 1 episódio. Ao lançar na emissora você paga os episódios que faltam (programas da casa pagam a cada exibição) e ele vai direto para o seu acervo.'
+            : 'O piloto custa 1 episódio. Os outros episódios só são pagos quando uma emissora comprar a série, e o valor da venda entra na mesma hora.'}</p>
           {editavel ? (
             <button className="botao botao--principal botao--grande" onClick={produzir}>🎬 Produzir episódio piloto · {dinheiro(custo)}</button>
           ) : (

@@ -26,6 +26,7 @@ export interface Funcao {
 
 export const MENU_COMUM: ItemMenu[] = [
   { slug: 'noticias', nome: 'Notícias', icone: '📰', fase: 10, descricao: 'Portal de notícias, artigos de opinião e entrevistas do mundo TVerso.' },
+  { slug: 'tapete-vermelho', nome: 'Tapete Vermelho', icone: '🎖️', fase: 14, descricao: 'Premiação mensal: troféus para programas, talentos e a emissora do mês.' },
   { slug: 'ranking', nome: 'Ranking', icone: '🏆', fase: 9, descricao: 'Ranking de audiência, emissoras, produções e críticos.' },
   { slug: 'perfil', nome: 'Perfil', icone: '👤', fase: 2, descricao: 'Seus dados, prestígio, histórico e troca de função.' },
 ];
