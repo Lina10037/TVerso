@@ -1,3 +1,5 @@
+import NavMovel, { separar } from '../../components/NavMovel';
+import { useMobile } from '../../hooks/useMobile';
 import { useState } from 'react';
 import { useJogo } from '../../jogo/JogoContext';
 import { GENEROS, REGIOES, dinheiro } from '../../jogo/dados';
@@ -60,6 +62,7 @@ type Aba = 'painel' | 'planos' | 'rede' | 'equipe' | 'avaliacoes' | 'conteudo' |
 export default function AreaRede({ tipo, abaInicial = 'painel' }: { tipo: TipoRede; abaInicial?: Aba }) {
   const { estado, agir } = useJogo();
   const [aba, setAba] = useState<Aba>(abaInicial);
+  const mobile = useMobile();
   const [msg, setMsg] = useState<string | null>(null);
   const [orc, setOrc] = useState(2_000_000);
   const [generoOriginal, setGeneroOriginal] = useState<GeneroId>('drama');
@@ -93,7 +96,8 @@ export default function AreaRede({ tipo, abaInicial = 'painel' }: { tipo: TipoRe
         </div>
       )}
       {msg && <div className="alerta" onClick={() => setMsg(null)}>{msg}</div>}
-      <div className="abas abas--rolar">{ABAS.map(([id, n]) => <button key={id} className={`aba ${aba === id ? 'ativo' : ''}`} onClick={() => setAba(id)}>{n}</button>)}</div>
+      {mobile ? <NavMovel atual={aba} onIr={(id) => setAba(id as Aba)} itens={['painel', 'conteudo', 'equipe', 'planos', 'rede', 'avaliacoes', 'pesquisa', 'concorrencia'].map((id) => ({ id, ...separar(ABAS.find(([x]) => x === id)![1]) }))} />
+        : <div className="abas abas--rolar">{ABAS.map(([id, n]) => <button key={id} className={`aba ${aba === id ? 'ativo' : ''}`} onClick={() => setAba(id)}>{n}</button>)}</div>}
 
       {aba === 'painel' && (
         <>

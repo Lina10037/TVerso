@@ -1,3 +1,5 @@
+import NavMovel, { separar } from '../../components/NavMovel';
+import { useMobile } from '../../hooks/useMobile';
 import ProtecaoErro from '../../components/ProtecaoErro';
 import { useCallback, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
@@ -31,6 +33,8 @@ export default function Multi({ onTrocarModo }: { onTrocarModo: () => void }) {
   });
   const setPapel = (x: Papel) => { setPapelEstado(x); try { localStorage.setItem('tverso.multi.papel', x); } catch { /* ignora */ } };
   const [secaoProd, setSecaoProd] = useState<SecaoProdutora>('inicio');
+  const mobile = useMobile();
+  const [opcoes, setOpcoes] = useState(false);
 
   const carregar = useCallback(async () => {
     if (!sessao) return;
@@ -84,9 +88,11 @@ export default function Multi({ onTrocarModo }: { onTrocarModo: () => void }) {
   if (papel === 'produtora') {
     corpo = (
       <FonteProvider modo="multi">
-        <div className="abas">
-          {SECOES_PROD.map((x) => <button key={x.id} className={`aba ${secaoProd === x.id ? 'ativo' : ''}`} onClick={() => setSecaoProd(x.id)}>{x.nome}</button>)}
-        </div>
+        {mobile ? <NavMovel atual={secaoProd} onIr={(id) => setSecaoProd(id as SecaoProdutora)} itens={SECOES_PROD.map((x) => ({ id: x.id, ...separar(x.nome) }))} /> : (
+          <div className="abas">
+            {SECOES_PROD.map((x) => <button key={x.id} className={`aba ${secaoProd === x.id ? 'ativo' : ''}`} onClick={() => setSecaoProd(x.id)}>{x.nome}</button>)}
+          </div>
+        )}
         <AreaProdutora key={secaoProd} secao={secaoProd} onIr={setSecaoProd} />
       </FonteProvider>
     );
@@ -96,22 +102,48 @@ export default function Multi({ onTrocarModo }: { onTrocarModo: () => void }) {
 
   return (
     <div className="multi">
+      {mobile ? (
+        <header className="topo-movel">
+          <div className="topo-movel__linha">
+            <Logo />
+            <div className="topo-movel__titulo">
+              <small>🌍 Multi · @{usuario}</small>
+              <b>{papel === 'produtora' ? 'Sua produtora' : papel === 'rede' ? 'Cabo e streaming' : minha ? minha.nome : 'Fundar emissora'}</b>
+            </div>
+            <BotaoSom />
+            <button className="topo-movel__mais" aria-label="Opções" onClick={() => setOpcoes(!opcoes)}>⋯</button>
+          </div>
+          <div className="papel-movel">
+            <button className={papel === 'emissora' ? 'ativo' : ''} onClick={() => setPapel('emissora')}>🏢 Emissora</button>
+            <button className={papel === 'produtora' ? 'ativo' : ''} onClick={() => setPapel('produtora')}>🎬 Produtora</button>
+            <button className={papel === 'rede' ? 'ativo' : ''} onClick={() => setPapel('rede')}>🛰️ Cabo</button>
+          </div>
+          {opcoes && (
+            <div className="topo-movel__menu" onClick={() => setOpcoes(false)}>
+              <button onClick={onTrocarModo}>🕹️ Ir para o single player</button>
+              <button onClick={() => navigate('/modo')}>🎮 Modos de jogo</button>
+              <button onClick={sairConta}>⏻ Sair da conta</button>
+            </div>
+          )}
+        </header>
+      ) : (
       <header className="topo">
-        <Logo />
-        <div className="topo__titulo">
-          <small>Multiplayer · @{usuario}</small>
-          <h1>{papel === 'produtora' ? 'Sua produtora' : papel === 'rede' ? 'Cabo e streaming' : minha ? 'Sua emissora' : 'Fundar emissora'}</h1>
-        </div>
-        <div className="papel-multi">
-          <button className={papel === 'emissora' ? 'ativo' : ''} onClick={() => setPapel('emissora')}>🏢 Emissora</button>
-          <button className={papel === 'produtora' ? 'ativo' : ''} onClick={() => setPapel('produtora')}>🎬 Produtora</button>
-          <button className={papel === 'rede' ? 'ativo' : ''} onClick={() => setPapel('rede')}>🛰️ Cabo/Streaming</button>
-        </div>
-        <BotaoSom />
-        <button className="troca-modo" onClick={onTrocarModo} title="Trocar para o single player">🌍 Multi <span>⇄</span> 🕹️ Single</button>
-        <button className="botao botao--fantasma" onClick={() => navigate('/modo')}>Modos</button>
-        <button className="botao botao--fantasma" onClick={sairConta}>Sair</button>
-      </header>
+          <Logo />
+          <div className="topo__titulo">
+            <small>Multiplayer · @{usuario}</small>
+            <h1>{papel === 'produtora' ? 'Sua produtora' : papel === 'rede' ? 'Cabo e streaming' : minha ? 'Sua emissora' : 'Fundar emissora'}</h1>
+          </div>
+          <div className="papel-multi">
+            <button className={papel === 'emissora' ? 'ativo' : ''} onClick={() => setPapel('emissora')}>🏢 Emissora</button>
+            <button className={papel === 'produtora' ? 'ativo' : ''} onClick={() => setPapel('produtora')}>🎬 Produtora</button>
+            <button className={papel === 'rede' ? 'ativo' : ''} onClick={() => setPapel('rede')}>🛰️ Cabo/Streaming</button>
+          </div>
+          <BotaoSom />
+          <button className="troca-modo" onClick={onTrocarModo} title="Trocar para o single player">🌍 Multi <span>⇄</span> 🕹️ Single</button>
+          <button className="botao botao--fantasma" onClick={() => navigate('/modo')}>Modos</button>
+          <button className="botao botao--fantasma" onClick={sairConta}>Sair</button>
+        </header>
+      )}
       <main className="principal multi__principal">{msg && <div className="alerta" onClick={() => setMsg(null)}>{msg}</div>}<ProtecaoErro key={papel} nome={papel}>{corpo}</ProtecaoErro></main>
     </div>
   );

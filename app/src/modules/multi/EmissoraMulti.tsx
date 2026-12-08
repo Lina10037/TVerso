@@ -1,3 +1,5 @@
+import NavMovel, { separar } from '../../components/NavMovel';
+import { useMobile } from '../../hooks/useMobile';
 import ProtecaoErro from '../../components/ProtecaoErro';
 import { useEffect, useRef, useState } from 'react';
 import { JogoProvider, useJogo } from '../../jogo/JogoContext';
@@ -271,6 +273,7 @@ function Conteudo(props: Props) {
     try { return (localStorage.getItem('tverso.multi.aba') as Aba) || 'central'; } catch { return 'central'; }
   });
   const [status, setStatus] = useState('Conectando…');
+  const mobile = useMobile();
   const ir = (a: Aba) => { setAba(a); try { localStorage.setItem('tverso.multi.aba', a); } catch { /* ignora */ } };
   let corpo;
   switch (aba) {
@@ -293,9 +296,15 @@ function Conteudo(props: Props) {
   return (
     <>
       <Sincronizador minha={props.minha} donos={props.donos} recarregar={props.recarregar} onStatus={setStatus} />
-      <div className="abas abas--rolar">
-        {ABAS.map((x) => <button key={x.id} className={`aba ${aba === x.id ? 'ativo' : ''}`} onClick={() => ir(x.id)}>{x.nome}</button>)}
-      </div>
+      {mobile ? (
+        <NavMovel atual={aba} onIr={(id) => ir(id as Aba)}
+          itens={['central', 'grade', 'mercado', 'audiencia', ...ABAS.map((x) => x.id).filter((id) => !['central', 'grade', 'mercado', 'audiencia'].includes(id))]
+            .map((id) => ({ id, ...separar(ABAS.find((x) => x.id === id)!.nome) }))} />
+      ) : (
+        <div className="abas abas--rolar">
+          {ABAS.map((x) => <button key={x.id} className={`aba ${aba === x.id ? 'ativo' : ''}`} onClick={() => ir(x.id)}>{x.nome}</button>)}
+        </div>
+      )}
       <small className="status-sync">🔄 {status}</small>
       {estado ? <ProtecaoErro key={aba} nome={aba}>{corpo}</ProtecaoErro> : <div className="vazio">Preparando sua emissora…</div>}
       <AlertaPlantao onIrRedacao={() => ir('redacao')} />

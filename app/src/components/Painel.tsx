@@ -1,3 +1,5 @@
+import NavMovel from './NavMovel';
+import { useMobile } from '../hooks/useMobile';
 import ProtecaoErro from './ProtecaoErro';
 import { useState } from 'react';
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
@@ -21,6 +23,7 @@ export default function Painel({ sessao, onSair, onTrocarModo }: Props) {
   const [menuAberto, setMenuAberto] = useState(false);
   const navigate = useNavigate();
   const location = useLocation();
+  const mobile = useMobile();
 
   const { estado } = useJogo();
   const cerimonia = estado?.cerimoniaNova && !location.pathname.endsWith('/tapete-vermelho') ? estado.cerimoniaNova : null;
@@ -90,7 +93,7 @@ export default function Painel({ sessao, onSair, onTrocarModo }: Props) {
             <h1>{itemAtual ? itemAtual.nome : 'Início'}</h1>
           </div>
           <BotaoSom />
-          <button className="troca-modo" onClick={onTrocarModo} title="Trocar para o multiplayer">🕹️ Single <span>⇄</span> 🌍 Multi</button>
+          {!mobile && <button className="troca-modo" onClick={onTrocarModo} title="Trocar para o multiplayer">🕹️ Single <span>⇄</span> 🌍 Multi</button>}
           {sessao.funcao === 'rede' || sessao.funcao === 'produtora' || sessao.funcao === 'operadora' || sessao.funcao === 'streaming' ? (
             <Relogio />
           ) : (
@@ -109,6 +112,20 @@ export default function Painel({ sessao, onSair, onTrocarModo }: Props) {
             </button>
           )}
           <ProtecaoErro key={location.pathname} nome={location.pathname.replace('/painel', '') || 'início'}><Outlet context={{ sessao }} /></ProtecaoErro>
+          {mobile && (
+            <NavMovel
+              atual={itemAtual?.slug || 'inicio'}
+              onIr={(id) => navigate(id === 'inicio' ? '/painel' : `/painel/${id}`)}
+              itens={[{ id: 'inicio', icone: '🏠', nome: 'Início' }, ...[...funcao.menu, ...MENU_COMUM].map((i) => ({ id: i.slug, icone: i.icone, nome: i.nome }))]}
+              extra={(
+                <div className="gaveta__acoes">
+                  <button className="botao botao--fantasma" onClick={onTrocarModo}>🌍 Multiplayer</button>
+                  <button className="botao botao--fantasma" onClick={() => navigate('/trocar-funcao')}>🔁 Trocar função</button>
+                  <button className="botao botao--fantasma" onClick={onSair}>⏻ Sair</button>
+                </div>
+              )}
+            />
+          )}
           {sessao.funcao === 'rede' && <AlertaPlantao onIrRedacao={() => navigate('/painel/redacao')} />}
         </main>
       </div>

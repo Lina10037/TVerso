@@ -23,6 +23,12 @@ ReactDOM.createRoot(document.getElementById('root')!).render(
   </React.StrictMode>
 );
 
+// No celular, textos de ajuda longos ficam recolhidos: um toque abre e fecha.
+document.addEventListener('click', (ev) => {
+  const dica = (ev.target as HTMLElement | null)?.closest?.('.dica');
+  if (dica && window.matchMedia?.('(max-width: 760px)').matches && !(ev.target as HTMLElement).closest('button, a, input, select')) dica.classList.toggle('dica--aberta');
+});
+
 // O áudio só pode começar depois de um toque do jogador.
 document.addEventListener('pointerdown', destravar);
 
