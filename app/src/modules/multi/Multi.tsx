@@ -4,12 +4,15 @@ import Logo from '../../components/Logo';
 import Fundar from '../rede/Fundar';
 import { useAuth } from '../../services/auth';
 import EmissoraMulti from './EmissoraMulti';
+import RedeMulti from './RedeMulti';
 import type { EmissoraServidor } from '../../jogo/multi';
 import BotaoSom from '../../components/BotaoSom';
 import AreaProdutora, { type SecaoProdutora } from '../produtora/AreaProdutora';
 import { FonteProvider } from '../produtora/fonte';
 import { supabase, traduzirErro, type EmissoraOnline } from '../../services/supabase';
 
+
+type Papel = 'emissora' | 'produtora' | 'rede';
 
 /** Modo multiplayer: conta, emissora no servidor e o mundo da região. */
 export default function Multi({ onTrocarModo }: { onTrocarModo: () => void }) {
@@ -22,10 +25,10 @@ export default function Multi({ onTrocarModo }: { onTrocarModo: () => void }) {
   const [donos, setDonos] = useState<Record<string, string>>({});
   const [total, setTotal] = useState(0);
   const [msg, setMsg] = useState<string | null>(null);
-  const [papel, setPapelEstado] = useState<'emissora' | 'produtora'>(() => {
-    try { return localStorage.getItem('tverso.multi.papel') === 'produtora' ? 'produtora' : 'emissora'; } catch { return 'emissora'; }
+  const [papel, setPapelEstado] = useState<Papel>(() => {
+    try { const v = localStorage.getItem('tverso.multi.papel'); return v === 'produtora' || v === 'rede' ? v : 'emissora'; } catch { return 'emissora'; }
   });
-  const setPapel = (x: 'emissora' | 'produtora') => { setPapelEstado(x); try { localStorage.setItem('tverso.multi.papel', x); } catch { /* ignora */ } };
+  const setPapel = (x: Papel) => { setPapelEstado(x); try { localStorage.setItem('tverso.multi.papel', x); } catch { /* ignora */ } };
   const [secaoProd, setSecaoProd] = useState<SecaoProdutora>('inicio');
 
   const carregar = useCallback(async () => {
@@ -88,17 +91,20 @@ export default function Multi({ onTrocarModo }: { onTrocarModo: () => void }) {
     );
   }
 
+  if (papel === 'rede') corpo = sessao ? <RedeMulti uid={sessao.user.id} /> : <div className="vazio">Faça login para jogar online.</div>;
+
   return (
     <div className="multi">
       <header className="topo">
         <Logo />
         <div className="topo__titulo">
           <small>Multiplayer · @{usuario}</small>
-          <h1>{papel === 'produtora' ? 'Sua produtora' : minha ? 'Sua emissora' : 'Fundar emissora'}</h1>
+          <h1>{papel === 'produtora' ? 'Sua produtora' : papel === 'rede' ? 'Cabo e streaming' : minha ? 'Sua emissora' : 'Fundar emissora'}</h1>
         </div>
         <div className="papel-multi">
           <button className={papel === 'emissora' ? 'ativo' : ''} onClick={() => setPapel('emissora')}>🏢 Emissora</button>
           <button className={papel === 'produtora' ? 'ativo' : ''} onClick={() => setPapel('produtora')}>🎬 Produtora</button>
+          <button className={papel === 'rede' ? 'ativo' : ''} onClick={() => setPapel('rede')}>🛰️ Cabo/Streaming</button>
         </div>
         <BotaoSom />
         <button className="troca-modo" onClick={onTrocarModo} title="Trocar para o single player">🌍 Multi <span>⇄</span> 🕹️ Single</button>

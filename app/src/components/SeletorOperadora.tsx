@@ -7,7 +7,8 @@ import LogoEmissora from './LogoEmissora';
 const estrelas = (n: number) => '★'.repeat(Math.round(n)) + '☆'.repeat(5 - Math.round(n));
 
 /** Emissora a cabo: em qual operadora o canal é transmitido (o sinal depende da rede dela). */
-export default function SeletorOperadora() {
+/** `aoEscolher` (multiplayer): avisa o servidor; operadora de jogador = id, operadora da região = null. */
+export default function SeletorOperadora({ aoEscolher }: { aoEscolher?: (redeId: string | null) => void } = {}) {
   const { estado, agir } = useJogo();
   const [aberto, setAberto] = useState(false);
   const semRedes = !!estado && !estado.redes?.length;
@@ -25,12 +26,12 @@ export default function SeletorOperadora() {
       <div key={r.id} className={`operadora ${ev ? 'operadora--falha' : ''}`}>
         <LogoEmissora canal={{ nome: r.nome, cor: r.cor, logo: r.logo }} tamanho={32} />
         <div>
-          <strong>{r.nome}{r.jogador ? ' (sua)' : ''}</strong>
+          <strong>{r.nome}{r.jogador ? ' (sua)' : ''}{r.remoto ? ' 👤 jogador' : ''}</strong>
           <small><span className="estrelas-ouro">{estrelas(r.avaliacao)}</span> {r.avaliacao.toFixed(1)} · rede {Math.round(r.qualidade)}% · {r.clientes.toFixed(2)} mi de clientes</small>
           {ev ? <small className="neg">{ev.emoji} {ev.titulo}: seu canal está fora do ar nessa rede (volta em ~{Math.max(1, ev.ate - agora)} min)</small>
             : r.reclamacoes[0] && <small>💬 "{r.reclamacoes[0].texto}"</small>}
         </div>
-        {escolher && <button className="botao botao--fantasma" onClick={() => { if (confirm(`Trocar a transmissão do seu canal para a ${r.nome}?`)) { agir((e) => trocarOperadora(e, jogadorDe(e), r.id)); setAberto(false); } }}>Transmitir aqui</button>}
+        {escolher && <button className="botao botao--fantasma" onClick={() => { if (confirm(`Trocar a transmissão do seu canal para a ${r.nome}?`)) { if (aoEscolher) aoEscolher(r.remoto ? r.id : null); agir((e) => trocarOperadora(e, jogadorDe(e), r.id)); setAberto(false); } }}>Transmitir aqui</button>}
       </div>
     );
   };

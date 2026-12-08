@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useJogo } from '../../jogo/JogoContext';
 import { GENEROS, dinheiro } from '../../jogo/dados';
 import { propostasLicenca } from '../../jogo/estudio';
+import { ofertasStreaming, venderParaStreaming } from '../../jogo/redes';
 import { propostaSaida, resultadoContrato, type Proposta } from '../../jogo/contratos';
 import FolhaContrato from '../../components/FolhaContrato';
 import { FonteProvider, useFonte } from '../produtora/fonte';
@@ -11,8 +12,9 @@ import Fundar from './Fundar';
 
 /** Licenciar os originais para outras emissoras: taxa agora (mínimo garantido) + royalty a cada exibição. */
 function Licenciamento() {
-  const { estado } = useJogo();
+  const { estado, agir } = useJogo();
   const [aberto, setAberto] = useState<string | null>(null);
+  const [aviso, setAviso] = useState<string | null>(null);
   const [folha, setFolha] = useState<Proposta | null>(null);
   if (!estado) return null;
   const originais = (estado.estudio || []).filter((x) => x.programaId && estado.programas[x.programaId]);
@@ -22,6 +24,7 @@ function Licenciamento() {
     <section className="bloco">
       <h3 className="secao-titulo">🤝 Licenciamento e royalties</h3>
       <p className="dica">Venda o direito de exibição dos seus originais para outras emissoras: elas pagam uma <b>taxa de licenciamento</b> na hora (o mínimo garantido) e um <b>royalty</b> a cada exibição. O programa continua seu e também pode passar na sua grade. Em <b>formatos</b> (programas da casa), quem licencia escolhe o próprio apresentador e o tipo de conteúdo, e paga a produção.</p>
+      {aviso && <div className="alerta" onClick={() => setAviso(null)}>{aviso}</div>}
       <div className="licencas">
         {originais.map((x) => {
           const r = aberto === x.programaId ? propostasLicenca(estado, x.programaId!) : null;
@@ -36,6 +39,13 @@ function Licenciamento() {
                   <strong style={{ color: k.cor }}>{k.canalNome}</strong>
                   <small>taxa {dinheiro(k.taxa)} · royalty {dinheiro(k.royalty)}/exibição · {k.exibicoes} exibições (até {dinheiro(k.taxa + k.royalty * k.exibicoes)})</small>
                   <button className="botao botao--principal" onClick={() => setFolha(propostaSaida(estado, x.programaId!, k.canal, k.taxa))}>📄 Negociar contrato</button>
+                </div>
+              ))}
+              {aberto === x.programaId && estado.modo !== 'multi' && ofertasStreaming(estado, x.programaId!).map((o) => (
+                <div key={o.rede} className="licenca" style={{ flexBasis: '100%' }}>
+                  <strong style={{ color: o.cor }}>▶️ {o.nome} (streaming)</strong>
+                  <small>{dinheiro(o.valor)} por {o.dias} dias no catálogo · sem royalty</small>
+                  <button className="botao botao--fantasma" onClick={() => setAviso(agir((e) => venderParaStreaming(e, x.programaId!, o.rede, (v) => { e.caixa += v; })) || `"${x.titulo}" vendido para a ${o.nome}!`)}>Vender para o streaming</button>
                 </div>
               ))}
             </div>

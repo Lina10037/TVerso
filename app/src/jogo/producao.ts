@@ -1,6 +1,7 @@
 // Produções criadas pelos jogadores (função Produtora). Vale para single e multiplayer.
 import { GENEROS, dinheiro } from './dados';
 import type { GeneroId } from './tipos';
+import { lerCritico } from './roteirista';
 import { porId, type Especialidade, type Talento } from './talentos';
 
 export type StatusProducao = 'rascunho' | 'piloto' | 'oferecida' | 'vendida';
@@ -23,6 +24,12 @@ export interface Producao {
   roteiro: string;
   roteiroAuto: boolean;
   roteiristaId?: string;
+  /** briefing da sala de roteiristas */
+  briefing?: import('./roteirista').Briefing;
+  /** plano da temporada */
+  temporada?: import('./roteirista').EpisodioPlano[];
+  /** roteiros dos episódios depois do piloto (nº → texto) */
+  roteiros?: Record<number, string>;
   diretorId?: string;
   personagens: Personagem[];
   cenarios: string[];
@@ -87,10 +94,9 @@ export interface Avaliacao {
 export function avaliar(p: Producao): Avaliacao {
   const esp = ESPECIALIDADE_DO_GENERO[p.genero];
   const roteirista = p.roteiristaId ? porId(p.roteiristaId) : null;
-  const n = palavras(p.roteiro);
-  const ptsRoteiro = p.roteiroAuto
-    ? Math.round(((roteirista?.talento || 30) / 100) * 30)
-    : Math.round(Math.min(1, n / 1200) * 35);
+  const leitura = lerCritico(p.roteiro, p.genero);
+  // a leitura crítica avalia o texto; um roteirista talentoso ainda dá um toque a mais
+  const ptsRoteiro = Math.min(35, Math.round(leitura.nota * (p.roteiroAuto && roteirista ? 0.85 + roteirista.talento / 400 : 1)));
   const completo = [p.titulo.trim(), p.logline.trim(), palavras(p.sinopse) >= 25, p.cenarios.some((c) => c.trim()), p.personagens.filter((c) => c.nome.trim() && c.descricao.trim()).length >= 2].filter(Boolean).length;
   const ptsFicha = completo * 2;
 
@@ -104,7 +110,7 @@ export function avaliar(p: Producao): Avaliacao {
   const ptsFama = Math.round((fama / 100) * 5);
 
   const partes = [
-    { nome: 'Roteiro', pontos: ptsRoteiro, max: 35, dica: p.roteiroAuto ? 'Roteirista contratado: depende do talento dele.' : `${n} palavras. Quanto mais completo, melhor (até ~1.200).` },
+    { nome: 'Roteiro', pontos: ptsRoteiro, max: 35, dica: `Leitura crítica: ${leitura.itens.map((x) => `${x.nome} ${x.pontos}/${x.max}`).join(' · ')}` },
     { nome: 'Ficha completa', pontos: ptsFicha, max: 10, dica: 'Título, logline, sinopse (25+ palavras), cenários e 2+ personagens descritos.' },
     { nome: 'Elenco', pontos: ptsElenco, max: 25, dica: `Talento e especialidade (${esp}) dos atores, com todos os papéis preenchidos.` },
     { nome: 'Direção', pontos: ptsDiretor, max: 15, dica: 'Talento do diretor e se ele combina com o gênero.' },

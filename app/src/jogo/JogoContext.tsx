@@ -6,9 +6,9 @@ import { useAuth } from '../services/auth';
 import { supabase } from '../services/supabase';
 
 /** O save é por conta e por modo: fica no aparelho e na nuvem (tabela saves). */
-type Modo = 'single' | 'multi';
+type Modo = 'single' | 'multi' | 'rede';
 const modoAtual: Modo = 'single';
-const prefixo = (m: Modo) => (m === 'multi' ? 'tverso.multi' : 'tverso.jogo');
+const prefixo = (m: Modo) => (m === 'multi' ? 'tverso.multi' : m === 'rede' ? 'tverso.rede' : 'tverso.jogo');
 const chaveDe = (uid: string, m: Modo = modoAtual) => `${prefixo(m)}.${uid}`;
 const chaveData = (uid: string, m: Modo = modoAtual) => `${prefixo(m)}.${uid}.em`;
 /** false se o banco ainda não tem a coluna saves.modo (script 005 não rodado) */
@@ -76,11 +76,12 @@ function gravarLocal(uid: string, e: Estado, m: Modo) {
 
 async function enviarNuvem(uid: string, e: Estado, m: Modo) {
   if (!nuvemTemModo) {
-    if (m === 'multi') return; // sem o script 005, o multiplayer fica só no aparelho
+    if (m !== 'single') return; // sem o script 005, o multiplayer fica só no aparelho
     await supabase.from('saves').upsert({ dono: uid, versao: e.versao, dados: e, atualizado_em: new Date().toISOString() });
     return;
   }
   const { error } = await supabase.from('saves').upsert({ dono: uid, modo: m, versao: e.versao, dados: e, atualizado_em: new Date().toISOString() }, { onConflict: 'dono,modo' });
+  if (error && /saves_modo_valido/.test(error.message)) return; // banco sem o script 008: a rede fica só no aparelho
   if (error && /modo/.test(error.message)) { nuvemTemModo = false; return enviarNuvem(uid, e, m); }
   if (error) throw error;
 }
@@ -91,7 +92,7 @@ async function lerNuvem(uid: string, m: Modo) {
     if (!r.error || !/modo/.test(r.error.message)) return r;
     nuvemTemModo = false;
   }
-  if (m === 'multi') return { data: null, error: null };
+  if (m !== 'single') return { data: null, error: null };
   return supabase.from('saves').select('versao, dados, atualizado_em').eq('dono', uid).maybeSingle();
 }
 

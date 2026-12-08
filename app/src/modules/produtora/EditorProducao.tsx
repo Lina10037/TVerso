@@ -6,6 +6,7 @@ import {
 } from '../../jogo/producao';
 import { porId, type CategoriaTalento, type Talento } from '../../jogo/talentos';
 import { lerLogo } from '../../components/LogoEmissora';
+import SalaRoteiristas from './SalaRoteiristas';
 import BuscaTalentos, { CartaoTalento } from './BuscaTalentos';
 import { useFonte } from './fonte';
 
@@ -154,22 +155,7 @@ export default function EditorProducao({ id, onVoltar }: { id: string; onVoltar:
 
       {passo === 1 && (
         <section className="bloco editor__secao">
-          <p className="dica">O roteiro é o coração do TVerso: críticos e público avaliam o texto, não um vídeo. Escreva o piloto com cenas, ações e falas, ou contrate um roteirista que escreve para você.</p>
-          <div className="roteirista">
-            <strong>✍️ Roteirista (opcional)</strong>
-            {talentoCard(p.roteiristaId, 'roteirista', 'roteirista', 'roteirista')}
-            {p.roteiristaId && editavel && (
-              <button className="botao botao--principal" onClick={() => {
-                const t = porId(p.roteiristaId!);
-                if (t) { mudar({ roteiro: gerarRoteiro(p, t), roteiroAuto: true }); setMsg(`${t.nome} entregou o roteiro do piloto. Você pode editar à vontade.`); }
-              }}>✨ Encomendar roteiro ao roteirista</button>
-            )}
-          </div>
-          <label className="campo">
-            <span>Roteiro do episódio piloto · {palavras(p.roteiro)} palavras {p.roteiroAuto && '· escrito pelo roteirista'}</span>
-            <textarea className="roteiro" rows={18} value={p.roteiro} disabled={!editavel} onChange={(e) => mudar({ roteiro: e.target.value, roteiroAuto: false })}
-              placeholder={'CENA 1 — INT. DELEGACIA — NOITE\nLARA entra encharcada de chuva...\nLARA: Eu sei quem foi.\n'} />
-          </label>
+          <SalaRoteiristas p={p} editavel={editavel} mudar={mudar} cartaoRoteirista={talentoCard(p.roteiristaId, 'roteirista', 'roteirista', 'roteirista')} />
         </section>
       )}
 

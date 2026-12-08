@@ -4,7 +4,7 @@ import { GENEROS, REGIOES, dinheiro } from '../../jogo/dados';
 import { novoJogo } from '../../jogo/motor';
 import {
   NOMES_EQUIPE, SALARIO, TECS_REDE, TEC_REDE, alternarCanal, contratarEquipe, custoExpansaoRede, emergencia, expandirRede, fundarRede, garantirRedes,
-  licenciarParaCatalogo, minhaRede, mudarPreco, pesquisarRede, produzirOriginal, type Rede, type TipoRede,
+  licenciarParaCatalogo, minhaRede, mudarPrecoPlano, planosPadrao, CAMPANHAS, lancarCampanha, renovarTitulo, custoRenovarTitulo, pesquisarRede, produzirOriginal, type Rede, type TipoRede,
 } from '../../jogo/redes';
 import type { GeneroId } from '../../jogo/tipos';
 import LogoEmissora, { lerLogo } from '../../components/LogoEmissora';
@@ -54,12 +54,12 @@ function Fundar({ tipo }: { tipo: TipoRede }) {
   );
 }
 
-type Aba = 'painel' | 'rede' | 'equipe' | 'avaliacoes' | 'conteudo' | 'pesquisa' | 'concorrencia';
+type Aba = 'painel' | 'planos' | 'rede' | 'equipe' | 'avaliacoes' | 'conteudo' | 'pesquisa' | 'concorrencia';
 
 /** Operadora de cabo ou streaming do jogador. */
-export default function AreaRede({ tipo }: { tipo: TipoRede }) {
+export default function AreaRede({ tipo, abaInicial = 'painel' }: { tipo: TipoRede; abaInicial?: Aba }) {
   const { estado, agir } = useJogo();
-  const [aba, setAba] = useState<Aba>('painel');
+  const [aba, setAba] = useState<Aba>(abaInicial);
   const [msg, setMsg] = useState<string | null>(null);
   const [orc, setOrc] = useState(2_000_000);
   const [generoOriginal, setGeneroOriginal] = useState<GeneroId>('drama');
@@ -73,7 +73,7 @@ export default function AreaRede({ tipo }: { tipo: TipoRede }) {
   const carga = r.clientes / r.capacidade;
   const rivais = (estado.redes || []).filter((x) => x.tipo === tipo && x.id !== r.id);
   const emissoras = estado.canais.filter((c) => c.operadora === r.id);
-  const ABAS: [Aba, string][] = [['painel', '📊 Painel'], ['rede', tipo === 'cabo' ? '🛠️ Rede' : '🖧 Servidores'], ['equipe', '👷 Equipe e chamados'], ['avaliacoes', '⭐ Avaliações'],
+  const ABAS: [Aba, string][] = [['painel', '📊 Painel'], ['rede', tipo === 'cabo' ? '🛠️ Rede' : '🖧 Servidores'], ['planos', '💳 Planos e marketing'], ['equipe', '👷 Equipe e chamados'], ['avaliacoes', '⭐ Avaliações'],
     ['conteudo', tipo === 'cabo' ? '📺 Pacote de canais' : '🎬 Catálogo'], ['pesquisa', '🔬 Pesquisa'], ['concorrencia', '🏁 Concorrência']];
 
   return (
@@ -102,9 +102,8 @@ export default function AreaRede({ tipo }: { tipo: TipoRede }) {
             <div className="indicador"><small>Clientes</small><strong>{r.clientes.toFixed(2)} mi</strong><em>capacidade {r.capacidade.toFixed(2)} mi</em></div>
             <div className="indicador"><small>Avaliação</small><strong>{r.avaliacao.toFixed(1)} ⭐</strong><em>{r.reclamacoes.filter((x) => x.nota <= 2).length} reclamações recentes</em></div>
             <div className="indicador"><small>Chamados na fila</small><strong>{Math.round(r.fila)}</strong><em>{r.chamadosSemana} abertos · {r.resolvidosSemana} resolvidos na semana</em></div>
-            <div className="indicador"><small>Mensalidade</small><strong>R$ {r.preco}</strong>
-              <div className="botoes-linha"><button className="botao botao--fantasma" onClick={() => fazer((e) => mudarPreco(e, r.preco - 5))}>−5</button><button className="botao botao--fantasma" onClick={() => fazer((e) => mudarPreco(e, r.preco + 5))}>+5</button></div>
-            </div>
+            <div className="indicador"><small>Mensalidade média</small><strong>R$ {r.preco}</strong><em>ajuste em 💳 Planos</em></div>
+            {r.campanha && r.campanha.ate >= estado.dia && <div className="indicador"><small>📣 Campanha</small><strong>{r.campanha.nome}</strong><em>até o dia {r.campanha.ate - estado.dia + 1 > 1 ? `+${r.campanha.ate - estado.dia}` : 'hoje'}</em></div>}
           </div>
           <section className="bloco">
             <h3 className="secao-titulo">📈 Semanas</h3>
@@ -128,6 +127,51 @@ export default function AreaRede({ tipo }: { tipo: TipoRede }) {
           </div>
         </section>
       )}
+
+      {aba === 'planos' && (() => {
+        const planos = r.planos || planosPadrao(tipo);
+        return (
+          <>
+            <section className="bloco">
+              <h3 className="secao-titulo">💳 Planos de assinatura</h3>
+              <p className="dica">Cada cliente escolhe um plano. Preço alto demais espanta, baixo demais deixa dinheiro na mesa. O plano Premium 4K só atrai de verdade com a tecnologia pesquisada.{tipo === 'streaming' ? ' O plano com anúncios ainda rende publicidade.' : ''}</p>
+              <div className="planos">
+                {planos.map((p) => {
+                  const tem = !p.requer || r.pesquisas.includes(p.requer);
+                  return (
+                    <div key={p.id} className={`plano ${p.id === 'premium' ? 'plano--top' : ''}`}>
+                      <strong>{p.nome}</strong>
+                      <b className="plano__preco">R$ {p.preco}<small>/mês</small></b>
+                      <small>{p.desc}</small>
+                      <span className="progresso"><i style={{ width: `${Math.round(p.adesao * 100)}%` }} /></span>
+                      <em>{Math.round(p.adesao * 100)}% dos clientes · {(r.clientes * p.adesao).toFixed(2)} mi</em>
+                      {!tem && <small className="tec__req">Sem {TEC_REDE[p.requer!].nome}: poucos assinam.</small>}
+                      <div className="botoes-linha">
+                        <button className="botao botao--fantasma" onClick={() => fazer((e) => mudarPrecoPlano(e, p.id, p.preco - (tipo === 'cabo' ? 10 : 2)))}>−</button>
+                        <button className="botao botao--fantasma" onClick={() => fazer((e) => mudarPrecoPlano(e, p.id, p.preco + (tipo === 'cabo' ? 10 : 2)))}>+</button>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </section>
+            <section className="bloco">
+              <h3 className="secao-titulo">📣 Marketing</h3>
+              {r.campanha && r.campanha.ate >= estado.dia ? <div className="alerta">📣 "{r.campanha.nome}" no ar até o dia {r.campanha.ate - estado.dia === 0 ? 'de hoje' : `+${r.campanha.ate - estado.dia}`}: mais gente procurando assinar.</div> : <p className="dica">Campanhas trazem novos assinantes enquanto estão no ar (pagas com o caixa da rede).</p>}
+              <div className="licencas">
+                {CAMPANHAS.map((c) => (
+                  <div key={c.id} className="licenca">
+                    <strong>{c.emoji} {c.nome}</strong>
+                    <small>{c.dias} dias · +{Math.round(c.forca * 100)}% de novos clientes</small>
+                    <button className="botao botao--principal" disabled={!!(r.campanha && r.campanha.ate >= estado.dia)} onClick={() => fazer((e) => lancarCampanha(e, c.id), `Campanha "${c.nome}" no ar!`)}>Lançar · {dinheiro(Math.round(c.custo * estado.pop / 13 / 1000) * 1000)}</button>
+                  </div>
+                ))}
+              </div>
+              <p className="dica">⚖️ {tipo === 'cabo' ? 'A agência reguladora' : 'O Procon'} multa redes com mais de 6 h de falha na semana. Pesquise redundância e mantenha técnicos suficientes.</p>
+            </section>
+          </>
+        );
+      })()}
 
       {aba === 'equipe' && (
         <section className="bloco">
@@ -183,7 +227,26 @@ export default function AreaRede({ tipo }: { tipo: TipoRede }) {
 
       {aba === 'conteudo' && tipo === 'streaming' && (
         <section className="catalogo">
-          {([['🔥 Em alta', [...r.catalogo].sort((a, b) => b.qualidade - a.qualidade).slice(0, 12)], ['⭐ Originais', r.catalogo.filter((x) => x.original)], ['🆕 Adicionados', r.catalogo.slice(0, 12)]] as const).map(([titulo, lista]) => lista.length > 0 && (
+          {r.top && r.top.length > 0 && (
+            <div className="bloco">
+              <h3 className="secao-titulo">🔟 Top 10 da semana</h3>
+              <ol className="top10">{r.top.map((t, i) => <li key={t.titulo}><b>{i + 1}</b><span>{t.titulo}</span><small>{t.views.toLocaleString('pt-BR')} views</small></li>)}</ol>
+            </div>
+          )}
+          {r.catalogo.some((t) => !t.original && t.ate >= estado.dia && t.ate - estado.dia <= 14) && (
+            <div className="bloco">
+              <h3 className="secao-titulo">⏳ Saindo do catálogo</h3>
+              <div className="licencas">
+                {r.catalogo.filter((t) => !t.original && t.ate >= estado.dia && t.ate - estado.dia <= 14).map((t) => (
+                  <div key={t.id} className="licenca">
+                    <strong>{GENEROS[t.genero].emoji} {t.titulo}</strong><small>sai em {t.ate - estado.dia} dia(s) · nota {t.qualidade}</small>
+                    <button className="botao botao--principal" onClick={() => fazer((e) => renovarTitulo(e, t.id), `"${t.titulo}" renovado por 90 dias.`)}>Renovar 90 dias · {dinheiro(custoRenovarTitulo(estado, t))}</button>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+          {([['🔥 Em alta', r.catalogo.filter((x) => x.ate >= estado.dia).sort((a, b) => b.qualidade - a.qualidade).slice(0, 12)], ['⭐ Originais', r.catalogo.filter((x) => x.original)], ['🆕 Adicionados', r.catalogo.slice(0, 12)]] as const).map(([titulo, lista]) => lista.length > 0 && (
             <div key={titulo} className="catalogo__fileira">
               <h3>{titulo}</h3>
               <div className="catalogo__linha">

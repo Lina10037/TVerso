@@ -26,6 +26,8 @@ import Contratos from '../rede/Contratos';
 import PilotosNPC from '../rede/Pilotos';
 import Laboratorio from '../rede/Laboratorio';
 import AlertaPlantao from '../../components/AlertaPlantao';
+import SeletorOperadora from '../../components/SeletorOperadora';
+import { aplicarOperadora, atualizarRedesRemotas, type RedeServidor } from '../../jogo/redesMulti';
 
 const SYNC_MS = 45_000;
 const mil = (v: number) => Math.round(v / 1000) * 1000;
@@ -58,6 +60,8 @@ function Sincronizador({ minha, donos, recarregar, onStatus }: { minha: Emissora
   const ocupado = useRef(false);
   const donosRef = useRef(donos);
   donosRef.current = donos;
+  const minhaRef = useRef(minha);
+  minhaRef.current = minha;
 
   // dados do servidor (implantação, caixa) → jogo
   useEffect(() => { agir((e) => aplicarServidor(e, minha)); }, [minha, agir]);
@@ -89,6 +93,9 @@ function Sincronizador({ minha, donos, recarregar, onStatus }: { minha: Emissora
         // 3) rivais da região
         const { data: lista } = await supabase.from('emissoras').select('*').eq('regiao', minha.regiao);
         if (lista) agir((x) => atualizarRemotos(x, lista as EmissoraServidor[], donosRef.current));
+        // 3b) operadoras e streamings de jogadores (o sinal do cabo depende da rede escolhida)
+        const { data: redes, error: errRedes } = await supabase.from('redes').select('id, dono, tipo, nome, cor, logo, regiao, clientes, avaliacao, qualidade, preco, evento, caixa').eq('regiao', minha.regiao);
+        if (!errRedes && redes) agir((x) => { atualizarRedesRemotas(x, redes as RedeServidor[]); aplicarOperadora(x, minhaRef.current.operadora); });
         // 4) produções compradas
         const { data: compras } = await supabase.from('producoes').select('id, titulo, genero, qualidade, episodios, duracao, dados').eq('comprador', minha.id).eq('status', 'vendida');
         if (compras?.length) agir((x) => importarCompras(x, compras as CompraServidor[]));
@@ -157,6 +164,7 @@ function CentralMulti({ minha, usuario, recarregar }: { minha: EmissoraServidor;
         <span className={`selo ${eu.noAr ? '' : 'selo--vermelho'}`}>{eu.noAr ? '● NO AR' : 'FORA DO AR'}</span>
       </div>
 
+      {eu.tipo !== 'aberta' && <SeletorOperadora aoEscolher={(id) => rpc('escolher_operadora', { p_rede: id }, id ? 'Transmissão trocada para a operadora do jogador.' : 'Transmissão trocada.')} />}
       {eu.tipo === 'cabo' && <SeletorPublico tipo={eu.tipo} publico={eu.publico} onMudar={(p) => rpc('definir_publico', { p_publico: p }, 'Público do canal atualizado.')} />}
 
       <div className="indicadores">

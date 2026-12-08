@@ -182,3 +182,19 @@ Como o jogo não tem vídeo, **tudo passa pelo roteiro**:
 **Operadora de cabo (função jogável).** Clientes, capacidade e saúde da rede, cobertura de bairros, mensalidade, técnicos e atendentes, fila de chamados, avaliações e reclamações dos clientes, pacote de canais (popularidade × custo por assinante), falhas com equipe de emergência, pesquisa (monitoramento 24h, CRM, atendimento automático, fibra, DOCSIS 3.1, rede redundante, decodificador 4K), expansão e concorrência. Com a rede mal avaliada, canais desistem do contrato.
 
 **Streaming (função jogável).** Catálogo estilo vitrine (em alta, originais, adicionados), licenciamento de títulos do mercado por 180 dias, produção de originais por orçamento, servidores e engenheiros, suporte, falhas (pico de acesso, ataque hacker, falha no data center), avaliações e pesquisa (CDN própria, recomendação, 4K HDR, download offline, nuvem elástica).
+
+## Atualização: Sala dos roteiristas, cabo/streaming mais fundos e celular novo
+
+**Sala dos roteiristas (fase 5).** Na produção, o passo de roteiro tem um briefing: tom, ritmo, número de cenas, gancho no fim, foco (personagens, ação, humor, mistério…) e um pedido livre. O roteirista escreve em atos e cenas (com animação de máquina de escrever); quanto maior o talento, mais vozes e detalhes. Dá para planejar a temporada com um roteiro por episódio, que é o que aparece como legenda na TV. A leitura crítica dá nota a estrutura, diálogos, personagens, ritmo e gancho, e isso entra na nota da produção.
+
+**Planos de assinatura.** Cabo: Básico, Família e Premium 4K. Streaming: Com anúncios, Padrão e Premium 4K. Cada cliente escolhe um plano pelo preço; o Premium só atrai com a tecnologia 4K pesquisada; o plano com anúncios do streaming rende publicidade.
+
+**Marketing.** Campanhas em redes sociais, na TV ou promoção de 3 meses trazem mais clientes enquanto estão no ar.
+
+**Regulador.** Mais de 6 horas de falha na semana dão multa (agência reguladora no cabo, Procon no streaming) e derrubam a avaliação.
+
+**Streaming.** Top 10 da semana por visualizações; títulos licenciados vencem e podem ser renovados por 90 dias; emissoras podem vender os próprios programas para os streamings da região (Estúdio → Licenciamento).
+
+**Multiplayer.** Nova função "🛰️ Cabo/Streaming": cada conta pode fundar uma rede (operadora ou streaming) que disputa clientes com as redes de outros jogadores da região. Emissoras a cabo de jogadores escolhem a operadora de um jogador na Central; quando a rede dela cai, o canal cai para todos. O caixa da rede fica no servidor com teto de lucro por hora (script 008).
+
+**Celular.** Tela inicial com relógio, widgets (canal no ar, audiência, ranking, caixa), apps em grade, dock e avisos; apps novos: TV, Alertas (plantão, falhas na operadora, contratos vencendo, cerimônia), Audiência, Clima e Som.

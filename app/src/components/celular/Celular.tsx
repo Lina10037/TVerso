@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import Papo from './Papo';
 import Social from './Social';
+import { AppAlertas, AppAudiencia, AppClima, AppMusica, AppTV, useResumoCelular } from './MaisApps';
 import { useAuth } from '../../services/auth';
 import { useJogo } from '../../jogo/JogoContext';
 import { supabase } from '../../services/supabase';
@@ -9,7 +10,7 @@ import { GENEROS, dinheiro } from '../../jogo/dados';
 import { diaSemana, jogadorDe, linhaDoDia } from '../../jogo/motor';
 import { dataTexto, duracaoTexto, hhmm } from '../../jogo/tempo';
 
-type App = 'papo' | 'social' | 'noticias' | 'banco' | 'agenda' | 'ajustes';
+type App = 'papo' | 'social' | 'noticias' | 'banco' | 'agenda' | 'ajustes' | 'tv' | 'alertas' | 'audiencia' | 'clima' | 'musica';
 
 const APPS: { id: App; nome: string; icone: string; cor: string }[] = [
   { id: 'papo', nome: 'Papo', icone: '💬', cor: '#25d366' },
@@ -17,8 +18,14 @@ const APPS: { id: App; nome: string; icone: string; cor: string }[] = [
   { id: 'noticias', nome: 'Notícias', icone: '📰', cor: '#3aa0ff' },
   { id: 'banco', nome: 'Banco', icone: '🏦', cor: '#f5c451' },
   { id: 'agenda', nome: 'Grade', icone: '📅', cor: '#ff8a3d' },
+  { id: 'tv', nome: 'TV', icone: '📺', cor: '#2f7bff' },
+  { id: 'alertas', nome: 'Alertas', icone: '🔔', cor: '#ff4d6d' },
+  { id: 'audiencia', nome: 'Audiência', icone: '📈', cor: '#0ca678' },
+  { id: 'clima', nome: 'Clima', icone: '🌦️', cor: '#4dabf7' },
+  { id: 'musica', nome: 'Som', icone: '🎵', cor: '#ae3ec9' },
   { id: 'ajustes', nome: 'Ajustes', icone: '⚙️', cor: '#8b93a7' },
 ];
+const DOCK: App[] = ['papo', 'tv', 'alertas', 'noticias'];
 
 /** Celular flutuante do jogo, com apps. Aparece em todas as telas depois do login. */
 export default function Celular({ modo }: { modo: 'single' | 'multi' }) {
@@ -27,6 +34,11 @@ export default function Celular({ modo }: { modo: 'single' | 'multi' }) {
   const [app, setApp] = useState<App | null>(null);
   const [avisos, setAvisos] = useState(0);
   const [agora, setAgora] = useState(() => new Date());
+  const resumo = useResumoCelular();
+  const navigate = useNavigate();
+  const ir = (rota: string) => { setAberto(false); navigate(rota); };
+  const badge = (id: App) => (id === 'papo' ? avisos : id === 'alertas' ? resumo?.alertas || 0 : 0);
+  useEffect(() => { const t = window.setInterval(() => setAgora(new Date()), 30000); return () => window.clearInterval(t); }, []);
 
   const contar = useCallback(async () => {
     if (!perfil) return;
@@ -49,7 +61,7 @@ export default function Celular({ modo }: { modo: 'single' | 'multi' }) {
     <>
       {!aberto && (
         <button className="cel-fab" onClick={() => { setAberto(true); contar(); }} aria-label="Abrir celular">
-          📱{avisos > 0 && <i className="bolinha">{avisos}</i>}
+          📱{avisos + (resumo?.alertas || 0) > 0 && <i className="bolinha">{avisos + (resumo?.alertas || 0)}</i>}
         </button>
       )}
       {aberto && (
@@ -58,19 +70,42 @@ export default function Celular({ modo }: { modo: 'single' | 'multi' }) {
             <div className="cel__entalhe" />
             <div className="cel__status">
               <span>{agora.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}</span>
-              <span>{modo === 'multi' ? '🌍 online' : '🕹️ single'} · 📶 🔋</span>
+              <span>{modo === 'multi' ? '🌍' : '🕹️'} {resumo?.sinal != null ? `📶${resumo.sinal}%` : '📶'} 🔋{100 - (agora.getHours() * 3) % 60}%</span>
             </div>
             <div className="cel__tela">
               {app === null ? (
-                <div className="cel__inicio">
+                <div className="cel__inicio" style={{ '--cor-papel': resumo?.canal?.cor || '#2f7bff' } as React.CSSProperties}>
+                  <div className="cel__relogio">
+                    <b>{agora.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}</b>
+                    <small>{agora.toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' })}</small>
+                  </div>
                   <p className="cel__saudacao">Olá, @{perfil.usuario}</p>
+                  {resumo?.canal && (
+                    <button className="cel__widget" onClick={() => setApp('tv')}>
+                      <span className="cel__widget-ao-vivo">{resumo.noAr ? '● NO AR' : 'FORA DO AR'}</span>
+                      <b>{resumo.canal.nome}</b>
+                      <small>📺 {resumo.agora}</small>
+                      <small>👀 {resumo.pessoas} · {resumo.pts.toFixed(1)} pts{resumo.ranking ? ` · ${resumo.ranking}º lugar` : ''}</small>
+                    </button>
+                  )}
+                  {resumo?.canal && <div className="cel__widget cel__widget--caixa"><small>💰 Caixa</small><b>{dinheiro(resumo.caixa || 0)}</b></div>}
                   <div className="cel__apps">
-                    {APPS.map((a) => (
-                      <button key={a.id} className="cel__app" onClick={() => { setApp(a.id); if (a.id === 'papo') window.setTimeout(contar, 3000); }}>
-                        <span style={{ background: a.cor }}>{a.icone}{a.id === 'papo' && avisos > 0 && <i className="bolinha">{avisos}</i>}</span>
+                    {APPS.filter((a) => !DOCK.includes(a.id)).map((a) => (
+                      <button key={a.id} className="cel__app" onClick={() => setApp(a.id)}>
+                        <span style={{ background: a.cor }}>{a.icone}{badge(a.id) > 0 && <i className="bolinha">{badge(a.id)}</i>}</span>
                         <small>{a.nome}</small>
                       </button>
                     ))}
+                  </div>
+                  <div className="cel__dock">
+                    {DOCK.map((id) => {
+                      const a = APPS.find((x) => x.id === id)!;
+                      return (
+                        <button key={id} className="cel__app" onClick={() => { setApp(id); if (id === 'papo') window.setTimeout(contar, 3000); }}>
+                          <span style={{ background: a.cor }}>{a.icone}{badge(id) > 0 && <i className="bolinha">{badge(id)}</i>}</span>
+                        </button>
+                      );
+                    })}
                   </div>
                 </div>
               ) : app === 'papo' ? <Papo />
@@ -78,6 +113,11 @@ export default function Celular({ modo }: { modo: 'single' | 'multi' }) {
                 : app === 'noticias' ? <Noticias modo={modo} />
                 : app === 'banco' ? <Banco modo={modo} />
                 : app === 'agenda' ? <Agenda modo={modo} />
+                : app === 'tv' ? <AppTV />
+                : app === 'alertas' ? <AppAlertas onIr={ir} />
+                : app === 'audiencia' ? <AppAudiencia />
+                : app === 'clima' ? <AppClima />
+                : app === 'musica' ? <AppMusica />
                 : <Ajustes modo={modo} onFechar={() => setAberto(false)} />}
             </div>
             <div className="cel__barra">

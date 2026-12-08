@@ -187,10 +187,11 @@ const PARECIDO: Partial<Record<GeneroId, string>> = { sitcom: 'comedia', minisse
  * o gerado cria uma linha nova a cada 5 segundos (com cenas novas a cada ~45 s). */
 export function linhaNoTempo(e: Estado, p: Programa, episodio: number, seg: number, total: number): Linha | null {
   const prod = p.producaoId ? [...(e.producoes || []), ...(e.estudio || [])].find((x) => x.id === p.producaoId) : undefined;
-  if (prod?.roteiro.trim()) {
-    const chave = `esc:${prod.id}:${prod.roteiro.length}`;
+  const texto = prod ? prod.roteiros?.[episodio] || prod.roteiro : '';
+  if (prod && texto.trim()) {
+    const chave = `esc:${prod.id}:${episodio}:${texto.length}`;
     let linhas = cache.get(chave);
-    if (!linhas) { linhas = lerRoteiro(prod.roteiro); cache.set(chave, linhas); }
+    if (!linhas) { linhas = lerRoteiro(texto); cache.set(chave, linhas); }
     if (linhas.length >= 4) return linhas[Math.min(linhas.length - 1, Math.floor((Math.max(0, seg) / Math.max(1, total)) * linhas.length))];
   }
   const k = Math.max(0, Math.floor(seg / 5));

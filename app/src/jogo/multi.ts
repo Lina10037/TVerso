@@ -31,6 +31,8 @@ export interface EmissoraServidor {
   aud_semana?: number;
   trofeus?: number;
   publico?: PublicoCanal | null;
+  /** operadora de cabo de jogador (tabela redes) */
+  operadora?: string | null;
 }
 
 /** Grade publicada: 7 dias × 24 horas. Programa: título, gênero, qualidade, duração, classificação, episódios e intervalos [minuto, duração]. */

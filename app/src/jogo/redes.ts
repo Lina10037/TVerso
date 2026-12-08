@@ -11,9 +11,20 @@ export interface Reclamacao { id: string; nome: string; nota: number; texto: str
 export interface CanalPacote { id: string; nome: string; nicho: string; popularidade: number; custo: number; incluido: boolean; emissora?: string }
 export interface TituloCatalogo { id: string; titulo: string; genero: GeneroId; qualidade: number; ate: number; original?: boolean; views: number }
 
+export interface Plano { id: string; nome: string; preco: number; adesao: number; desc: string; requer?: string }
 export interface Rede {
   id: string;
   tipo: TipoRede;
+  /** rede de outro jogador (multiplayer): só os números publicados */
+  remoto?: boolean;
+  /** planos de assinatura (preço e quanto dos clientes escolhe cada um) */
+  planos?: Plano[];
+  /** campanha de marketing ativa */
+  campanha?: { ate: number; forca: number; nome: string };
+  /** minutos em falha nesta semana (o regulador multa acima de 6 h) */
+  falhaSemana?: number;
+  /** títulos mais vistos da semana (streaming) */
+  top?: { titulo: string; views: number }[];
   nome: string;
   cor: string;
   logo?: string;
@@ -86,6 +97,7 @@ export function novaRede(e: Estado, tipo: TipoRede, nome: string, cor: string, j
     avaliacao: jogador ? 3.8 : 3 + Math.random() * 1.4, reclamacoes: [], pesquisas: [], pacote: [], catalogo: [],
     caixa: jogador ? mil(25_000_000 * (pop / 13)) : 0, fin: {}, historico: [],
   };
+  r.planos = planosPadrao(tipo);
   if (tipo === 'cabo') {
     r.pacote = CANAIS_NPC.map(([n, nicho, pop2], i) => ({ id: `cp${i}`, nome: n, nicho, popularidade: pop2, custo: Math.round(1 + pop2 / 25), incluido: i < 7 }));
   } else {
@@ -109,6 +121,34 @@ export function garantirRedes(e: Estado) {
     novaRede(e, 'streaming', 'PlayBR', '#7c3aed'),
   ];
   return e.redes;
+}
+
+export function planosPadrao(tipo: TipoRede): Plano[] {
+  return tipo === 'cabo'
+    ? [
+      { id: 'basico', nome: 'Básico', preco: 69, adesao: 0.45, desc: 'Canais abertos e alguns fechados.' },
+      { id: 'familia', nome: 'Família', preco: 119, adesao: 0.4, desc: 'Pacote completo de canais.' },
+      { id: 'premium', nome: 'Premium 4K', preco: 199, adesao: 0.15, desc: 'Tudo em 4K e canais de filmes e esporte.', requer: 'decoder4k' },
+    ]
+    : [
+      { id: 'anuncios', nome: 'Com anúncios', preco: 19, adesao: 0.35, desc: 'Mais barato, com comerciais (renda extra de anúncios).' },
+      { id: 'padrao', nome: 'Padrão', preco: 34, adesao: 0.5, desc: 'Sem anúncios, em HD, 2 telas.' },
+      { id: 'premium', nome: 'Premium 4K', preco: 49, adesao: 0.15, desc: '4K HDR e 4 telas.', requer: 'stream4k' },
+    ];
+}
+const REF_PLANO: Record<string, number> = { basico: 69, familia: 119, premium: 199, anuncios: 19, padrao: 34 };
+/** Recalcula quanto dos clientes escolhe cada plano (preço e tecnologia). */
+export function atualizarAdesao(r: Rede) {
+  if (!r.planos) r.planos = planosPadrao(r.tipo);
+  const pesos = r.planos.map((p) => {
+    const ref = p.id === 'premium' ? (r.tipo === 'cabo' ? 199 : 49) : REF_PLANO[p.id] || p.preco;
+    const base = { basico: 1, familia: 0.9, premium: 0.35, anuncios: 0.8, padrao: 1 }[p.id] ?? 1;
+    const tec = p.requer ? (r.pesquisas.includes(p.requer) ? 1.6 : 0.35) : 1;
+    return base * tec * Math.exp(-(p.preco / ref - 1) * 3);
+  });
+  const soma = pesos.reduce((a, b) => a + b, 0) || 1;
+  r.planos.forEach((p, i) => { p.adesao = Math.round((pesos[i] / soma) * 1000) / 1000; });
+  r.preco = Math.round(r.planos.reduce((t, p) => t + p.preco * p.adesao, 0));
 }
 
 export const redePorId = (e: Estado, id?: string) => (id ? e.redes?.find((r) => r.id === id) : undefined);
@@ -160,6 +200,7 @@ export function passoRedes(e: Estado, noticiar: (e: Estado, t: string, tipo?: 'b
   garantirRedes(e);
   const agora = agoraAbs(e);
   for (const r of e.redes!) {
+    if (r.remoto) continue;
     const pp = POR_PESSOA[r.tipo];
     const cabo = r.tipo === 'cabo';
     // evento acabou?
@@ -181,6 +222,7 @@ export function passoRedes(e: Estado, noticiar: (e: Estado, t: string, tipo?: 'b
     }
     // chamados
     const ev = r.evento && r.evento.ate > agora ? r.evento : null;
+    if (ev) r.falhaSemana = (r.falhaSemana || 0) + 60 * ev.severidade;
     const novos = r.clientes * 1e6 * (cabo ? 0.00002 : 0.000014) * (1.6 - r.qualidade / 100) * (ev ? 1 + ev.severidade * 4 : 1) * (tem(r, 'decoder4k') ? 0.85 : 1);
     const auto = tem(r, 'chatbot') ? 0.3 : 0;
     const capac = (r.tecnicos * 0.12 + r.atendentes * 0.08 * (tem(r, 'crm') ? 1.5 : 1)) * (cabo ? 1 : 1.2);
@@ -212,6 +254,8 @@ export function semanaRedes(e: Estado, noticiar: (e: Estado, t: string, tipo?: '
   garantirRedes(e);
   const semana = Math.floor(e.dia / 7);
   for (const r of e.redes!) {
+    if (r.remoto) continue;
+    atualizarAdesao(r);
     const cabo = r.tipo === 'cabo';
     const atracao = cabo
       ? r.pacote.filter((x) => x.incluido).reduce((t, x) => t + x.popularidade, 0) / 400
@@ -220,19 +264,37 @@ export function semanaRedes(e: Estado, noticiar: (e: Estado, t: string, tipo?: '
     const premium = (cabo && tem(r, 'decoder4k')) || (!cabo && tem(r, 'stream4k')) ? 1.25 : 1;
     const elasticidade = Math.max(0.2, 1 - (r.preco / (precoBase * premium) - 1) * 1.2);
     const mercado = e.pop * (cabo ? 0.66 * r.cobertura : 0.6);
-    const entrada = Math.max(0, (mercado - r.clientes) * 0.02 * (r.avaliacao / 4) * Math.min(1.5, atracao) * elasticidade);
+    const campanha = r.campanha && r.campanha.ate >= e.dia ? 1 + r.campanha.forca : 1;
+    const entrada = Math.max(0, (mercado - r.clientes) * 0.02 * (r.avaliacao / 4) * Math.min(1.5, atracao) * elasticidade * campanha);
     const churn = r.clientes * limitar(0.012 + (3.4 - r.avaliacao) * 0.012, 0.003, 0.08) * (tem(r, 'offline') ? 0.8 : 1);
     r.clientes = Math.round(limitar(r.clientes + entrada - churn, 0.01, Math.max(r.capacidade * 1.1, 0.02)) * 1000) / 1000;
     // dinheiro (só a rede do jogador tem caixa de verdade)
-    const receita = r.clientes * 1e6 * r.preco / 4.3;
+    const anunciosPlano = !cabo ? (r.planos?.find((p) => p.id === 'anuncios')?.adesao || 0) * r.clientes * 1e6 * 6 / 4.3 : 0;
+    const receita = r.clientes * 1e6 * r.preco / 4.3 + anunciosPlano;
+    // regulador: muitas horas de falha na semana dão multa
+    let multa = 0;
+    if ((r.falhaSemana || 0) > 360) {
+      multa = mil(500_000 * (e.pop / 13) * Math.min(4, (r.falhaSemana || 0) / 360));
+      if (r.jogador) noticiar(e, `⚖️ ${cabo ? 'A agência reguladora' : 'O Procon'} multou a ${r.nome} em ${dinheiro(multa)} por ${Math.round((r.falhaSemana || 0) / 60)} h de falhas na semana.`, 'ruim');
+      r.avaliacao = Math.max(1, r.avaliacao - 0.2);
+    }
+    r.falhaSemana = 0;
+    // streaming: top 10 da semana
+    if (!cabo) {
+      const vivos = r.catalogo.filter((x) => x.ate >= e.dia);
+      for (const t of vivos) t.views = Math.round(r.clientes * 1e6 * (t.qualidade / 100) ** 2 * (t.original ? 0.6 : 0.3) * (0.6 + Math.random() * 0.8) / Math.max(10, vivos.length) * 4);
+      r.top = [...vivos].sort((a, b) => b.views - a.views).slice(0, 10).map((t) => ({ titulo: t.titulo, views: t.views }));
+      const vencendo = r.catalogo.filter((x) => !x.original && x.ate >= e.dia && x.ate - e.dia <= 7).length;
+      if (r.jogador && vencendo) noticiar(e, `🎬 ${vencendo} título(s) saem do catálogo da ${r.nome} nos próximos 7 dias. Renove no Catálogo.`, 'info');
+    }
     const custoConteudo = cabo
       ? r.clientes * 1e6 * r.pacote.filter((x) => x.incluido).reduce((t, x) => t + x.custo, 0) / 4.3
       : r.catalogo.length * 15_000;
     const infra = receita * 0.35;
     const salarios = r.tecnicos * SALARIO[r.tipo][0] + r.atendentes * SALARIO[r.tipo][1];
-    const resultado = Math.round(receita - custoConteudo - infra - salarios);
+    const resultado = Math.round(receita - custoConteudo - infra - salarios - multa);
     if (r.jogador) {
-      r.fin = { assinaturas: Math.round(receita), conteudo: -Math.round(custoConteudo), infraestrutura: -Math.round(infra), salarios: -Math.round(salarios) };
+      r.fin = { assinaturas: Math.round(receita - anunciosPlano), ...(anunciosPlano ? { anuncios: Math.round(anunciosPlano) } : {}), conteudo: -Math.round(custoConteudo), infraestrutura: -Math.round(infra), salarios: -Math.round(salarios), ...(multa ? { multas: -multa } : {}) };
       r.caixa += resultado;
       noticiar(e, `📊 ${r.nome}: semana com ${r.clientes.toFixed(2)} mi de clientes, avaliação ${r.avaliacao.toFixed(1)} ⭐ e resultado de ${dinheiro(resultado)}.`, resultado >= 0 ? 'bom' : 'ruim');
     }
@@ -292,6 +354,63 @@ export function expandirRede(e: Estado, alvo: 'capacidade' | 'cobertura'): strin
   r.caixa -= custo;
   if (alvo === 'capacidade') r.capacidade = Math.round((r.capacidade * 1.25 + 0.05) * 100) / 100;
   else r.cobertura = Math.min(1, Math.round((r.cobertura + 0.1) * 100) / 100);
+  return null;
+}
+
+export function mudarPrecoPlano(e: Estado, plano: string, preco: number): string | null {
+  const r = minhaRede(e);
+  if (!r) return 'Funde sua rede primeiro.';
+  if (!r.planos) r.planos = planosPadrao(r.tipo);
+  const p = r.planos.find((x) => x.id === plano);
+  if (!p) return 'Plano não encontrado.';
+  p.preco = limitar(Math.round(preco), r.tipo === 'cabo' ? 29 : 7, r.tipo === 'cabo' ? 499 : 129);
+  atualizarAdesao(r);
+  return null;
+}
+
+export const CAMPANHAS = [
+  { id: 'redes', nome: 'Redes sociais', emoji: '📱', custo: 400_000, dias: 7, forca: 0.25 },
+  { id: 'tv', nome: 'Comerciais na TV', emoji: '📺', custo: 1_500_000, dias: 10, forca: 0.6 },
+  { id: 'promo', nome: 'Promoção 3 meses pela metade', emoji: '🏷️', custo: 3_000_000, dias: 14, forca: 1.1 },
+];
+export function lancarCampanha(e: Estado, id: string): string | null {
+  const r = minhaRede(e);
+  const c = CAMPANHAS.find((x) => x.id === id);
+  if (!r || !c) return 'Indisponível.';
+  if (r.campanha && r.campanha.ate >= e.dia) return `Já há uma campanha no ar (${r.campanha.nome}).`;
+  const custo = mil(c.custo * (e.pop / 13));
+  if (r.caixa < custo) return `Caixa insuficiente: ${dinheiro(custo)}.`;
+  r.caixa -= custo;
+  r.campanha = { ate: e.dia + c.dias, forca: c.forca, nome: c.nome };
+  return null;
+}
+
+export function renovarTitulo(e: Estado, id: string): string | null {
+  const r = minhaRede(e);
+  const t = r?.catalogo.find((x) => x.id === id);
+  if (!r || !t) return 'Título não encontrado.';
+  const custo = mil(t.qualidade * t.qualidade * 120 * (e.pop / 13));
+  if (r.caixa < custo) return `Caixa insuficiente: ${dinheiro(custo)}.`;
+  r.caixa -= custo;
+  t.ate = Math.max(t.ate, e.dia) + 90;
+  return null;
+}
+export const custoRenovarTitulo = (e: Estado, t: TituloCatalogo) => mil(t.qualidade * t.qualidade * 120 * (e.pop / 13));
+
+/** Streamings da região que querem comprar os direitos de um programa seu (migração para o streaming). */
+export function ofertasStreaming(e: Estado, programaId: string) {
+  const p = e.programas[programaId];
+  if (!p) return [];
+  return (e.redes || []).filter((r) => r.tipo === 'streaming' && !r.jogador && !r.catalogo.some((x) => x.titulo === p.titulo))
+    .map((r) => ({ rede: r.id, nome: r.nome, cor: r.cor, valor: mil(p.qualidade * p.qualidade * 260 * (e.pop / 13) * (r.clientes / 2)), dias: 180 }));
+}
+export function venderParaStreaming(e: Estado, programaId: string, redeId: string, creditar: (valor: number) => void): string | null {
+  const o = ofertasStreaming(e, programaId).find((x) => x.rede === redeId);
+  const r = redePorId(e, redeId);
+  const p = e.programas[programaId];
+  if (!o || !r || !p) return 'Oferta indisponível.';
+  r.catalogo.unshift({ id: `t${++e.seq}`, titulo: p.titulo, genero: p.genero, qualidade: p.qualidade, ate: e.dia + o.dias, views: 0 });
+  creditar(o.valor);
   return null;
 }
 

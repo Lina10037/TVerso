@@ -194,7 +194,7 @@ export interface SemanaResumo {
 
 export interface Estado {
   versao: number;
-  modo: 'single' | 'multi';
+  modo: 'single' | 'multi' | 'rede';
   regiao: string;
   pop: number; // milhões de telespectadores na região
   dia: number; // data real (dias desde 01/01/1970, no fuso da região)
