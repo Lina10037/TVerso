@@ -281,3 +281,5 @@
   .logo-upload { align-self: center; }
   .tv__controle { width: 66px; }
 }
+.central__lado { min-width: 0; }
+.indicadores--2 { grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); }
