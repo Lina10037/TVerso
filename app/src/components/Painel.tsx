@@ -83,7 +83,7 @@ export default function Painel({ sessao, onSair, onTrocarModo }: Props) {
             <h1>{itemAtual ? itemAtual.nome : 'Início'}</h1>
           </div>
           <button className="troca-modo" onClick={onTrocarModo} title="Trocar para o multiplayer">🕹️ Single <span>⇄</span> 🌍 Multi</button>
-          {sessao.funcao === 'rede' ? (
+          {sessao.funcao === 'rede' || sessao.funcao === 'produtora' ? (
             <Relogio />
           ) : (
             <div className="topo__semana">

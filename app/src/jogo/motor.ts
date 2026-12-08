@@ -7,6 +7,7 @@ import {
   TRANSMISSORES, TV_LIGADA, bonusConcessao, entre, faixaDaHora, gerarPrograma, limitar, mixPublico, precoConcessao, sortear, dinheiro,
 } from './dados';
 import { agoraNaRegiao, diaDaSemana, hhmm, segundaDe } from './tempo';
+import { diaDaProdutora, registrarAudienciaProducao, rodadaDeOfertas, semanaDaProdutora } from './produtoraSingle';
 import type { Canal, Categoria, Contrato, Estado, FaixaId, GeneroId, ItemAcervo, ItemGrade, Noticia, Post, Programa, TipoEmissora } from './tipos';
 
 export const VERSAO = 3;
@@ -416,6 +417,7 @@ export function calcularMinuto(e: Estado) {
       if (m === pos.ini && c.jogador) cumprirContratos(e, c, pontos, h);
     }
     if (pos?.it.tipo === 'prog' && pos.p && pos.item && m === pos.ini) exibir(e, c, pos.p, pos.item, h, f);
+    if (pos?.it.tipo === 'prog' && pos.p?.producaoId) registrarAudienciaProducao(e, pos.p.producaoId, pontos);
   });
   e.audAgora = agora;
   e.acumHora.n++;
@@ -427,6 +429,7 @@ export function calcularMinuto(e: Estado) {
     e.acumHora = { soma: {}, n: 0 };
   }
   if (m % 60 === 30 && Math.random() < 0.35) postRobo(e, d, m, agora);
+  if (m % 60 === 15) rodadaDeOfertas(e);
 }
 
 function exibir(e: Estado, c: Canal, p: Programa, item: ItemAcervo, h: number, f: number) {
@@ -534,6 +537,7 @@ function novoDia(e: Estado) {
   e.evento = Math.random() < 0.3 ? sortear(EVENTOS) : null;
   if (e.evento) noticiar(e, e.evento.texto, 'info');
 
+  diaDaProdutora(e);
   if (diaSemana(e) === 0) fecharSemana(e);
   else if (Math.random() < 0.4) renovarOfertas(e, 2);
 }
@@ -581,6 +585,7 @@ function fecharSemana(e: Estado) {
     montarGradeAuto(e, c, false);
   });
 
+  semanaDaProdutora(e);
   renovarMercado(e, false);
   renovarOfertas(e);
 }

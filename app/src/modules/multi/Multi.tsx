@@ -4,6 +4,9 @@ import Logo from '../../components/Logo';
 import LogoEmissora, { lerLogo } from '../../components/LogoEmissora';
 import Fundar from '../rede/Fundar';
 import { useAuth } from '../../services/auth';
+import PilotosAVenda from './PilotosAVenda';
+import AreaProdutora, { type SecaoProdutora } from '../produtora/AreaProdutora';
+import { FonteProvider } from '../produtora/fonte';
 import { NUMEROS_CANAL, REGIOES, TRANSMISSORES, bonusConcessao, dinheiro, precoConcessao, CARREGAMENTO_CABO } from '../../jogo/dados';
 import { NOME_TIPO } from '../../jogo/motor';
 import { supabase, traduzirErro, type EmissoraOnline } from '../../services/supabase';
@@ -22,6 +25,11 @@ export default function Multi({ onTrocarModo }: { onTrocarModo: () => void }) {
   const [donos, setDonos] = useState<Record<string, string>>({});
   const [total, setTotal] = useState(0);
   const [msg, setMsg] = useState<string | null>(null);
+  const [papel, setPapelEstado] = useState<'emissora' | 'produtora'>(() => {
+    try { return localStorage.getItem('tverso.multi.papel') === 'produtora' ? 'produtora' : 'emissora'; } catch { return 'emissora'; }
+  });
+  const setPapel = (x: 'emissora' | 'produtora') => { setPapelEstado(x); try { localStorage.setItem('tverso.multi.papel', x); } catch { /* ignora */ } };
+  const [secaoProd, setSecaoProd] = useState<SecaoProdutora>('inicio');
 
   const carregar = useCallback(async () => {
     if (!sessao) return;
@@ -185,7 +193,24 @@ export default function Multi({ onTrocarModo }: { onTrocarModo: () => void }) {
           </div>
           <p className="dica">Chame seus amigos: quem escolher a mesma região vai disputar audiência com você.</p>
         </section>
+
+        {sessao && <PilotosAVenda uid={sessao.user.id} caixa={Number(minha.caixa)} onMudou={carregar} />}
       </div>
+    );
+  }
+
+  const SECOES_PROD: { id: SecaoProdutora; nome: string }[] = [
+    { id: 'inicio', nome: '🏠 Início' }, { id: 'nova', nome: '➕ Nova' }, { id: 'producoes', nome: '🎞️ Produções' },
+    { id: 'negociacoes', nome: '🤝 Propostas' }, { id: 'pitches', nome: '📣 Mural' }, { id: 'elenco', nome: '🎭 Talentos' }, { id: 'financas', nome: '💰 Finanças' },
+  ];
+  if (papel === 'produtora') {
+    corpo = (
+      <FonteProvider modo="multi">
+        <div className="abas">
+          {SECOES_PROD.map((x) => <button key={x.id} className={`aba ${secaoProd === x.id ? 'ativo' : ''}`} onClick={() => setSecaoProd(x.id)}>{x.nome}</button>)}
+        </div>
+        <AreaProdutora key={secaoProd} secao={secaoProd} onIr={setSecaoProd} />
+      </FonteProvider>
     );
   }
 
@@ -195,7 +220,11 @@ export default function Multi({ onTrocarModo }: { onTrocarModo: () => void }) {
         <Logo />
         <div className="topo__titulo">
           <small>Multiplayer · @{usuario}</small>
-          <h1>{minha ? 'Sua emissora' : 'Fundar emissora'}</h1>
+          <h1>{papel === 'produtora' ? 'Sua produtora' : minha ? 'Sua emissora' : 'Fundar emissora'}</h1>
+        </div>
+        <div className="papel-multi">
+          <button className={papel === 'emissora' ? 'ativo' : ''} onClick={() => setPapel('emissora')}>🏢 Emissora</button>
+          <button className={papel === 'produtora' ? 'ativo' : ''} onClick={() => setPapel('produtora')}>🎬 Produtora</button>
         </div>
         <button className="troca-modo" onClick={onTrocarModo} title="Trocar para o single player">🌍 Multi <span>⇄</span> 🕹️ Single</button>
         <button className="botao botao--fantasma" onClick={() => navigate('/modo')}>Modos</button>

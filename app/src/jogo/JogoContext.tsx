@@ -20,6 +20,8 @@ interface Jogo {
   /** Executa uma ação no estado (recebe uma cópia). Retorna a mensagem de erro, se houver. */
   agir: (acao: (e: Estado) => string | null | void) => string | null;
   iniciar: (cfg: ConfigJogo) => void;
+  /** Troca o jogo inteiro por outro estado (ex.: ao fundar a produtora) */
+  substituir: (e: Estado) => void;
   apagar: () => void;
 }
 
@@ -162,6 +164,12 @@ export function JogoProvider({ children }: { children: ReactNode }) {
     if (uidRef.current) enviarNuvem(uidRef.current, e).catch(() => { sujo.current = true; });
   }, []);
 
+  const substituir = useCallback((e: Estado) => {
+    ref.current = e;
+    setEstado(e);
+    if (uidRef.current) enviarNuvem(uidRef.current, e).catch(() => { sujo.current = true; });
+  }, []);
+
   const apagar = useCallback(() => {
     const u = uidRef.current;
     try { if (u) { localStorage.removeItem(chaveDe(u)); localStorage.removeItem(chaveData(u)); } } catch { /* ignora */ }
@@ -170,7 +178,7 @@ export function JogoProvider({ children }: { children: ReactNode }) {
     setEstado(null);
   }, []);
 
-  return <Ctx.Provider value={{ estado, pronto, agir, iniciar, apagar }}>{children}</Ctx.Provider>;
+  return <Ctx.Provider value={{ estado, pronto, agir, iniciar, substituir, apagar }}>{children}</Ctx.Provider>;
 }
 
 export function useJogo() {

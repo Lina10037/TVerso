@@ -35,6 +35,7 @@ export interface Programa {
   exibicoes: number; // licença: nº de exibições; casa: -1 (ilimitado)
   classificacao: number; // 0 (livre), 10, 12, 14, 16, 18
   preco: number; // filme/série: licença; casa: custo por exibição
+  producaoId?: string; // criado por uma produtora do jogador
 }
 
 export interface ItemAcervo {
@@ -159,4 +160,26 @@ export interface Estado {
   seq: number;
   /** rede social do single player (posts dos robôs e do jogador) */
   social?: Post[];
+  /** função Produtora no single */
+  produtora?: ProdutoraSingle;
+  producoes?: import('./producao').Producao[];
+  ofertasProd?: OfertaProducao[];
+}
+
+export interface ProdutoraSingle {
+  nome: string;
+  cor: string;
+  logo?: string;
+  caixa: number;
+  prestigio: number;
+  fin: Record<string, number>;
+}
+
+export interface OfertaProducao {
+  id: string;
+  producaoId: string;
+  canalId: string;
+  canalNome: string;
+  valorEpisodio: number;
+  expiraDia: number;
 }

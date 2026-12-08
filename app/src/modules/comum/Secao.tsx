@@ -8,21 +8,29 @@ import Publicidade from '../rede/Publicidade';
 import Audiencia from '../rede/Audiencia';
 import Financas from '../rede/Financas';
 import Ranking from './Ranking';
+import AreaProdutora, { type SecaoProdutora } from '../produtora/AreaProdutora';
+import { FonteProvider } from '../produtora/fonte';
+import { useNavigate } from 'react-router-dom';
 
 /** Seções que já funcionam, por função. */
 const PRONTAS: Partial<Record<FuncaoId, Record<string, ComponentType>>> = {
   rede: { grade: Grade, mercado: Mercado, publicidade: Publicidade, audiencia: Audiencia, financas: Financas },
 };
 const COMUNS: Record<string, ComponentType> = { ranking: Ranking };
+const SECOES_PRODUTORA: SecaoProdutora[] = ['nova', 'producoes', 'roteirista', 'elenco', 'pitches', 'negociacoes', 'financas'];
 
 export default function Secao() {
   const { secao } = useParams();
   const { sessao } = useOutletContext<{ sessao: Sessao }>();
   const funcao = sessao.funcao!;
+  const navigate = useNavigate();
   const item = [...FUNCOES[funcao].menu, ...MENU_COMUM].find((i) => i.slug === secao);
 
   if (!item || !secao) return <Navigate to="/painel" replace />;
 
+  if (funcao === 'produtora' && SECOES_PRODUTORA.includes(secao as SecaoProdutora)) {
+    return <FonteProvider modo="single"><AreaProdutora key={secao} secao={secao as SecaoProdutora} onIr={(s) => navigate(`/painel/${s}`)} /></FonteProvider>;
+  }
   const Pagina = PRONTAS[funcao]?.[secao] || COMUNS[secao];
   if (Pagina) return <Pagina />;
 

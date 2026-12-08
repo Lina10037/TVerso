@@ -2,10 +2,15 @@ import { Link, useOutletContext } from 'react-router-dom';
 import { FUNCOES } from './funcoes';
 import type { Sessao } from '../../services/sessao';
 import Central from '../rede/Central';
+import AreaProdutora from '../produtora/AreaProdutora';
+import { FonteProvider } from '../produtora/fonte';
+import { useNavigate } from 'react-router-dom';
 
 export default function Inicio() {
   const { sessao } = useOutletContext<{ sessao: Sessao }>();
+  const navigate = useNavigate();
   if (sessao.funcao === 'rede') return <Central />;
+  if (sessao.funcao === 'produtora') return <FonteProvider modo="single"><AreaProdutora secao="inicio" onIr={(s) => navigate(`/painel/${s}`)} /></FonteProvider>;
   const funcao = FUNCOES[sessao.funcao!];
 
   return (
