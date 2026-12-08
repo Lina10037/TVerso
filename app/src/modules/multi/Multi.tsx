@@ -1,3 +1,4 @@
+import ProtecaoErro from '../../components/ProtecaoErro';
 import { useCallback, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import Logo from '../../components/Logo';
@@ -111,7 +112,7 @@ export default function Multi({ onTrocarModo }: { onTrocarModo: () => void }) {
         <button className="botao botao--fantasma" onClick={() => navigate('/modo')}>Modos</button>
         <button className="botao botao--fantasma" onClick={sairConta}>Sair</button>
       </header>
-      <main className="principal multi__principal">{msg && <div className="alerta" onClick={() => setMsg(null)}>{msg}</div>}{corpo}</main>
+      <main className="principal multi__principal">{msg && <div className="alerta" onClick={() => setMsg(null)}>{msg}</div>}<ProtecaoErro key={papel} nome={papel}>{corpo}</ProtecaoErro></main>
     </div>
   );
 }

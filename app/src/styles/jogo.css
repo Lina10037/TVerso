@@ -1075,3 +1075,5 @@ textarea.roteiro { font-family: 'Courier New', monospace; font-size: 14px; line-
 .fundar-rede { display: flex; flex-direction: column; gap: 14px; max-width: 640px; }
 .campo select { background: var(--fundo); border: 1px solid var(--borda); border-radius: 12px; padding: 12px 14px; color: var(--texto); font: inherit; }
 @media (max-width: 600px) { .planos { grid-template-columns: 1fr 1fr; } .plano__preco { font-size: 1.2rem; } }
+.erro-tela { display: flex; flex-direction: column; gap: 10px; margin: 16px auto; max-width: 560px; padding: 18px; border-radius: 14px; background: #2a1215; border: 1px solid #e5484d66; }
+.erro-tela code { font-size: 12px; opacity: .8; word-break: break-word; white-space: pre-wrap; }

@@ -1,3 +1,4 @@
+import ProtecaoErro from './ProtecaoErro';
 import { useState } from 'react';
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import Logo from './Logo';
@@ -107,7 +108,7 @@ export default function Painel({ sessao, onSair, onTrocarModo }: Props) {
               <small>A cerimônia aconteceu! Toque para assistir e ver quem ganhou.</small>
             </button>
           )}
-          <Outlet context={{ sessao }} />
+          <ProtecaoErro key={location.pathname} nome={location.pathname.replace('/painel', '') || 'início'}><Outlet context={{ sessao }} /></ProtecaoErro>
           {sessao.funcao === 'rede' && <AlertaPlantao onIrRedacao={() => navigate('/painel/redacao')} />}
         </main>
       </div>

@@ -1,3 +1,4 @@
+import ProtecaoErro from '../../components/ProtecaoErro';
 import { useEffect, useRef, useState } from 'react';
 import { JogoProvider, useJogo } from '../../jogo/JogoContext';
 import { jogadorDe, NOME_TIPO, horasProgramadas } from '../../jogo/motor';
@@ -296,7 +297,7 @@ function Conteudo(props: Props) {
         {ABAS.map((x) => <button key={x.id} className={`aba ${aba === x.id ? 'ativo' : ''}`} onClick={() => ir(x.id)}>{x.nome}</button>)}
       </div>
       <small className="status-sync">🔄 {status}</small>
-      {estado ? corpo : <div className="vazio">Preparando sua emissora…</div>}
+      {estado ? <ProtecaoErro key={aba} nome={aba}>{corpo}</ProtecaoErro> : <div className="vazio">Preparando sua emissora…</div>}
       <AlertaPlantao onIrRedacao={() => ir('redacao')} />
     </>
   );

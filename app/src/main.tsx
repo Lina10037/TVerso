@@ -1,3 +1,4 @@
+import ProtecaoErro from './components/ProtecaoErro';
 import React from 'react';
 import ReactDOM from 'react-dom/client';
 import { HashRouter } from 'react-router-dom';
@@ -13,7 +14,9 @@ ReactDOM.createRoot(document.getElementById('root')!).render(
     <HashRouter>
       <AuthProvider>
         <JogoProvider>
-          <App />
+          <ProtecaoErro nome="jogo">
+            <App />
+          </ProtecaoErro>
         </JogoProvider>
       </AuthProvider>
     </HashRouter>

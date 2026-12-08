@@ -189,7 +189,7 @@ export default function Grade() {
     .map((x) => ({ ...x, nota: encaixe(estado, eu, x.p, x.item, horaModal), multa: violaClassificacao(eu, x.p, horaModal) }))
     .sort((a, b) => b.nota - a.nota) : [];
 
-  const nomeAn = (a: Anuncio) => (a.programa ? `Chamada: ${estado.programas[a.programa]?.titulo || 'programa'}` : a.anunciante);
+  function nomeAn(a: Anuncio) { return a.programa ? `Chamada: ${estado!.programas[a.programa]?.titulo || 'programa'}` : a.anunciante; }
   const contrato = (a: Anuncio) => eu.contratos.find((k) => k.anunciante === a.anunciante && k.faixa === faixaDaHora(horaModal));
   const catalogo = modal?.tipo === 'anuncio'
     ? [...[...new Set(eu.acervo.map((i) => i.programaId))].filter((id) => estado.programas[id]).map((id) => ANUNCIO[idChamada(id)]),

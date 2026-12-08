@@ -1,3 +1,4 @@
+import ProtecaoErro from './components/ProtecaoErro';
 import { Navigate, Route, Routes, useNavigate } from 'react-router-dom';
 import Landing from './modules/comum/Landing';
 import EscolherFuncao from './modules/comum/EscolherFuncao';
@@ -60,7 +61,7 @@ export default function App() {
         </Route>
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
-      <Celular modo={prefs.modo === 'multi' ? 'multi' : 'single'} />
+      <ProtecaoErro nome="celular" compacto><Celular modo={prefs.modo === 'multi' ? 'multi' : 'single'} /></ProtecaoErro>
     </>
   );
 }
