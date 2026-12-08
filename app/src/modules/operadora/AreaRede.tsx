@@ -1,3 +1,5 @@
+import Pacote, { type PacoteMulti } from './Pacote';
+import Planos from './Planos';
 import NavMovel, { separar } from '../../components/NavMovel';
 import { useMobile } from '../../hooks/useMobile';
 import { useState } from 'react';
@@ -6,7 +8,7 @@ import { GENEROS, REGIOES, dinheiro } from '../../jogo/dados';
 import { novoJogo } from '../../jogo/motor';
 import {
   NOMES_EQUIPE, SALARIO, TECS_REDE, TEC_REDE, alternarCanal, contratarEquipe, custoExpansaoRede, emergencia, expandirRede, fundarRede, garantirRedes,
-  licenciarParaCatalogo, minhaRede, mudarPrecoPlano, planosPadrao, CAMPANHAS, lancarCampanha, renovarTitulo, custoRenovarTitulo, pesquisarRede, produzirOriginal, type Rede, type TipoRede,
+  licenciarParaCatalogo, minhaRede, CAMPANHAS, lancarCampanha, renovarTitulo, custoRenovarTitulo, pesquisarRede, produzirOriginal, type Rede, type TipoRede,
 } from '../../jogo/redes';
 import type { GeneroId } from '../../jogo/tipos';
 import LogoEmissora, { lerLogo } from '../../components/LogoEmissora';
@@ -59,7 +61,7 @@ function Fundar({ tipo }: { tipo: TipoRede }) {
 type Aba = 'painel' | 'planos' | 'rede' | 'equipe' | 'avaliacoes' | 'conteudo' | 'pesquisa' | 'concorrencia';
 
 /** Operadora de cabo ou streaming do jogador. */
-export default function AreaRede({ tipo, abaInicial = 'painel' }: { tipo: TipoRede; abaInicial?: Aba }) {
+export default function AreaRede({ tipo, abaInicial = 'painel', pacoteMulti }: { tipo: TipoRede; abaInicial?: Aba; pacoteMulti?: PacoteMulti }) {
   const { estado, agir } = useJogo();
   const [aba, setAba] = useState<Aba>(abaInicial);
   const mobile = useMobile();
@@ -133,32 +135,9 @@ export default function AreaRede({ tipo, abaInicial = 'painel' }: { tipo: TipoRe
       )}
 
       {aba === 'planos' && (() => {
-        const planos = r.planos || planosPadrao(tipo);
         return (
           <>
-            <section className="bloco">
-              <h3 className="secao-titulo">💳 Planos de assinatura</h3>
-              <p className="dica">Cada cliente escolhe um plano. Preço alto demais espanta, baixo demais deixa dinheiro na mesa. O plano Premium 4K só atrai de verdade com a tecnologia pesquisada.{tipo === 'streaming' ? ' O plano com anúncios ainda rende publicidade.' : ''}</p>
-              <div className="planos">
-                {planos.map((p) => {
-                  const tem = !p.requer || r.pesquisas.includes(p.requer);
-                  return (
-                    <div key={p.id} className={`plano ${p.id === 'premium' ? 'plano--top' : ''}`}>
-                      <strong>{p.nome}</strong>
-                      <b className="plano__preco">R$ {p.preco}<small>/mês</small></b>
-                      <small>{p.desc}</small>
-                      <span className="progresso"><i style={{ width: `${Math.round(p.adesao * 100)}%` }} /></span>
-                      <em>{Math.round(p.adesao * 100)}% dos clientes · {(r.clientes * p.adesao).toFixed(2)} mi</em>
-                      {!tem && <small className="tec__req">Sem {TEC_REDE[p.requer!].nome}: poucos assinam.</small>}
-                      <div className="botoes-linha">
-                        <button className="botao botao--fantasma" onClick={() => fazer((e) => mudarPrecoPlano(e, p.id, p.preco - (tipo === 'cabo' ? 10 : 2)))}>−</button>
-                        <button className="botao botao--fantasma" onClick={() => fazer((e) => mudarPrecoPlano(e, p.id, p.preco + (tipo === 'cabo' ? 10 : 2)))}>+</button>
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            </section>
+            <Planos rede={r} />
             <section className="bloco">
               <h3 className="secao-titulo">📣 Marketing</h3>
               {r.campanha && r.campanha.ate >= estado.dia ? <div className="alerta">📣 "{r.campanha.nome}" no ar até o dia {r.campanha.ate - estado.dia === 0 ? 'de hoje' : `+${r.campanha.ate - estado.dia}`}: mais gente procurando assinar.</div> : <p className="dica">Campanhas trazem novos assinantes enquanto estão no ar (pagas com o caixa da rede).</p>}
@@ -213,21 +192,7 @@ export default function AreaRede({ tipo, abaInicial = 'painel' }: { tipo: TipoRe
         </section>
       )}
 
-      {aba === 'conteudo' && tipo === 'cabo' && (
-        <section className="bloco">
-          <p className="dica">Canais no pacote atraem clientes (popularidade), mas cada um cobra por assinante. Emissoras de jogadores e da região transmitidas por você aparecem aqui. Se a rede vai mal, canais podem desistir do contrato.</p>
-          <div className="licencas">
-            {r.pacote.map((k) => (
-              <div key={k.id} className="licenca">
-                <strong>{k.emissora ? '📡' : '📺'} {k.nome}</strong>
-                <small>{k.nicho} · popularidade {k.popularidade} · {k.custo ? `R$ ${k.custo}/assinante por mês` : 'sem custo'}</small>
-                {k.emissora ? <em className="selo-mini">emissora</em> : <button className={`botao ${k.incluido ? 'botao--principal' : 'botao--fantasma'}`} onClick={() => fazer((e) => alternarCanal(e, k.id))}>{k.incluido ? '✅ No pacote' : 'Fora do pacote'}</button>}
-              </div>
-            ))}
-          </div>
-          {emissoras.length > 0 && <p className="dica">Emissoras transmitidas: {emissoras.map((c) => c.nome).join(', ')}.</p>}
-        </section>
-      )}
+      {aba === 'conteudo' && tipo === 'cabo' && <Pacote rede={r} multi={pacoteMulti} />}
 
       {aba === 'conteudo' && tipo === 'streaming' && (
         <section className="catalogo">

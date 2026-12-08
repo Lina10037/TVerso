@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { GENEROS } from '../jogo/dados';
+import { diaSemana, itemNoMinuto } from '../jogo/motor';
 import { linhaNoTempo } from '../jogo/roteiro';
 import { pessoasTexto } from '../jogo/reacoes';
 import { chiado as somChiado, silenciarTV, tocarAmbiente } from '../jogo/som';
@@ -56,12 +57,28 @@ export default function TVRede({ estado, rede }: { estado: Estado; rede: Rede })
   const ir = (d: number) => { setIdx((i) => i + d); setMenu(false); setChiado(true); };
 
   // streaming: o título que está passando vira um "programa" com roteiro de legenda
-  const prog: Programa | null = !cabo && atual && 'genero' in atual ? {
+  // cabo: o canal do pacote passa a programação dele (emissora: a grade real; canal temático: gerada por hora)
+  let prog: Programa | null = !cabo && atual && 'genero' in atual ? {
     id: atual.id, titulo: atual.titulo, genero: atual.genero, formato: GENEROS[atual.genero].formato, qualidade: atual.qualidade, ano: 2026,
     duracao: GENEROS[atual.genero].duracao[0], episodios: 10, exibicoes: -1, classificacao: 0, preco: 0,
   } : null;
+  let posMin: number | null = null;
+  if (cabo && atual && 'nicho' in atual) {
+    const canal = atual.emissora ? estado.canais.find((c) => c.id === atual.emissora) : undefined;
+    if (canal) {
+      const p = itemNoMinuto(estado, canal, diaSemana(estado), estado.minuto);
+      if (p?.p && p.it.tipo === 'prog') { prog = p.p; posMin = estado.minuto - p.ini; }
+    } else if (atual.generos?.length) {
+      const hora = Math.floor(estado.minuto / 60);
+      const h = semente(`${atual.id}:${estado.dia}:${hora}`);
+      const g = atual.generos[h % atual.generos.length];
+      const G = GENEROS[g];
+      prog = { id: `${atual.id}:${estado.dia}:${hora}`, titulo: `${G.palavrasA[h % G.palavrasA.length]} ${G.palavrasB[(h >>> 5) % G.palavrasB.length]}`, genero: g, formato: G.formato, qualidade: 50 + (h % 40), ano: 2026, duracao: 60, episodios: 20, exibicoes: -1, classificacao: 0, preco: 0 };
+      posMin = estado.minuto % 60;
+    }
+  }
   const dur = (prog?.duracao || 45) * 60;
-  const pos = (seg + semente(atual?.id || '') ) % dur;
+  const pos = posMin != null ? Math.min(dur - 1, posMin * 60 + (seg % 60)) : (seg + semente(atual?.id || '')) % dur;
   const legenda = prog && !ev ? linhaNoTempo(estado, prog, 1, pos, dur) : null;
   useEffect(() => { tocarAmbiente(prog && !ev && !menu ? prog.genero : 'nada'); }, [prog?.genero, ev, menu]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -109,10 +126,11 @@ export default function TVRede({ estado, rede }: { estado: Estado; rede: Rede })
   } else if (cabo && 'nicho' in atual) {
     tela = (
       <div className="tv__programa">
-        <span className="tv__emoji">{atual.emissora ? '📡' : '📺'}</span>
-        <strong className="tv__titulo">{atual.nome}</strong>
-        <small>{atual.nicho} · popularidade {atual.popularidade}</small>
-        <small className="tv__pauta">🛰️ Transmitindo pela rede da {rede.nome} · {pessoasTexto(assistindo)} casas sintonizadas</small>
+        <span className="tv__emoji">{prog ? GENEROS[prog.genero].emoji : atual.emissora ? '📡' : '📺'}</span>
+        <strong className="tv__titulo">{prog ? prog.titulo : atual.nome}</strong>
+        <small>{atual.nome} · {prog ? GENEROS[prog.genero].nome : atual.nicho}</small>
+        {prog && <span className="tv__progresso"><i style={{ width: `${(pos / dur) * 100}%` }} /></span>}
+        <small className="tv__pauta">🛰️ Pela rede da {rede.nome} · {pessoasTexto(assistindo)} casas sintonizadas</small>
       </div>
     );
   } else if (prog) {
@@ -135,7 +153,7 @@ export default function TVRede({ estado, rede }: { estado: Estado; rede: Rede })
           {!chiado && (
             <>
               <span className="tv__logo"><LogoEmissora canal={{ nome: rede.nome, cor: rede.cor, logo: rede.logo }} tamanho={26} /></span>
-              <span className="tv__aovivo">{cabo ? '● CENTRAL DE MONITORAMENTO' : '▶ AO VIVO NO APP'} · 👥 {rede.clientes.toFixed(2)} mi · ⭐ {rede.avaliacao.toFixed(1)}</span>
+              <span className="tv__aovivo">{cabo ? `● ${atual && 'nicho' in atual ? atual.nome.toUpperCase() : 'SEU PACOTE'}` : '▶ AO VIVO NO APP'} · 👥 {rede.clientes.toFixed(2)} mi · ⭐ {rede.avaliacao.toFixed(1)}</span>
               <span className={`tv__sinal ${sinal < 50 ? 'fraco' : ''}`}>📶 {'▮'.repeat(Math.max(0, Math.ceil(sinal / 25)))}{'▯'.repeat(Math.max(0, 4 - Math.ceil(sinal / 25)))} {sinal}%</span>
               {!menu && atual && <span className="tv__canalnum">{cabo ? 'CH' : '#'} {((idx % n) + n) % n + 1}/{n}</span>}
             </>

@@ -31,7 +31,7 @@ export default function SeletorOperadora({ aoEscolher }: { aoEscolher?: (redeId:
           {ev ? <small className="neg">{ev.emoji} {ev.titulo}: seu canal está fora do ar nessa rede (volta em ~{Math.max(1, ev.ate - agora)} min)</small>
             : r.reclamacoes[0] && <small>💬 "{r.reclamacoes[0].texto}"</small>}
         </div>
-        {escolher && <button className="botao botao--fantasma" onClick={() => { if (confirm(`Trocar a transmissão do seu canal para a ${r.nome}?`)) { if (aoEscolher) aoEscolher(r.remoto ? r.id : null); agir((e) => trocarOperadora(e, jogadorDe(e), r.id)); setAberto(false); } }}>Transmitir aqui</button>}
+        {escolher && <button className="botao botao--fantasma" onClick={() => { if (confirm(r.remoto ? `Enviar proposta para entrar no pacote da ${r.nome}? O dono da operadora decide.` : `Trocar a transmissão do seu canal para a ${r.nome}?`)) { if (aoEscolher) aoEscolher(r.remoto ? r.id : null); if (!r.remoto) agir((e) => trocarOperadora(e, jogadorDe(e), r.id)); setAberto(false); } }}>{r.remoto ? 'Enviar proposta' : 'Transmitir aqui'}</button>}
       </div>
     );
   };

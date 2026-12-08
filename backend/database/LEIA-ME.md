@@ -12,6 +12,7 @@ Rode os scripts em ordem no Supabase: **SQL Editor → New query → colar → R
 | `006_publico.sql` | Público-alvo dos canais fechados (livre, infantil, adolescente, adulto, nostálgico). TV aberta é sempre livre. |
 | `007_canais.sql` | Concessão de qualquer canal de 2 a 69: o jogador digita o número e o servidor confere se está livre. |
 | `008_redes.sql` | Operadoras de cabo e streamings no multiplayer: tabela de redes, sincronização com teto de lucro e emissoras escolhendo a operadora de um jogador. |
+| `009_pacotes.sql` | Convites e propostas entre operadoras e emissoras de jogadores para entrar no pacote, multissinal (aberta + cabo) e rede começando do zero. |
 
 Os scripts podem ser rodados de novo sem apagar nada.
 

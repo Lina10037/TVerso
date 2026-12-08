@@ -45,12 +45,14 @@ export const TECNOLOGIAS: Tecnologia[] = [
   T('sin_repetidora', 'Torres repetidoras', '🗼', 'sinal', 'Chega nas regiões de sombra da cidade.', 1_500_000, 320, ['sin_digital'], { cobertura: 0.08 }),
   T('sin_hd', 'Transmissão em HD', '📺', 'sinal', 'Imagem HD no ar: o público prefere.', 1_800_000, 380, ['sin_digital'], { audiencia: 0.03, assinantes: 0.05 }),
   T('sin_satelite', 'Satélite próprio', '🛰️', 'sinal', 'Sinal estável e mais assinantes no cabo.', 4_500_000, 800, ['sin_repetidora', 'sin_hd'], { cobertura: 0.06, assinantes: 0.12 }),
-  T('sin_app', 'App de TV ao vivo', '📱', 'sinal', 'O canal no celular: alcance extra entre jovens.', 3_000_000, 600, ['sin_hd'], { audiencia: 0.03, assinantes: 0.08 }),
+  T('sin_app', 'App de TV ao vivo', '📱', 'sinal', 'O canal no celular: alcance extra entre jovens. Libera o direito de streaming/app nos contratos.', 3_000_000, 600, ['sin_hd'], { audiencia: 0.03, assinantes: 0.08 }),
+  T('sin_multisinal', 'Multissinal (aberta + cabo)', '🔀', 'sinal', 'Transmite o mesmo canal na TV aberta e na TV a cabo. TV aberta pode entrar no pacote de uma operadora; TV a cabo pode abrir sinal aberto.', 2_500_000, 520, ['sin_digital', 'sin_hd'], {}),
   // nicho
   T('nic_ibope', 'Medição de audiência minuto a minuto', '📊', 'nicho', 'Você entende o que prende o público.', 500_000, 140, [], { audiencia: 0.015 }),
   T('nic_perfil', 'Perfil do telespectador', '🧩', 'nicho', 'Seu canal acerta em cheio o público-alvo.', 1_000_000, 260, ['nic_ibope'], { nicho: 0.12 }),
   T('nic_algoritmo', 'Algoritmo de grade', '🤖', 'nicho', 'Recomendações de horário mais precisas e público fiel.', 2_000_000, 450, ['nic_perfil'], { audiencia: 0.03, nicho: 0.08 }),
   T('nic_redes', 'Integração com redes sociais', '💬', 'nicho', 'O programa vira assunto nas redes.', 1_600_000, 360, ['nic_ibope'], { audiencia: 0.025 }),
+  T('nic_social', 'Canal nas redes sociais', '🎬', 'nicho', 'Cortes dos seus programas nas redes: público jovem e renda de publicidade digital.', 2_200_000, 480, ['nic_redes'], { audiencia: 0.02, comerciais: 0.05 }),
   // áudio
   T('aud_estereo', 'Som estéreo', '🔈', 'audio', 'Som mais rico em casa.', 300_000, 100, [], { audiencia: 0.01 }),
   T('aud_surround', 'Som surround 5.1', '🔊', 'audio', 'Filmes e esportes com som de cinema.', 1_200_000, 280, ['aud_estereo'], { audiencia: 0.015, esporte: 0.05 }),
@@ -62,6 +64,7 @@ export const TECNOLOGIAS: Tecnologia[] = [
   // comercial
   T('com_midia', 'Mídia kit e tabela de preços', '📑', 'comercial', 'Anunciantes pagam mais pelo seu espaço.', 400_000, 120, [], { comerciais: 0.05 }),
   T('com_segmentado', 'Anúncio segmentado', '🎯', 'comercial', 'Anúncio certo para o público certo.', 1_500_000, 340, ['com_midia', 'nic_ibope'], { comerciais: 0.1 }),
+  T('com_licenciados', 'Loja de licenciados', '🧸', 'comercial', 'Bonecos, roupas e álbuns dos programas. Libera o direito de venda de produtos nos contratos.', 900_000, 220, ['com_midia'], { comerciais: 0.02 }),
   T('com_merchan', 'Merchandising integrado', '🛍️', 'comercial', 'Produtos dentro dos programas.', 2_500_000, 520, ['com_segmentado'], { comerciais: 0.1 }),
   // estúdio
   T('est_croma', 'Chroma key', '🟩', 'estudio', 'Cenários virtuais mais baratos.', 500_000, 140, [], { custoProducao: 0.08 }),

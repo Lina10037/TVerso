@@ -1,3 +1,6 @@
+import ExpandirSinal, { type AcoesMulti } from '../../components/ExpandirSinal';
+import PropostasCabo from '../../components/PropostasCabo';
+import { trocarOperadora } from '../../jogo/redes';
 import NavMovel, { separar } from '../../components/NavMovel';
 import { useMobile } from '../../hooks/useMobile';
 import ProtecaoErro from '../../components/ProtecaoErro';
@@ -121,7 +124,7 @@ function Sincronizador({ minha, donos, recarregar, onStatus }: { minha: Emissora
 
 /** Central do multiplayer: TV ao vivo, números e a implantação no servidor. */
 function CentralMulti({ minha, usuario, recarregar }: { minha: EmissoraServidor; usuario: string; recarregar: () => Promise<void> }) {
-  const { estado } = useJogo();
+  const { estado, agir } = useJogo();
   const [msg, setMsg] = useState<string | null>(null);
   const [ocupados, setOcupados] = useState<Record<number, string>>({});
   useEffect(() => {
@@ -142,6 +145,25 @@ function CentralMulti({ minha, usuario, recarregar }: { minha: EmissoraServidor;
     const { error } = await supabase.rpc(nome, args);
     if (error) setMsg(traduzirErro(error.message));
     else { setMsg(ok); await recarregar(); }
+  };
+  const chamar = async (nome: string, args: Record<string, unknown> = {}) => {
+    const { error } = await supabase.rpc(nome, args);
+    if (error) return /propostas_pacote_uma_aberta/.test(error.message) ? 'Já existe uma proposta aberta com essa operadora.' : traduzirErro(error.message);
+    await recarregar();
+    return null;
+  };
+  const acoes: AcoesMulti = {
+    abrirSinal: () => chamar('expandir_emissora', { p_para: 'aberta' }),
+    ativarCabo: () => chamar('expandir_emissora', { p_para: 'cabo' }),
+    contratarNPC: async (redeId) => {
+      const erro = await chamar('contratar_operadora');
+      if (!erro) agir((e) => { const eu = jogadorDe(e); eu.contratoCabo = true; trocarOperadora(e, eu, redeId); });
+      return erro;
+    },
+    proporJogador: (redeId) => chamar('propor_pacote', { p_rede: redeId, p_emissora: minha.id, p_valor: 0 }),
+    concessao: (n) => chamar('comprar_concessao', { p_numero: n }),
+    transmissor: (id) => chamar('comprar_transmissor', { p_id: id }),
+    ocupados,
   };
   const trocarLogo = async (arquivo?: File) => {
     if (!arquivo) return;
@@ -167,7 +189,9 @@ function CentralMulti({ minha, usuario, recarregar }: { minha: EmissoraServidor;
         <span className={`selo ${eu.noAr ? '' : 'selo--vermelho'}`}>{eu.noAr ? '● NO AR' : 'FORA DO AR'}</span>
       </div>
 
-      {eu.tipo !== 'aberta' && <SeletorOperadora aoEscolher={(id) => rpc('escolher_operadora', { p_rede: id }, id ? 'Transmissão trocada para a operadora do jogador.' : 'Transmissão trocada.')} />}
+      {eu.tipo !== 'aberta' && <SeletorOperadora aoEscolher={(id) => (id ? rpc('propor_pacote', { p_rede: id, p_emissora: minha.id, p_valor: 0 }, 'Proposta enviada! O dono da operadora vai responder.') : rpc('escolher_operadora', { p_rede: null }, 'Transmissão trocada.'))} />}
+      <PropostasCabo emissoraId={minha.id} recarregar={recarregar} />
+      {eu.noAr && <ExpandirSinal multi={acoes} />}
       {eu.tipo === 'cabo' && <SeletorPublico tipo={eu.tipo} publico={eu.publico} onMudar={(p) => rpc('definir_publico', { p_publico: p }, 'Público do canal atualizado.')} />}
 
       <div className="indicadores">

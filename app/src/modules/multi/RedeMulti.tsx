@@ -8,6 +8,7 @@ import {
 import { minhaRede, type TipoRede } from '../../jogo/redes';
 import { supabase, traduzirErro } from '../../services/supabase';
 import AreaRede from '../operadora/AreaRede';
+import type { PacoteMulti } from '../operadora/Pacote';
 
 const SYNC_MS = 45_000;
 const CAMPOS = 'id, dono, tipo, nome, cor, logo, regiao, clientes, avaliacao, qualidade, preco, evento, caixa';
@@ -99,6 +100,31 @@ function SincronizadorRede({ rede, onStatus }: { rede: RedeServidor; onStatus: (
 function Conteudo({ rede }: { rede: RedeServidor }) {
   const { estado } = useJogo();
   const [status, setStatus] = useState('conectando…');
+  const [propostas, setPropostas] = useState<PacoteMulti['propostas']>([]);
+  const carregarPropostas = useCallback(async () => {
+    if (rede.tipo !== 'cabo') return;
+    const { data } = await supabase.from('propostas_pacote').select('id, emissora, de, valor').eq('rede', rede.id).eq('status', 'aberta');
+    if (!data) return;
+    const ids = [...new Set(data.map((x) => x.emissora as string))];
+    const { data: ems } = ids.length ? await supabase.from('emissoras').select('id, nome').in('id', ids) : { data: [] };
+    const nomes = Object.fromEntries((ems || []).map((x) => [x.id, x.nome]));
+    setPropostas(data.map((x) => ({ id: x.id as string, emissora: x.emissora as string, de: x.de as 'rede' | 'emissora', valor: Number(x.valor), nome: nomes[x.emissora as string] || 'Emissora' })));
+  }, [rede.id, rede.tipo]);
+  useEffect(() => { carregarPropostas(); const t = window.setInterval(carregarPropostas, 30000); return () => window.clearInterval(t); }, [carregarPropostas]);
+  const chamar = async (nome: string, args: Record<string, unknown>) => {
+    const { error } = await supabase.rpc(nome, args);
+    await carregarPropostas();
+    if (!error) return null;
+    if (/propostas_pacote_uma_aberta/.test(error.message)) return 'Já existe um convite aberto para essa emissora.';
+    if (/propor_pacote|responder_pacote|remover_do_pacote/.test(error.message) && /function/.test(error.message)) return 'Rode o script 009_pacotes.sql no Supabase.';
+    return traduzirErro(error.message);
+  };
+  const pacoteMulti: PacoteMulti = {
+    propostas,
+    convidar: (emissoraId, valor) => chamar('propor_pacote', { p_rede: rede.id, p_emissora: emissoraId, p_valor: valor }),
+    responder: (id, aceitar) => chamar('responder_pacote', { p_id: id, p_aceitar: aceitar }),
+    remover: (emissoraId) => chamar('remover_do_pacote', { p_emissora: emissoraId }),
+  };
   const onStatus = useCallback((s: string) => setStatus(s), []);
   const falta = estado ? pendenteRede(estado) : 0;
   const nomeRegiao = REGIOES.find((r) => r.id === rede.regiao)?.nome;
@@ -107,7 +133,7 @@ function Conteudo({ rede }: { rede: RedeServidor }) {
     <>
       <SincronizadorRede rede={rede} onStatus={onStatus} />
       <small className="status-sync">🔄 {status}{falta ? ` · ${dinheiro(falta)} a confirmar` : ''} · {nomeRegiao} · {rivais} rede(s) de jogadores na disputa</small>
-      {estado ? <AreaRede tipo={rede.tipo} /> : <div className="vazio">Preparando sua rede…</div>}
+      {estado ? <AreaRede tipo={rede.tipo} pacoteMulti={rede.tipo === 'cabo' ? pacoteMulti : undefined} /> : <div className="vazio">Preparando sua rede…</div>}
     </>
   );
 }

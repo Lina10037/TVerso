@@ -237,6 +237,8 @@ export interface Estado {
   /** jornalismo: plantão ativo, matérias da equipe e plantão no ar */
   redacao?: { ativo: import('./plantao').Plantao | null; materias: import('./plantao').MateriaExclusiva[]; noArAte?: number; furos: number; ignorado?: string };
   /** operadoras de cabo e plataformas de streaming da região */
+  /** operadoras que recusaram a proposta da emissora: id → dia em que pode tentar de novo */
+  recusasCabo?: Record<string, number>;
   redes?: import('./redes').Rede[];
   /** chamadas dos programas exibidas hoje */
   chamadas?: { dia: number; n: Record<string, number> };

@@ -198,3 +198,13 @@ Como o jogo não tem vídeo, **tudo passa pelo roteiro**:
 **Multiplayer.** Nova função "🛰️ Cabo/Streaming": cada conta pode fundar uma rede (operadora ou streaming) que disputa clientes com as redes de outros jogadores da região. Emissoras a cabo de jogadores escolhem a operadora de um jogador na Central; quando a rede dela cai, o canal cai para todos. O caixa da rede fica no servidor com teto de lucro por hora (script 008).
 
 **Celular.** Tela inicial com relógio, widgets (canal no ar, audiência, ranking, caixa), apps em grade, dock e avisos; apps novos: TV, Alertas (plantão, falhas na operadora, contratos vencendo, cerimônia), Audiência, Clima e Som.
+
+## Atualização: direitos pelo que a emissora tem, multissinal e operadora do zero
+
+**Direitos do contrato.** Na folha do contrato só dá para marcar o que a emissora tem: TV aberta só exibe na aberta, TV a cabo só no cabo, aberta + cabo nas duas. Streaming/app exige a pesquisa "App de TV ao vivo" e venda de produtos exige "Loja de licenciados". O que não pode aparece com cadeado e o motivo.
+
+**Multissinal (pesquisa de Sinal).** TV aberta pode entrar no pacote de uma operadora de cabo (proposta; a operadora olha prestígio, audiência e tecnologia de sinal) e TV a cabo pode abrir sinal aberto (depois compra concessão e transmissor). O canal vira aberta + cabo sem mudar a programação. Na Central, "🚀 Expandir o canal" mostra Multissinal, App/streaming e Canal nas redes sociais.
+
+**Operadora do zero.** A operadora (e o streaming) do jogador começa sem clientes, sem canais e com um plano. No Pacote, filtre por nicho, ofereça um valor por assinante e negocie: os canais aceitam ou recusam conforme avaliação, sinal, tamanho da rede, tecnologias e valor (recusa = tentar no dia seguinte). Canais exclusivos fecham com uma operadora só. Os planos são seus: nome, preço, descrição e quais canais entram em cada um; dá para criar até 6. A TV da operadora passa a programação de verdade dos canais do pacote (grade das emissoras e programação dos canais temáticos, com legendas).
+
+**Multiplayer (script 009).** A operadora de um jogador convida emissoras para o pacote, ou a emissora envia proposta; o outro lado aceita ou recusa. TV aberta ativa o multissinal antes de entrar num pacote.

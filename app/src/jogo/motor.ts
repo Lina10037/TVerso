@@ -545,6 +545,63 @@ export function comprarTransmissor(e: Estado, id: string): string | null {
 
 export const precoCarregamento = (e: Estado) => mil(CARREGAMENTO_CABO * fator(e));
 
+function hash(t: string) {
+  let h = 2166136261;
+  for (let i = 0; i < t.length; i++) { h ^= t.charCodeAt(i); h = Math.imul(h, 16777619); }
+  return h >>> 0;
+}
+
+/** Multissinal: o mesmo canal na TV aberta e na TV a cabo, sem mudar o conteúdo. */
+export const temMultisinal = (e: Estado) => !!e.pesquisa?.feitas.includes('sin_multisinal');
+
+/** Chance de uma operadora aceitar o canal no pacote (prestígio, audiência e exigência da operadora). */
+export function chanceOperadora(e: Estado, redeId: string) {
+  const eu = jogadorDe(e);
+  const r = redePorId(e, redeId);
+  if (!r) return 0;
+  if (r.jogador) return 1;
+  const media = eu.horasMedidas ? eu.somaPontos / eu.horasMedidas : 0;
+  const sinal = ['sin_digital', 'sin_hd', 'sin_satelite', 'sin_app'].filter((x) => e.pesquisa?.feitas.includes(x)).length;
+  return limitar(0.15 + (eu.prestigio / 100) * 0.4 + Math.min(0.25, media / 20) + sinal * 0.05 - (r.avaliacao - 3.5) * 0.1, 0.05, 0.95);
+}
+
+/** TV aberta (com Multissinal) propõe entrar no pacote de uma operadora de cabo. */
+export function proporEntradaCabo(e: Estado, redeId: string): string | null {
+  const eu = jogadorDe(e);
+  const r = redePorId(e, redeId);
+  if (!r || r.tipo !== 'cabo') return 'Operadora não encontrada.';
+  if (eu.contratoCabo) return 'Seu canal já está numa operadora.';
+  if (eu.tipo === 'aberta' && !temMultisinal(e)) return 'Pesquise "Multissinal" no Laboratório para transmitir também no cabo.';
+  if ((e.recusasCabo?.[redeId] || 0) > e.dia) return `A ${r.nome} já recusou hoje. Tente amanhã.`;
+  const preco = precoCarregamento(e);
+  if (eu.caixa < preco) return `Caixa insuficiente: o carregamento custa ${dinheiro(preco)}.`;
+  const sorte = (hash(`${redeId}:${eu.id}:${e.dia}`) % 1000) / 1000;
+  if (sorte > chanceOperadora(e, redeId)) {
+    e.recusasCabo = { ...(e.recusasCabo || {}), [redeId]: e.dia + 1 };
+    return `❌ A ${r.nome} recusou por enquanto: ${eu.prestigio < 40 ? 'seu canal ainda tem pouco prestígio' : 'querem ver mais audiência'}. Tente outra operadora ou amanhã.`;
+  }
+  const antes = eu.tipo;
+  if (eu.tipo === 'aberta') eu.tipo = 'dupla';
+  const erro = contratarOperadora(e, redeId);
+  if (erro) { eu.tipo = antes; return erro; }
+  noticiar(e, `🔀 ${eu.nome} agora também está na TV a cabo, no pacote da ${r.nome}${antes === 'aberta' ? ', sem mudar a programação' : ''}.`, 'bom');
+  return null;
+}
+
+/** TV a cabo (com Multissinal) abre sinal aberto: depois compra concessão e transmissor. */
+export const precoAbrirSinal = (e: Estado) => mil(2_000_000 * fator(e));
+export function abrirSinalAberto(e: Estado): string | null {
+  const eu = jogadorDe(e);
+  if (eu.tipo !== 'cabo') return 'Seu canal já tem sinal aberto.';
+  if (!temMultisinal(e)) return 'Pesquise "Multissinal" no Laboratório primeiro.';
+  const preco = precoAbrirSinal(e);
+  if (eu.caixa < preco) return `Caixa insuficiente: ${dinheiro(preco)}.`;
+  lancar(eu, 'investimentos', -preco);
+  eu.tipo = 'dupla';
+  noticiar(e, `🔀 ${eu.nome} vai abrir sinal: agora compre a concessão de um canal e o transmissor.`, 'bom');
+  return null;
+}
+
 export function contratarOperadora(e: Estado, redeId?: string): string | null {
   const eu = jogadorDe(e);
   if (!temCabo(eu)) return 'Só emissoras a cabo precisam de operadora.';

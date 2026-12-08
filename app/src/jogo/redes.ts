@@ -8,10 +8,16 @@ import type { Canal, Estado, GeneroId } from './tipos';
 export type TipoRede = 'cabo' | 'streaming';
 export interface EventoRede { titulo: string; emoji: string; severidade: number; ate: number; inicio: number; emergencia?: boolean }
 export interface Reclamacao { id: string; nome: string; nota: number; texto: string; dia: number }
-export interface CanalPacote { id: string; nome: string; nicho: string; popularidade: number; custo: number; incluido: boolean; emissora?: string }
+export interface CanalPacote {
+  id: string; nome: string; nicho: string; popularidade: number; custo: number; incluido: boolean; emissora?: string;
+  /** gêneros que o canal passa (para a TV da operadora mostrar a programação) */
+  generos?: GeneroId[];
+  /** id no catálogo de canais (para não oferecer o mesmo canal duas vezes) */
+  cat?: string;
+}
 export interface TituloCatalogo { id: string; titulo: string; genero: GeneroId; qualidade: number; ate: number; original?: boolean; views: number }
 
-export interface Plano { id: string; nome: string; preco: number; adesao: number; desc: string; requer?: string }
+export interface Plano { id: string; nome: string; preco: number; adesao: number; desc: string; requer?: string; /** canais do pacote neste plano (vazio/indefinido = todos) */ canais?: string[]; criado?: boolean }
 export interface Rede {
   id: string;
   tipo: TipoRede;
@@ -25,6 +31,8 @@ export interface Rede {
   falhaSemana?: number;
   /** títulos mais vistos da semana (streaming) */
   top?: { titulo: string; views: number }[];
+  /** negociações recusadas: id do canal → dia em que pode tentar de novo */
+  recusas?: Record<string, number>;
   nome: string;
   cor: string;
   logo?: string;
@@ -81,28 +89,62 @@ const tem = (r: Rede, id: string) => r.pesquisas.includes(id);
 const agoraAbs = (e: Estado) => e.dia * 1440 + e.minuto;
 const limitar = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
 
-const CANAIS_NPC: [string, string, number][] = [
-  ['Kids TV', 'Infantil', 70], ['Esporte Max', 'Esporte', 85], ['Notícias 24h', 'Jornalismo', 60], ['Cine Prime', 'Filmes', 80], ['Série+', 'Séries', 72],
-  ['Retrô TV', 'Nostalgia', 45], ['Teen Hits', 'Música', 55], ['Discovery Brasil', 'Documentários', 58], ['Cozinha & Cia', 'Culinária', 40], ['Fé TV', 'Religioso', 30],
-];
+/** Canais que as operadoras podem levar para o pacote: [id, nome, nicho, popularidade, gêneros, aceita várias operadoras] */
+export const CATALOGO_CANAIS: { id: string; nome: string; nicho: string; pop: number; generos: GeneroId[]; multi: boolean }[] = ([
+  ['kids', 'Kids TV', 'Infantil', 70, ['infantil', 'animacao', 'bloco_infantil'], true],
+  ['toon', 'Toon Mania', 'Infantil', 62, ['animacao', 'anime', 'infantil'], false],
+  ['baby', 'Baby Club', 'Infantil', 45, ['pre_escolar', 'educativo'], true],
+  ['espmax', 'Esporte Max', 'Esporte', 85, ['esporte', 'luta'], false],
+  ['espmais', 'Esporte+ 2', 'Esporte', 64, ['esporte'], true],
+  ['luta', 'Fight Channel', 'Esporte', 40, ['luta'], true],
+  ['news', 'Notícias 24h', 'Jornalismo', 60, ['telejornal', 'debate'], true],
+  ['newsglobo', 'Mundo News', 'Jornalismo', 52, ['telejornal', 'documentario'], true],
+  ['cine', 'Cine Prime', 'Filmes', 80, ['acao', 'drama', 'comedia', 'suspense'], false],
+  ['cinecult', 'Cine Cult', 'Filmes', 48, ['drama', 'classico', 'romance'], true],
+  ['terror', 'Canal do Medo', 'Filmes', 42, ['terror', 'suspense'], true],
+  ['series', 'Série+', 'Séries', 72, ['drama', 'policial', 'ficcao', 'sitcom'], false],
+  ['comedy', 'Comedy Club', 'Séries', 55, ['sitcom', 'comedia', 'humor'], true],
+  ['dorama', 'Dorama Hits', 'Séries', 44, ['dorama', 'romance'], true],
+  ['anime', 'Anime Zone', 'Anime', 58, ['anime'], true],
+  ['retro', 'Retrô TV', 'Nostalgia', 45, ['classico', 'novela', 'sitcom'], true],
+  ['novelas', 'Canal Novelas', 'Novelas', 57, ['novela'], true],
+  ['teen', 'Teen Hits', 'Música', 55, ['musical', 'teen'], true],
+  ['show', 'Show Brasil', 'Música', 38, ['musical', 'auditorio'], true],
+  ['disc', 'Descobrir Brasil', 'Documentários', 58, ['documentario'], true],
+  ['natureza', 'Planeta Vivo', 'Documentários', 46, ['documentario', 'educativo'], true],
+  ['cozinha', 'Cozinha & Cia', 'Culinária', 40, ['culinaria', 'reality'], true],
+  ['casa', 'Casa & Estilo', 'Variedades', 36, ['revista', 'variedades'], true],
+  ['reality', 'Reality 24h', 'Reality', 50, ['reality', 'game'], true],
+  ['fe', 'Fé TV', 'Religioso', 30, ['religioso'], true],
+  ['campo', 'Canal do Campo', 'Rural', 28, ['rural'], true],
+  ['games', 'Game TV', 'Games', 47, ['game', 'teen'], true],
+] as [string, string, string, number, GeneroId[], boolean][]).map(([id, nome, nicho, pop, generos, multi]) => ({ id, nome, nicho, pop, generos, multi }));
+export const NICHOS_CANAIS = [...new Set(CATALOGO_CANAIS.map((c) => c.nicho)), 'Emissoras'];
+const custoPedido = (pop: number) => Math.round((1 + pop / 25) * 100) / 100;
 
 export function novaRede(e: Estado, tipo: TipoRede, nome: string, cor: string, jogador = false): Rede {
   const pop = e.pop;
-  const clientes = Math.round(pop * (jogador ? 0.03 : tipo === 'cabo' ? 0.12 : 0.18) * 100) / 100;
+  // a rede do jogador começa do zero: sem clientes e sem canais, e vai construindo
+  const clientes = jogador ? 0 : Math.round(pop * (tipo === 'cabo' ? 0.12 : 0.18) * 100) / 100;
   const pp = POR_PESSOA[tipo];
   const r: Rede = {
-    id: `${tipo}${++e.seq}`, tipo, nome, cor, jogador, clientes, capacidade: Math.round(clientes * 1.3 * 100) / 100 + 0.05,
+    id: `${tipo}${++e.seq}`, tipo, nome, cor, jogador, clientes, capacidade: jogador ? Math.round(pop * 0.01 * 100) / 100 + 0.05 : Math.round(clientes * 1.3 * 100) / 100 + 0.05,
     qualidade: jogador ? 80 : entre(72, 92), cobertura: tipo === 'cabo' ? (jogador ? 0.25 : 0.55) : 1, preco: tipo === 'cabo' ? 119 : 34,
-    tecnicos: Math.round(clientes / pp[0]), atendentes: Math.round(clientes / pp[1]), fila: 0, resolvidosSemana: 0, chamadosSemana: 0,
+    tecnicos: jogador ? 5 : Math.round(clientes / pp[0]), atendentes: jogador ? 5 : Math.round(clientes / pp[1]), fila: 0, resolvidosSemana: 0, chamadosSemana: 0,
     avaliacao: jogador ? 3.8 : 3 + Math.random() * 1.4, reclamacoes: [], pesquisas: [], pacote: [], catalogo: [],
     caixa: jogador ? mil(25_000_000 * (pop / 13)) : 0, fin: {}, historico: [],
   };
-  r.planos = planosPadrao(tipo);
+  r.planos = jogador ? [planoNovo(tipo, 1)] : planosPadrao(tipo);
   if (tipo === 'cabo') {
-    r.pacote = CANAIS_NPC.map(([n, nicho, pop2], i) => ({ id: `cp${i}`, nome: n, nicho, popularidade: pop2, custo: Math.round(1 + pop2 / 25), incluido: i < 7 }));
-  } else {
+    if (!jogador) {
+      // operadoras da região já têm o pacote montado (os canais exclusivos ficam com uma só)
+      const ja = new Set((e.redes || []).flatMap((x) => x.pacote.map((k) => k.cat)));
+      r.pacote = CATALOGO_CANAIS.filter((c) => (c.multi || !ja.has(c.id)) && (semente(`${nome}:${c.id}`) % 10 < 7))
+        .map((c) => ({ id: `cp-${c.id}`, cat: c.id, nome: c.nome, nicho: c.nicho, popularidade: c.pop, custo: custoPedido(c.pop), incluido: true, generos: c.generos }));
+    }
+  } else if (!jogador) {
     const generos = Object.keys(GENEROS).filter((g) => GENEROS[g as GeneroId].formato !== 'casa') as GeneroId[];
-    const n = jogador ? 8 : 40;
+    const n = 40;
     for (let i = 0; i < n; i++) {
       const g = sortear(generos);
       r.catalogo.push({ id: `t${++e.seq}`, titulo: `${sortear(GENEROS[g].palavrasA)} ${sortear(GENEROS[g].palavrasB)}`, genero: g, qualidade: entre(30, 90), ate: e.dia + entre(60, 365), views: 0 });
@@ -137,10 +179,28 @@ export function planosPadrao(tipo: TipoRede): Plano[] {
     ];
 }
 const REF_PLANO: Record<string, number> = { basico: 69, familia: 119, premium: 199, anuncios: 19, padrao: 34 };
+export function planoNovo(tipo: TipoRede, n: number): Plano {
+  return { id: `pl${n}-${Date.now() % 100000}`, nome: n === 1 ? 'Básico' : `Plano ${n}`, preco: tipo === 'cabo' ? 79 : 25, adesao: 1, desc: 'Plano criado por você.', canais: [], criado: true };
+}
+function semente(t: string) {
+  let h = 2166136261;
+  for (let i = 0; i < t.length; i++) { h ^= t.charCodeAt(i); h = Math.imul(h, 16777619); }
+  return h >>> 0;
+}
+/** Canais do pacote que entram num plano. */
+export const canaisDoPlano = (r: Rede, p: Plano) => r.pacote.filter((k) => k.incluido && (!p.canais || !p.canais.length || p.canais.includes(k.id)));
 /** Recalcula quanto dos clientes escolhe cada plano (preço e tecnologia). */
 export function atualizarAdesao(r: Rede) {
   if (!r.planos) r.planos = planosPadrao(r.tipo);
   const pesos = r.planos.map((p) => {
+    if (p.criado) {
+      // plano do jogador: vale pelo que tem dentro (canais no cabo; catálogo no streaming) contra o preço
+      const valor = r.tipo === 'cabo'
+        ? canaisDoPlano(r, p).reduce((t, k) => t + k.popularidade, 0) / 6 + 20
+        : 20 + r.catalogo.length * 0.6;
+      const tec = p.requer ? (r.pesquisas.includes(p.requer) ? 1.4 : 0.4) : 1;
+      return r.tipo === 'cabo' && !canaisDoPlano(r, p).length ? 0.0001 : tec * Math.exp(-(p.preco / Math.max(10, valor) - 1) * 2.5);
+    }
     const ref = p.id === 'premium' ? (r.tipo === 'cabo' ? 199 : 49) : REF_PLANO[p.id] || p.preco;
     const base = { basico: 1, familia: 0.9, premium: 0.35, anuncios: 0.8, padrao: 1 }[p.id] ?? 1;
     const tec = p.requer ? (r.pesquisas.includes(p.requer) ? 1.6 : 0.35) : 1;
@@ -267,7 +327,9 @@ export function semanaRedes(e: Estado, noticiar: (e: Estado, t: string, tipo?: '
     const campanha = r.campanha && r.campanha.ate >= e.dia ? 1 + r.campanha.forca : 1;
     const entrada = Math.max(0, (mercado - r.clientes) * 0.02 * (r.avaliacao / 4) * Math.min(1.5, atracao) * elasticidade * campanha);
     const churn = r.clientes * limitar(0.012 + (3.4 - r.avaliacao) * 0.012, 0.003, 0.08) * (tem(r, 'offline') ? 0.8 : 1);
-    r.clientes = Math.round(limitar(r.clientes + entrada - churn, 0.01, Math.max(r.capacidade * 1.1, 0.02)) * 1000) / 1000;
+    // rede nova ganha os primeiros clientes devagar (boca a boca) se tiver algo para oferecer
+    const semente0 = r.jogador && r.clientes < 0.02 && atracao > 0 ? 0.004 * (e.pop / 13) : 0;
+    r.clientes = Math.round(limitar(r.clientes + entrada + semente0 - churn, r.jogador ? 0 : 0.01, Math.max(r.capacidade * 1.1, 0.02)) * 1000) / 1000;
     // dinheiro (só a rede do jogador tem caixa de verdade)
     const anunciosPlano = !cabo ? (r.planos?.find((p) => p.id === 'anuncios')?.adesao || 0) * r.clientes * 1e6 * 6 / 4.3 : 0;
     const receita = r.clientes * 1e6 * r.preco / 4.3 + anunciosPlano;
@@ -461,6 +523,96 @@ export function passoPesquisaRede(e: Estado, noticiar: (e: Estado, t: string, ti
   if (t.id === 'fibra' || t.id === 'docsis') r.capacidade = Math.round(r.capacidade * 1.3 * 100) / 100;
   if (t.id === 'cdn' || t.id === 'fibra') r.qualidade = Math.min(100, r.qualidade + 8);
   noticiar(e, `🔬 ${r.nome} concluiu: ${t.emoji} ${t.nome}.`, 'bom');
+}
+
+// ---------- pacote: negociar canais ----------
+export interface CanalDisponivel { id: string; nome: string; nicho: string; pop: number; pedido: number; generos: GeneroId[]; emissora?: string; motivo?: string; multi: boolean }
+
+/** Canais que a operadora pode tentar colocar no pacote (catálogo + emissoras da região). */
+export function canaisDisponiveis(e: Estado, r: Rede): CanalDisponivel[] {
+  const meus = new Set(r.pacote.map((k) => k.cat || k.emissora || k.id));
+  const outras = (e.redes || []).filter((x) => x.tipo === 'cabo' && x.id !== r.id);
+  const lista: CanalDisponivel[] = CATALOGO_CANAIS.filter((c) => !meus.has(c.id)).map((c) => {
+    const dono = !c.multi ? outras.find((x) => x.pacote.some((k) => k.cat === c.id && k.incluido)) : undefined;
+    return { id: c.id, nome: c.nome, nicho: c.nicho, pop: c.pop, pedido: custoPedido(c.pop), generos: c.generos, multi: c.multi, motivo: dono ? `Exclusivo da ${dono.nome}` : undefined };
+  });
+  for (const c of e.canais) {
+    if (c.jogador || meus.has(c.id) || !c.noAr) continue;
+    lista.push({ id: c.id, nome: c.nome, nicho: 'Emissoras', pop: Math.round(c.prestigio), pedido: 0, generos: [], emissora: c.id, multi: true, motivo: c.remoto ? undefined : undefined });
+  }
+  return lista;
+}
+
+/** Chance de o canal aceitar: rede boa, tecnologia, tamanho e o valor oferecido. */
+export function chanceCanal(e: Estado, r: Rede, c: CanalDisponivel, valor: number) {
+  const tamanho = Math.min(1, r.clientes / Math.max(0.05, e.pop * 0.08));
+  const techs = r.pesquisas.length;
+  const base = 0.15 + (r.avaliacao / 5) * 0.3 + (r.qualidade / 100) * 0.2 + Math.min(0.25, techs * 0.04) + tamanho * 0.2 - c.pop / 350;
+  const preco = c.pedido ? Math.min(1.4, valor / c.pedido) : 1;
+  return limitar(base * (preco < 0.7 ? 0.2 : preco), 0.03, 0.97);
+}
+
+/** Envia proposta para um canal entrar no pacote. A resposta sai na hora; recusas só aceitam nova proposta no dia seguinte. */
+export function proporCanal(e: Estado, id: string, valor: number): string | null {
+  const r = minhaRede(e);
+  if (!r || r.tipo !== 'cabo') return 'Funde uma operadora de cabo primeiro.';
+  const c = canaisDisponiveis(e, r).find((x) => x.id === id);
+  if (!c) return 'Canal não disponível.';
+  if (c.motivo) return `${c.nome}: ${c.motivo}.`;
+  if ((r.recusas?.[id] || 0) > e.dia) return `${c.nome} já recusou hoje. Tente amanhã (ou melhore a rede).`;
+  const chance = chanceCanal(e, r, c, valor);
+  const sorte = (semente(`${r.id}:${id}:${e.dia}`) % 1000) / 1000;
+  if (sorte > chance) {
+    r.recusas = { ...(r.recusas || {}), [id]: e.dia + 1 };
+    const porque = r.avaliacao < 3.2 ? 'a avaliação da sua rede está baixa' : r.clientes < e.pop * 0.02 ? 'sua rede ainda tem poucos clientes' : c.pedido && valor < c.pedido ? 'o valor oferecido ficou abaixo do pedido' : 'preferiram esperar sua rede crescer';
+    return `❌ ${c.nome} recusou: ${porque}. Pesquise tecnologia, melhore a rede ou ofereça mais.`;
+  }
+  if (c.emissora) {
+    const canal = e.canais.find((x) => x.id === c.emissora);
+    r.pacote.push({ id: `em-${c.emissora}`, nome: c.nome, nicho: 'Emissora', popularidade: c.pop, custo: 0, incluido: true, emissora: c.emissora });
+    if (canal && !canal.remoto) canal.operadora = canal.operadora || r.id;
+  } else {
+    r.pacote.push({ id: `cp-${c.id}`, cat: c.id, nome: c.nome, nicho: c.nicho, popularidade: c.pop, custo: Math.round(valor * 100) / 100, incluido: true, generos: c.generos });
+  }
+  return null;
+}
+
+export function removerCanal(e: Estado, id: string): string | null {
+  const r = minhaRede(e);
+  if (!r) return 'Indisponível.';
+  r.pacote = r.pacote.filter((k) => k.id !== id);
+  for (const p of r.planos || []) if (p.canais) p.canais = p.canais.filter((x) => x !== id);
+  return null;
+}
+
+// ---------- planos editáveis ----------
+export function criarPlano(e: Estado): string | null {
+  const r = minhaRede(e);
+  if (!r) return 'Funde sua rede primeiro.';
+  if (!r.planos) r.planos = [];
+  if (r.planos.length >= 6) return 'No máximo 6 planos.';
+  r.planos.push(planoNovo(r.tipo, r.planos.length + 1));
+  atualizarAdesao(r);
+  return null;
+}
+export function editarPlano(e: Estado, id: string, mud: { nome?: string; preco?: number; canais?: string[]; desc?: string }): string | null {
+  const r = minhaRede(e);
+  const p = r?.planos?.find((x) => x.id === id);
+  if (!r || !p) return 'Plano não encontrado.';
+  if (mud.nome !== undefined) p.nome = mud.nome.slice(0, 30) || p.nome;
+  if (mud.desc !== undefined) p.desc = mud.desc.slice(0, 80);
+  if (mud.preco !== undefined) p.preco = limitar(Math.round(mud.preco), r.tipo === 'cabo' ? 19 : 5, r.tipo === 'cabo' ? 599 : 149);
+  if (mud.canais !== undefined) { p.canais = mud.canais; p.criado = true; }
+  atualizarAdesao(r);
+  return null;
+}
+export function excluirPlano(e: Estado, id: string): string | null {
+  const r = minhaRede(e);
+  if (!r?.planos) return 'Indisponível.';
+  if (r.planos.length <= 1) return 'Sua rede precisa de pelo menos um plano.';
+  r.planos = r.planos.filter((x) => x.id !== id);
+  atualizarAdesao(r);
+  return null;
 }
 
 export function alternarCanal(e: Estado, id: string): string | null {

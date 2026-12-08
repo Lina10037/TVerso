@@ -96,6 +96,21 @@ export const condicoes = (valor: number, t: Termos) => (t.modelo === 'royalty'
   ? { entrada: mil(valor * 0.2), royalty: Math.max(1000, mil(valor / Math.max(1, t.exibicoes))) }
   : { entrada: valor, royalty: 0 });
 
+/**
+ * Direitos que a emissora que recebe o contrato pode marcar: só as janelas que ela tem
+ * (aberta/cabo) e o que já pesquisou (app de streaming, loja de licenciados).
+ * Retorna o motivo do bloqueio, ou null se pode.
+ */
+export function bloqueioDireito(c: Canal | undefined, pesquisas: string[], d: Direito): string | null {
+  if (!c) return null;
+  if (d === 'aberta' && c.tipo === 'cabo') return 'Seu canal é só a cabo. Pesquise Multissinal e abra sinal aberto.';
+  if (d === 'cabo' && c.tipo === 'aberta') return 'Seu canal é só aberto. Pesquise Multissinal e entre no pacote de uma operadora.';
+  if (!c.jogador) return null;
+  if (d === 'streaming' && !pesquisas.includes('sin_app')) return 'Pesquise "App de TV ao vivo" no Laboratório.';
+  if (d === 'produtos' && !pesquisas.includes('com_licenciados')) return 'Pesquise "Loja de licenciados" no Laboratório.';
+  return null;
+}
+
 function janelaPadrao(c: Canal): Direito[] {
   return c.tipo === 'dupla' ? ['aberta', 'cabo'] : c.tipo === 'cabo' ? ['cabo'] : ['aberta'];
 }

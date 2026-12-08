@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useJogo } from '../jogo/JogoContext';
 import { GENEROS, dinheiro } from '../jogo/dados';
-import { DIREITOS, DURACOES, condicoes, exibicoesDe, negociar, pedido, resultadoContrato, type ContratoLicenca, type Direito, type Parte, type Proposta } from '../jogo/contratos';
+import { bloqueioDireito, DIREITOS, DURACOES, condicoes, exibicoesDe, negociar, pedido, resultadoContrato, type ContratoLicenca, type Direito, type Parte, type Proposta } from '../jogo/contratos';
 import { dataTexto } from '../jogo/tempo';
 import LogoEmissora from './LogoEmissora';
 import { destravar, efeito } from '../jogo/som';
@@ -108,8 +108,11 @@ export default function FolhaContrato({ proposta, contrato, animar, onFechar }: 
     setContra(null);
     setMsg(null);
   };
+  const recebe = !estado ? undefined : prop.licenciado.jogador ? estado.canais.find((c) => c.jogador) : prop.canal ? estado.canais.find((c) => c.id === prop.canal) : undefined;
+  const bloqueio = (d: Direito) => bloqueioDireito(recebe, estado?.pesquisa?.feitas || [], d);
   const alternar = (d: Direito) => {
     const tem = prop.termos.direitos.includes(d);
+    if (!tem && bloqueio(d)) return setMsg(bloqueio(d));
     const direitos = tem ? prop.termos.direitos.filter((x) => x !== d) : [...prop.termos.direitos, d];
     if (!direitos.includes('aberta') && !direitos.includes('cabo')) return setMsg('O contrato precisa de pelo menos uma janela de exibição (aberta ou cabo).');
     mudarTermos({ direitos });
@@ -156,10 +159,10 @@ export default function FolhaContrato({ proposta, contrato, animar, onFechar }: 
           <b>Direitos permitidos (cada direito muda o preço)</b>
           <div className="folha__direitos folha__direitos--editar">
             {(Object.keys(DIREITOS) as Direito[]).map((d) => (
-              <label key={d} className={prop.termos.direitos.includes(d) ? 'sim' : 'nao'}>
-                <input type="checkbox" checked={prop.termos.direitos.includes(d)} onChange={() => alternar(d)} />
-                <span>{DIREITOS[d].emoji} {DIREITOS[d].nome}{DIREITOS[d].fator !== 1 && <em> +{Math.round((DIREITOS[d].fator - 1) * 100)}%</em>}</span>
-                <small>{DIREITOS[d].desc}</small>
+              <label key={d} className={`${prop.termos.direitos.includes(d) ? 'sim' : 'nao'} ${bloqueio(d) && !prop.termos.direitos.includes(d) ? 'bloqueado' : ''}`}>
+                <input type="checkbox" checked={prop.termos.direitos.includes(d)} disabled={!!bloqueio(d) && !prop.termos.direitos.includes(d)} onChange={() => alternar(d)} />
+                <span>{bloqueio(d) && !prop.termos.direitos.includes(d) ? '🔒' : DIREITOS[d].emoji} {DIREITOS[d].nome}{DIREITOS[d].fator !== 1 && <em> +{Math.round((DIREITOS[d].fator - 1) * 100)}%</em>}</span>
+                <small>{bloqueio(d) && !prop.termos.direitos.includes(d) ? bloqueio(d) : DIREITOS[d].desc}</small>
               </label>
             ))}
           </div>
