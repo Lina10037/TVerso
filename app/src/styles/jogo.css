@@ -207,3 +207,7 @@
   .tv__titulo { font-size: 22px; }
   .tv__emoji { font-size: 42px; }
 }
+
+/* ajuste: números grandes não quebram linha */
+.indicadores--2 .indicador strong { font-size: 26px; white-space: nowrap; }
+.indicadores--2 .indicador small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: block; }
