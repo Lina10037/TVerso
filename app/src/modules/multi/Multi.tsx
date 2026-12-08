@@ -1,10 +1,9 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import type { Session } from '@supabase/supabase-js';
 import Logo from '../../components/Logo';
 import LogoEmissora, { lerLogo } from '../../components/LogoEmissora';
 import Fundar from '../rede/Fundar';
-import Conta from './Conta';
+import { useAuth } from '../../services/auth';
 import { NUMEROS_CANAL, REGIOES, TRANSMISSORES, bonusConcessao, dinheiro, precoConcessao, CARREGAMENTO_CABO } from '../../jogo/dados';
 import { NOME_TIPO } from '../../jogo/motor';
 import { supabase, traduzirErro, type EmissoraOnline } from '../../services/supabase';
@@ -13,32 +12,23 @@ const fatorDe = (regiao: string) => (REGIOES.find((r) => r.id === regiao)?.pop |
 const mil = (v: number) => Math.round(v / 1000) * 1000;
 
 /** Modo multiplayer: conta, emissora no servidor e o mundo da região. */
-export default function Multi({ apelido }: { apelido?: string }) {
+export default function Multi({ onTrocarModo }: { onTrocarModo: () => void }) {
   const navigate = useNavigate();
-  const [sessao, setSessao] = useState<Session | null>(null);
+  const { sessao, perfil, sair: sairConta } = useAuth();
   const [carregando, setCarregando] = useState(true);
-  const [usuario, setUsuario] = useState<string>('');
+  const usuario = perfil?.usuario || '';
   const [minha, setMinha] = useState<EmissoraOnline | null>(null);
   const [regiao, setRegiao] = useState<EmissoraOnline[]>([]);
   const [donos, setDonos] = useState<Record<string, string>>({});
   const [total, setTotal] = useState(0);
   const [msg, setMsg] = useState<string | null>(null);
 
-  useEffect(() => {
-    supabase.auth.getSession().then(({ data }) => { setSessao(data.session); setCarregando(false); });
-    const { data } = supabase.auth.onAuthStateChange((_e, s) => setSessao(s));
-    return () => data.subscription.unsubscribe();
-  }, []);
-
   const carregar = useCallback(async () => {
     if (!sessao) return;
     const uid = sessao.user.id;
-    const [{ data: perfil }, { data: eu, error }] = await Promise.all([
-      supabase.from('perfis').select('usuario').eq('id', uid).maybeSingle(),
-      supabase.from('emissoras').select('*').eq('dono', uid).maybeSingle(),
-    ]);
+    const { data: eu, error } = await supabase.from('emissoras').select('*').eq('dono', uid).maybeSingle();
+    setCarregando(false);
     if (error) { setMsg(traduzirErro(error.message)); return; }
-    setUsuario(perfil?.usuario || '');
     setMinha((eu as EmissoraOnline) || null);
     const { count } = await supabase.from('emissoras').select('id', { count: 'exact', head: true });
     setTotal(count || 0);
@@ -68,7 +58,6 @@ export default function Multi({ apelido }: { apelido?: string }) {
     else { setMsg(ok); await carregar(); }
   };
 
-  const sair = async () => { await supabase.auth.signOut(); setMinha(null); };
 
   const trocarLogo = async (arquivo?: File) => {
     if (!arquivo || !minha) return;
@@ -82,7 +71,7 @@ export default function Multi({ apelido }: { apelido?: string }) {
 
   let corpo;
   if (carregando) corpo = <div className="vazio">Conectando ao servidor…</div>;
-  else if (!sessao) corpo = <Conta sugestao={apelido} />;
+  else if (!sessao) corpo = <div className="vazio">Faça login para jogar online.</div>;
   else if (!minha) {
     corpo = (
       <Fundar onFundar={async (cfg) => {
@@ -205,11 +194,12 @@ export default function Multi({ apelido }: { apelido?: string }) {
       <header className="topo">
         <Logo />
         <div className="topo__titulo">
-          <small>Multiplayer · mundo global</small>
-          <h1>{sessao ? (minha ? 'Sua emissora' : 'Fundar emissora') : 'Conta'}</h1>
+          <small>Multiplayer · @{usuario}</small>
+          <h1>{minha ? 'Sua emissora' : 'Fundar emissora'}</h1>
         </div>
-        {sessao && <button className="botao botao--fantasma" onClick={sair}>Sair da conta</button>}
+        <button className="troca-modo" onClick={onTrocarModo} title="Trocar para o single player">🌍 Multi <span>⇄</span> 🕹️ Single</button>
         <button className="botao botao--fantasma" onClick={() => navigate('/modo')}>Modos</button>
+        <button className="botao botao--fantasma" onClick={sairConta}>Sair</button>
       </header>
       <main className="principal multi__principal">{corpo}</main>
     </div>

@@ -104,6 +104,17 @@ export interface Noticia {
   tipo: 'bom' | 'ruim' | 'info';
 }
 
+export interface Post {
+  id: string;
+  autor: string;
+  avatar: string; // emoji ou cor
+  texto: string;
+  dia: number;
+  hora: number;
+  curtidas: number;
+  eu?: boolean;
+}
+
 export interface Evento {
   texto: string;
   tv: number; // multiplicador de TVs ligadas
@@ -136,4 +147,6 @@ export interface Estado {
   evento: Evento | null;
   falido: boolean;
   seq: number;
+  /** rede social do single player (posts dos robôs e do jogador) */
+  social?: Post[];
 }

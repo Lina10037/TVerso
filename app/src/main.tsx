@@ -3,15 +3,18 @@ import ReactDOM from 'react-dom/client';
 import { HashRouter } from 'react-router-dom';
 import App from './App';
 import { JogoProvider } from './jogo/JogoContext';
+import { AuthProvider } from './services/auth';
 import './styles/tema.css';
 import './styles/jogo.css';
 
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>
     <HashRouter>
-      <JogoProvider>
-        <App />
-      </JogoProvider>
+      <AuthProvider>
+        <JogoProvider>
+          <App />
+        </JogoProvider>
+      </AuthProvider>
     </HashRouter>
   </React.StrictMode>
 );

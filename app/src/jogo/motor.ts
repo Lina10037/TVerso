@@ -4,7 +4,7 @@ import {
   ANUNCIANTES, CARREGAMENTO_CABO, EVENTOS, FAIXAS, GENEROS, NUMEROS_CANAL, POP, PRECO_MILHAO, REGIOES, RIVAIS, SLOTS,
   TRANSMISSORES, TV_LIGADA, bonusConcessao, entre, faixaDaHora, gerarPrograma, limitar, mixPublico, precoConcessao, sortear, dinheiro,
 } from './dados';
-import type { Canal, Categoria, Celula, Contrato, Estado, FaixaId, GeneroId, ItemAcervo, Noticia, Programa, TipoEmissora } from './tipos';
+import type { Canal, Categoria, Celula, Contrato, Estado, FaixaId, GeneroId, ItemAcervo, Noticia, Post, Programa, TipoEmissora } from './tipos';
 
 export const VERSAO = 2;
 const OUTROS = 0.35; // concorrência de "outras coisas" (streaming, TV desligada…)
@@ -270,6 +270,44 @@ export function calcularHora(e: Estado) {
     if (c.jogador) cumprirContratos(e, c, pontos, h);
   });
   e.audHoje[slot] = registro;
+  if (Math.random() < 0.35) postRobo(e, d, slot, registro);
+}
+
+// ---------- rede social do single player (robôs) ----------
+const FAS = ['ana_noveleira', 'carlos.tv', 'zeca_controle', 'bia_maratona', 'tio_do_sofa', 'lu_series', 'pedro_zap', 'dona_cida', 'gui_gamer', 'mari_critica'];
+const AVATARES = ['👩', '🧔', '👴', '👧', '👨‍🦱', '👩‍🦰', '🧑', '👵', '🧒', '👩‍💼'];
+
+function postar(e: Estado, p: Omit<Post, 'id' | 'dia' | 'hora'>) {
+  if (!e.social) e.social = [];
+  e.social.unshift({ ...p, id: novoId(e, 's'), dia: e.dia, hora: e.hora });
+  if (e.social.length > 60) e.social.length = 60;
+}
+
+function postRobo(e: Estado, d: number, slot: number, aud: Record<string, number>) {
+  const noAr = e.canais.filter((c) => c.noAr);
+  if (!noAr.length) return;
+  const lider = [...noAr].sort((a, b) => (aud[b.id] || 0) - (aud[a.id] || 0))[0];
+  const alvo = Math.random() < 0.5 ? lider : sortear(noAr);
+  const cel = celulaEm(e, alvo, d, slot);
+  const i = entre(0, FAS.length - 1);
+  if (!alvo.jogador && Math.random() < 0.3) {
+    postar(e, { autor: alvo.nome, avatar: '📺', curtidas: entre(5, 400), texto: cel ? `Agora na ${alvo.nome}: ${cel.p.titulo}! ${GENEROS[cel.p.genero].emoji} Não perca!` : `Fique ligado na ${alvo.nome}, a emissora que mais cresce!` });
+    return;
+  }
+  if (!cel) return;
+  const bom = cel.p.qualidade >= 60;
+  const frases = bom
+    ? [`Que programa bom é "${cel.p.titulo}" na ${alvo.nome}! 👏`, `Ninguém tira "${cel.p.titulo}" de mim 😍`, `${alvo.nome} acertou demais com "${cel.p.titulo}"`, `Melhor coisa da TV agora: "${cel.p.titulo}"`]
+    : [`Sério que a ${alvo.nome} tá passando "${cel.p.titulo}" de novo? 😴`, `"${cel.p.titulo}" é fraquinho...`, `Trocando de canal, "${cel.p.titulo}" não dá 🙄`];
+  postar(e, { autor: FAS[i], avatar: AVATARES[i], curtidas: entre(0, 120), texto: sortear(frases) });
+}
+
+export function publicarNoSocial(e: Estado, texto: string, autor: string) {
+  const limpo = texto.trim().slice(0, 500);
+  if (!limpo) return 'Escreva algo.';
+  const eu = jogadorDe(e);
+  postar(e, { autor, avatar: '⭐', texto: limpo, curtidas: entre(0, 5 + Math.round(eu.prestigio)), eu: true });
+  return null;
 }
 
 function exibir(e: Estado, c: Canal, cel: Celula, p: Programa, item: ItemAcervo, h: number, f: number) {

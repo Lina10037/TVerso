@@ -1,8 +1,5 @@
-// Sessão temporária guardada no próprio navegador.
-// Na Fase 2 isto será trocado pelo login real no servidor (Supabase).
+// Preferências da conta neste aparelho: último modo e função escolhidos.
 import type { FuncaoId } from '../modules/comum/funcoes';
-
-const CHAVE = 'tverso.sessao';
 
 export interface Sessao {
   nome: string;
@@ -10,27 +7,22 @@ export interface Sessao {
   funcao: FuncaoId | null;
 }
 
-export function lerSessao(): Sessao | null {
-  try {
-    const bruto = localStorage.getItem(CHAVE);
-    return bruto ? (JSON.parse(bruto) as Sessao) : null;
-  } catch {
-    return null;
-  }
-}
+const chave = (uid: string) => `tverso.sessao.${uid}`;
 
-export function salvarSessao(sessao: Sessao): void {
+export function lerSessao(uid: string): Omit<Sessao, 'nome'> {
   try {
-    localStorage.setItem(CHAVE, JSON.stringify(sessao));
-  } catch {
-    /* navegador sem armazenamento: segue só na memória */
-  }
-}
-
-export function sair(): void {
-  try {
-    localStorage.removeItem(CHAVE);
+    const bruto = localStorage.getItem(chave(uid));
+    if (bruto) return JSON.parse(bruto);
   } catch {
     /* ignora */
+  }
+  return { funcao: null };
+}
+
+export function salvarSessao(uid: string, sessao: Omit<Sessao, 'nome'>): void {
+  try {
+    localStorage.setItem(chave(uid), JSON.stringify({ modo: sessao.modo, funcao: sessao.funcao }));
+  } catch {
+    /* navegador sem armazenamento */
   }
 }

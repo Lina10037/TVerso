@@ -165,3 +165,18 @@ A emissora tem uma **árvore de tecnologia**. Investindo em pesquisa ela desbloq
 - medição de audiência em tempo real.
 
 Cada pesquisa custa dinheiro e tempo. A tecnologia aumenta a qualidade percebida e o alcance.
+
+---
+
+## 12. Conta, modos e celular
+
+- **Login obrigatório** nos dois modos (usuário + senha). Sem login, aparece a tela inicial do jogo.
+- **Troca de modo** a qualquer momento pelo botão Single ⇄ Multi no topo.
+- **Dados por modo:** cada modo tem a sua emissora, o seu dinheiro e o seu progresso (evita levar dinheiro fácil do single para o online).
+  - Single: salvo no aparelho, separado por conta.
+  - Multi: salvo no servidor.
+- **Dados da conta (valem nos dois):** usuário, amigos, chat e perfil.
+- **Celular do jogo** (botão 📱 flutuante):
+  - **Papo:** chat privado estilo WhatsApp. Amigos entram por convite (pelo @usuário). Só amigos conversam. Funciona nos dois modos.
+  - **Social:** rede social. No multiplayer mostra posts dos jogadores; no single mostra posts dos robôs (fãs e emissoras rivais) e os seus.
+  - **Notícias, Banco, Grade e Ajustes.**

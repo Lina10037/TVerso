@@ -8,9 +8,10 @@ import Relogio from '../modules/rede/Relogio';
 interface Props {
   sessao: Sessao;
   onSair: () => void;
+  onTrocarModo: () => void;
 }
 
-export default function Painel({ sessao, onSair }: Props) {
+export default function Painel({ sessao, onSair, onTrocarModo }: Props) {
   const funcao = FUNCOES[sessao.funcao!];
   const [menuAberto, setMenuAberto] = useState(false);
   const navigate = useNavigate();
@@ -41,7 +42,7 @@ export default function Painel({ sessao, onSair }: Props) {
         <div className="cartao-funcao">
           <span className="cartao-funcao__icone">{funcao.icone}</span>
           <div>
-            <strong>{sessao.nome}</strong>
+            <strong>@{sessao.nome}</strong>
             <small>{funcao.nome}</small>
           </div>
         </div>
@@ -58,11 +59,14 @@ export default function Painel({ sessao, onSair }: Props) {
         </nav>
 
         <div className="lateral__rodape">
+          <button className="botao botao--fantasma" onClick={onTrocarModo}>
+            🌍 Ir para o multiplayer
+          </button>
           <button className="botao botao--fantasma" onClick={() => navigate('/funcao')}>
             🔁 Trocar função
           </button>
           <button className="botao botao--fantasma" onClick={onSair}>
-            ⏻ Sair
+            ⏻ Sair da conta
           </button>
         </div>
       </aside>
@@ -75,9 +79,10 @@ export default function Painel({ sessao, onSair }: Props) {
             ☰
           </button>
           <div className="topo__titulo">
-            <small>{funcao.nome}</small>
+            <small>Single player · {funcao.nome}</small>
             <h1>{itemAtual ? itemAtual.nome : 'Início'}</h1>
           </div>
+          <button className="troca-modo" onClick={onTrocarModo} title="Trocar para o multiplayer">🕹️ Single <span>⇄</span> 🌍 Multi</button>
           {sessao.funcao === 'rede' ? (
             <Relogio />
           ) : (
