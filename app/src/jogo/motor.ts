@@ -12,6 +12,7 @@ import type { Canal, Categoria, Contrato, Estado, FaixaId, GeneroId, Intervalo, 
 import { porId } from './talentos';
 import { TEC, efeito, lab, pontosPorHora, SALARIO_PESQUISADOR, MAX_PESQUISADORES, custoNivelLab } from './pesquisa';
 import { EQUIPES, interesseDe, novoPlantao, type TipoEquipe } from './plantao';
+import { diaDosContratos, registrarExibicaoContrato, semanaDosContratos } from './contratos';
 import { avaliarPauta, ehDesenho, tipoDePauta, type ResultadoPauta } from './pauta';
 import { aplicarPremios, cerimonia, mesDoDia, nomeDoMes, registrarMes } from './premios';
 import { ANUNCIO, TELEVENDAS, atencaoMedia, melhoresAnuncios, minutosDe, preencherAnuncios, segundosDe } from './anuncios';
@@ -226,6 +227,9 @@ export function colocarPrograma(e: Estado, c: Canal, dia: number, hora: number, 
   invalidarLinha(c);
   const p = e.programas[programaId];
   if (!p) return 'Programa não encontrado.';
+  if (c.jogador && e.contratosLic?.some((k) => k.programaId === programaId && k.status === 'ativo' && k.licenciante.jogador && !k.licenciado.jogador && k.direitos.includes('exclusivo'))) {
+    return `"${p.titulo}" está licenciado com exclusividade para outra emissora até o fim do contrato.`;
+  }
   const n = p.formato === 'serie' ? limitar(eps ?? sessaoSugerida(p), 1, 6) : 1;
   const slot: Slot = { tipo: 'programa', p: p.id, intervalos: comIntervalos ? intervalosAutomaticos(p.duracao * n, hora) : [], ...(n > 1 ? { eps: n } : {}) };
   const anterior = c.grade[dia][hora];
@@ -581,6 +585,7 @@ export function atratividade(e: Estado, c: Canal, p: Programa | null, item: Item
   if (e.evento?.genero === p.genero) a *= e.evento.bonus || 1;
   if (p.formato === 'serie' && item.exibidos > 0) a *= 1.05; // público fiel
   if (item.estreia && item.exibidos === 0) a *= 1.35; // estreia exclusiva (pré-estreia encomendada)
+  if (item.exclusivo) a *= 1.05;
   if (g.formato === 'casa') {
     // quem exibe escolhe o apresentador e o tipo de conteúdo (vale também para formatos licenciados)
     if (item.tom) a *= TONS[item.tom].publico[publico];
@@ -715,6 +720,7 @@ function exibir(e: Estado, c: Canal, p: Programa, item: ItemAcervo, h: number, f
   if (item.estreia && item.exibidos === 0 && c.jogador) noticiar(e, `🌟 Estreia exclusiva de "${p.titulo}" agora na ${c.nome}!`, 'bom');
   item.exibidos++;
   pagarRoyalty(e, c, item);
+  registrarExibicaoContrato(e, item);
   if (p.formato === 'casa') {
     lancar(c, 'producao', -Math.round(p.preco * (c.tipo === 'cabo' ? 0.4 : 1) * (item.tom ? TONS[item.tom].custo : 1) * (1 - efeito(e, c, 'custoProducao'))));
     if (item.apresentador && !c.contratados?.some((k) => k.talento === item.apresentador)) lancar(c, 'producao', -(item.apresentadorCache ?? porId(item.apresentador)?.cache ?? 0));
@@ -746,7 +752,7 @@ function exibir(e: Estado, c: Canal, p: Programa, item: ItemAcervo, h: number, f
   }
 }
 
-function removerDoAcervo(c: Canal, programaId: string) {
+export function removerDoAcervo(c: Canal, programaId: string) {
   c.acervo = c.acervo.filter((i) => i.programaId !== programaId);
   c.grade = c.grade.map((dia) => dia.map((slot) => (slot?.tipo === 'programa' && slot.p === programaId ? null : slot)));
 }
@@ -799,6 +805,7 @@ function exibirDesenhos(e: Estado, c: Canal, slotIds: string[]) {
     const item = c.acervo.find((x) => x.programaId === id);
     if (!ehDesenho(p) || !item || item.restantes === 0) continue;
     item.exibidos++;
+    registrarExibicaoContrato(e, item);
     if (p.formato === 'serie') item.episodio++;
     item.frescor = Math.max(0.2, item.frescor - (p.formato === 'filme' ? 0.3 : 0.02));
     pagarRoyalty(e, c, item);
@@ -1020,6 +1027,7 @@ function novoDia(e: Estado) {
   if (e.evento) noticiar(e, e.evento.texto, 'info');
 
   processosDoDia(e);
+  diaDosContratos(e);
   diaDaProdutora(e);
   if (diaSemana(e) === 0) fecharSemana(e);
   else if (Math.random() < 0.4) renovarOfertas(e, 2);
@@ -1088,6 +1096,7 @@ function fecharSemana(e: Estado) {
   });
 
   semanaDaProdutora(e);
+  semanaDosContratos(e);
   renovarMercado(e, false);
   renovarOfertas(e);
 }

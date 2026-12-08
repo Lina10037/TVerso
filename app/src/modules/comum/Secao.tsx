@@ -10,6 +10,8 @@ import Financas from '../rede/Financas';
 import Estudio from '../rede/Estudio';
 import Talentos from '../rede/Talentos';
 import Redacao from '../rede/Redacao';
+import Pilotos from '../rede/Pilotos';
+import Contratos from '../rede/Contratos';
 import Laboratorio from '../rede/Laboratorio';
 import Ranking from './Ranking';
 import TapeteVermelho from './TapeteVermelho';
@@ -20,7 +22,8 @@ import { useNavigate } from 'react-router-dom';
 
 /** Seções que já funcionam, por função. */
 const PRONTAS: Partial<Record<FuncaoId, Record<string, ComponentType>>> = {
-  rede: { grade: Grade, mercado: Mercado, publicidade: Publicidade, audiencia: Audiencia, financas: Financas, estudio: Estudio, talentos: Talentos, redacao: Redacao, laboratorio: Laboratorio },
+  produtora: { contratos: Contratos },
+  rede: { grade: Grade, mercado: Mercado, publicidade: Publicidade, audiencia: Audiencia, financas: Financas, estudio: Estudio, talentos: Talentos, redacao: Redacao, laboratorio: Laboratorio, pilotos: Pilotos, contratos: Contratos },
 };
 const COMUNS: Record<string, ComponentType> = { ranking: Ranking, 'tapete-vermelho': TapeteVermelho, perfil: Perfil };
 const SECOES_PRODUTORA: SecaoProdutora[] = ['nova', 'producoes', 'roteirista', 'elenco', 'pitches', 'negociacoes', 'financas'];

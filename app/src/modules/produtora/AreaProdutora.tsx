@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { GENEROS, REGIOES, dinheiro } from '../../jogo/dados';
+import { NICHOS, GENEROS, REGIOES, dinheiro } from '../../jogo/dados';
 import { duracaoTexto } from '../../jogo/tempo';
 import { NOME_STATUS, type Producao } from '../../jogo/producao';
 import LogoEmissora, { lerLogo } from '../../components/LogoEmissora';
@@ -7,6 +7,8 @@ import { useJogo } from '../../jogo/JogoContext';
 import { supabase } from '../../services/supabase';
 import type { GeneroId } from '../../jogo/tipos';
 import BuscaTalentos from './BuscaTalentos';
+import FolhaContrato from '../../components/FolhaContrato';
+import type { ContratoLicenca } from '../../jogo/contratos';
 import EditorProducao from './EditorProducao';
 import { useFonte } from './fonte';
 
@@ -55,19 +57,39 @@ function FundarProdutora() {
 export function NovaProducao({ onCriada }: { onCriada: (id: string) => void }) {
   const f = useFonte();
   const [msg, setMsg] = useState<string | null>(null);
+  const [nicho, setNicho] = useState('todos');
+  const [busca, setBusca] = useState('');
+  const termo = busca.trim().toLowerCase();
+  const grupos = NICHOS.filter((n) => nicho === 'todos' || n.id === nicho)
+    .map((n) => ({ ...n, generos: n.generos.filter((g) => !termo || GENEROS[g].nome.toLowerCase().includes(termo)) }))
+    .filter((n) => n.generos.length);
+  const cartao = (gid: GeneroId) => {
+    const g = GENEROS[gid];
+    return (
+      <button key={gid} className="formato" onClick={async () => { const r = await f.criar(gid); if (r.id) onCriada(r.id); else setMsg(r.erro || 'Erro'); }}>
+        <span>{g.emoji}</span>
+        <strong>{g.nome}</strong>
+        <small>{g.formato === 'filme' ? 'Filme' : g.formato === 'casa' ? 'Programa' : 'Série'} · {duracaoTexto(g.duracao[0])}{g.duracao[1] !== g.duracao[0] ? `–${duracaoTexto(g.duracao[1])}` : ''}</small>
+        <small className="formato__publico">{['🧒', '🧑', '👨', '👴'].filter((_, i) => g.afinidade[i] >= 1).join(' ') || '🌈'} · melhor às {g.horasBoas.slice(0, 2).map((h) => `${h}h`).join(', ')}</small>
+      </button>
+    );
+  };
   return (
-    <div>
-      <p className="dica">Escolha o formato. Depois você escreve a ideia, o roteiro, monta o elenco e produz o piloto.</p>
+    <div className="nova-producao">
+      <p className="dica">Escolha o formato. Depois você escreve a ideia, o roteiro, monta o elenco e produz o piloto. Os emojis mostram quem mais assiste: 🧒 crianças · 🧑 jovens · 👨 adultos · 👴 idosos.</p>
       {msg && <div className="alerta">{msg}</div>}
-      <div className="formatos">
-        {Object.values(GENEROS).map((g) => (
-          <button key={g.id} className="formato" onClick={async () => { const r = await f.criar(g.id as GeneroId); if (r.id) onCriada(r.id); else setMsg(r.erro || 'Erro'); }}>
-            <span>{g.emoji}</span>
-            <strong>{g.nome}</strong>
-            <small>{g.formato === 'filme' ? 'Filme' : g.formato === 'casa' ? 'Programa' : 'Série'} · {duracaoTexto(g.duracao[0])}{g.duracao[1] !== g.duracao[0] ? `–${duracaoTexto(g.duracao[1])}` : ''}</small>
-          </button>
-        ))}
+      <div className="nichos">
+        <button className={`chip-filtro ${nicho === 'todos' ? 'ativo' : ''}`} onClick={() => setNicho('todos')}>✨ Todos ({Object.keys(GENEROS).length})</button>
+        {NICHOS.map((n) => <button key={n.id} className={`chip-filtro ${nicho === n.id ? 'ativo' : ''}`} onClick={() => setNicho(n.id)}>{n.emoji} {n.nome} ({n.generos.length})</button>)}
+        <input className="nichos__busca" placeholder="🔎 Buscar formato" value={busca} onChange={(e) => setBusca(e.target.value)} />
       </div>
+      {grupos.map((n) => (
+        <section key={n.id} className="nicho">
+          <h3 className="secao-titulo">{n.emoji} {n.nome}</h3>
+          <div className="formatos">{n.generos.map(cartao)}</div>
+        </section>
+      ))}
+      {!grupos.length && <div className="vazio">Nenhum formato com esse nome.</div>}
     </div>
   );
 }
@@ -105,7 +127,14 @@ export function CartaoProducao({ p, onEditar }: { p: Producao; onEditar: (id: st
 
 function Negociacoes() {
   const f = useFonte();
+  const { estado } = useJogo();
   const [msg, setMsg] = useState<string | null>(null);
+  const [folha, setFolha] = useState<ContratoLicenca | null>(null);
+  const [espera, setEspera] = useState<string | null>(null);
+  const ultimo = estado?.contratosLic?.[0];
+  useEffect(() => {
+    if (espera && ultimo && ultimo.id !== espera) { setFolha(ultimo); setEspera(null); }
+  }, [espera, ultimo]);
   return (
     <div className="publicidade">
       {msg && <div className="alerta" onClick={() => setMsg(null)}>{msg}</div>}
@@ -121,12 +150,18 @@ function Negociacoes() {
               <li><span>Total</span><b className="pos">{dinheiro(o.valorEpisodio * o.episodios)}</b></li>
             </ul>
             <div className="botoes-linha">
-              <button className="botao botao--principal" onClick={async () => setMsg((await f.aceitar(o.id)) || `Vendido para ${o.comprador}!`)}>Aceitar</button>
+              <button className="botao botao--principal" onClick={async () => {
+                const antes = ultimo?.id || 'nenhum';
+                const erro = await f.aceitar(o.id);
+                setMsg(erro || `Vendido para ${o.comprador}!`);
+                if (!erro && f.modo === 'single') setEspera(antes);
+              }}>Aceitar e assinar</button>
               <button className="botao botao--fantasma" onClick={async () => setMsg((await f.recusar(o.id)) || 'Proposta recusada.')}>Recusar</button>
             </div>
           </div>
         ))}
       </div>
+      {folha && <FolhaContrato contrato={folha} animar onFechar={() => setFolha(null)} />}
     </div>
   );
 }

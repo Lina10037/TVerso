@@ -4,6 +4,8 @@ import { GENEROS, dinheiro } from '../../jogo/dados';
 import { dataTexto, duracaoTexto } from '../../jogo/tempo';
 import { comprar, condicoesRoyalty, descartar, jogadorDe, precoPreEstreia } from '../../jogo/motor';
 import ApresentadorTom from './ApresentadorTom';
+import FolhaContrato from '../../components/FolhaContrato';
+import { propostaMercado, type Proposta } from '../../jogo/contratos';
 import type { Formato } from '../../jogo/tipos';
 import Fundar from './Fundar';
 
@@ -18,6 +20,7 @@ export default function Mercado() {
   const { estado, agir } = useJogo();
   const [aba, setAba] = useState<Formato | 'acervo'>('filme');
   const [msg, setMsg] = useState<string | null>(null);
+  const [folha, setFolha] = useState<Proposta | null>(null);
   if (!estado) return <Fundar />;
   const eu = jogadorDe(estado);
 
@@ -38,7 +41,7 @@ export default function Mercado() {
         {aba === 'serie' && 'Séries e novelas: cada exibição é um episódio novo. Quando os episódios acabam, saem da grade.'}
         {aba === 'casa' && 'Produções próprias: não têm custo de compra, mas cobram a cada exibição. Nunca acabam.'}
         {aba === 'acervo' && 'Tudo o que você pode colocar na grade.'}
-        {' '}Toda hora as produtoras lançam novidades, e alguns filmes chegam antes da estreia: encomende a pré-estreia para ter a exclusividade.
+        {' '}Toda hora as produtoras lançam novidades. Filmes e séries são licenciados por contrato (validade, direitos e valor negociáveis); alguns filmes chegam antes da estreia: encomende a pré-estreia.
       </p>
       {msg && <div className="alerta" onClick={() => setMsg(null)}>{msg}</div>}
 
@@ -62,7 +65,7 @@ export default function Mercado() {
                   <small>🌟 Pré-estreia: a primeira exibição é exclusiva e atrai +35% de público. Ninguém mais compra depois da sua encomenda.</small>
                   <div className="cartao-prog__preco">
                     <span>{dinheiro(precoPreEstreia(p))}</span>
-                    <button className="botao botao--principal" disabled={eu.caixa < precoPreEstreia(p)} onClick={() => setMsg(agir((e) => comprar(e, p.id, 'preestreia')) || `Pré-estreia de "${p.titulo}" encomendada!`)}>Encomendar</button>
+                    <button className="botao botao--principal" onClick={() => setFolha(propostaMercado(estado, p.id, true))}>📄 Encomendar</button>
                   </div>
                 </div>
               );
@@ -84,18 +87,11 @@ export default function Mercado() {
                 </small>
                 <div className="cartao-prog__preco">
                   <span>{p.formato === 'casa' ? `${dinheiro(p.preco)}/exibição` : dinheiro(p.preco)}</span>
-                  <button className="botao botao--principal" disabled={!pode} onClick={() => setMsg(agir((e) => comprar(e, p.id)) || `"${p.titulo}" foi para o seu acervo. Coloque na grade!`)}>
-                    {p.formato === 'casa' ? 'Contratar' : 'Comprar'}
-                  </button>
+                  {p.formato === 'casa'
+                    ? <button className="botao botao--principal" disabled={!pode} onClick={() => setMsg(agir((e) => comprar(e, p.id)) || `"${p.titulo}" foi para o seu acervo. Coloque na grade!`)}>Contratar</button>
+                    : <button className="botao botao--principal" onClick={() => setFolha(propostaMercado(estado, p.id))}>📄 Negociar licença</button>}
                 </div>
-                {p.formato !== 'casa' && (() => {
-                  const k = condicoesRoyalty(p);
-                  return (
-                    <button className="botao botao--fantasma royalty" disabled={eu.caixa < k.entrada} onClick={() => setMsg(agir((e) => comprar(e, p.id, 'royalty')) || `"${p.titulo}" licenciado com royalty. Cada exibição custa ${dinheiro(k.royalty)}.`)}>
-                      🤝 Licenciar com royalty: {dinheiro(k.entrada)} + {dinheiro(k.royalty)}/exibição
-                    </button>
-                  );
-                })()}
+                {p.formato !== 'casa' && <small className="dica">Licença com validade, direitos e valor negociáveis (ou royalty por exibição).</small>}
               </div>
             );
           })}
@@ -122,6 +118,7 @@ export default function Mercado() {
                   {p.formato === 'casa' && `${dinheiro(p.preco)} por exibição`}
                   {` · exibido ${item.exibidos}x`}
                   {item.royalty ? ` · royalty ${dinheiro(item.royalty)}/exib.` : ''}
+                  {(() => { const k = item.contrato ? estado.contratosLic?.find((x) => x.id === item.contrato) : null; return k ? ` · 📄 contrato até ${dataTexto(k.fim, false)}` : ''; })()}
                 </small>
                 {item.aguardando && item.aguardando > estado.dia && <small className="selo-mini">🎬 chega em {dataTexto(item.aguardando, false)} · pré-estreia exclusiva</small>}
                 {p.formato === 'casa' && <ApresentadorTom programaId={p.id} />}
@@ -133,6 +130,7 @@ export default function Mercado() {
           })}
         </div>
       )}
+      {folha && <FolhaContrato proposta={folha} onFechar={() => setFolha(null)} />}
     </div>
   );
 }

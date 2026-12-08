@@ -51,6 +51,7 @@ export const ESPECIALIDADE_DO_GENERO: Record<GeneroId, Especialidade> = {
   documentario: 'jornalismo', talkshow: 'realidade', culinaria: 'realidade', ficcao: 'ficcao', minisserie: 'drama', humor: 'comedia',
   bloco_infantil: 'infantil', anime: 'ficcao', animacao: 'infantil', romance: 'romance', suspense: 'policial', teen: 'drama', dorama: 'romance',
   classico: 'comedia', game: 'realidade', variedades: 'realidade', revista: 'jornalismo', musical: 'realidade',
+  pre_escolar: 'infantil', educativo: 'infantil', infantil_live: 'infantil', policialesco: 'jornalismo', debate: 'jornalismo', rural: 'jornalismo', religioso: 'realidade', luta: 'acao',
 };
 
 export function novaProducao(id: string, genero: GeneroId = 'drama'): Producao {

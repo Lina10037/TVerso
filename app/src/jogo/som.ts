@@ -145,6 +145,7 @@ const E: Record<string, Efeito> = {
   tambor: (d, t) => { for (let i = 0; i < 6; i++) tom(d, t + i * 0.3, 90, 0.2, { vol: 0.4, ate: 50 }); },
   jingle: (d, t) => [76, 79, 84, 79, 88].forEach((n, i) => tom(d, t + i * 0.14, freq(n), 0.3, { tipo: 'triangle', vol: 0.12 })),
   banda: (d, t) => { const m = [60, 64, 67, 72, 67, 64, 65, 69]; m.forEach((n, i) => { tom(d, t + i * 0.22, freq(n), 0.25, { tipo: 'square', vol: 0.05, filtro: 2200 }); if (i % 2 === 0) tom(d, t + i * 0.22, 70, 0.15, { vol: 0.3, ate: 40 }); }); },
+  carimbo: (d, t) => { tom(d, t, 90, 0.35, { vol: 0.9, ate: 35 }); chiar(d, t, 0.12, { vol: 0.6, f: 1200 }); },
   fitaVHS: (d, t) => chiar(d, t, 3, { vol: 0.04, tipo: 'highpass', f: 6000, ataque: 0.5 }),
 };
 
@@ -180,6 +181,14 @@ const REPERTORIO: Record<Ambiente, string[]> = {
   variedades: ['jingle', 'aplausos', 'banda'],
   revista: ['vinhetaJornal', 'tensao', 'fanfarra'],
   musical: ['banda', 'banda', 'aplausos'],
+  pre_escolar: ['xilofone', 'boing'],
+  educativo: ['xilofone', 'jingle'],
+  infantil_live: ['risada', 'xilofone'],
+  policialesco: ['sirene', 'vinhetaJornal', 'tensao'],
+  debate: ['teclado', 'tensao'],
+  rural: ['passaro', 'vento'],
+  religioso: ['cordas'],
+  luta: ['torcida', 'tambor'],
   intervalo: ['jingle'],
   local: ['fitaVHS'],
   nada: [],

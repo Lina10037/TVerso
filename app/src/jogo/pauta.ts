@@ -125,12 +125,17 @@ export const QUADROS: Partial<Record<GeneroId, Quadro[]>> = {
   revista: [Q('reportagem', 'Grande reportagem', '🔎', [0.1, 0.8, 1.2, 1.1]), Q('esporte', 'Gols do domingo', '⚽', [0.3, 1.2, 1.1, 0.8]), Q('medico', 'Quadro médico', '🩺', [0, 0.4, 1.1, 1.4]), Q('musical', 'Clipe exclusivo', '🎬', [0.3, 1.3, 0.8, 0.6]), Q('denuncia', 'Denúncia investigativa', '🕵️', [0, 0.8, 1.2, 1.1]), Q('humor', 'Quadro de humor', '😂', [0.4, 1.1, 1, 0.8]), Q('mundo', 'Correspondente internacional', '🌍', [0, 0.7, 1.2, 1])],
   musical: [Q('aovivo', 'Show ao vivo', '🎸', [0.3, 1.4, 0.9, 0.6]), Q('parada', 'Parada de sucessos', '📈', [0.5, 1.4, 0.8, 0.5]), Q('raiz', 'Música de raiz', '🪕', [0.1, 0.4, 1, 1.5]), Q('karaoke', 'Karaokê', '🎤', [0.6, 1.1, 0.9, 0.9])],
   reality: [Q('prova', 'Prova do líder', '🏆', [0.2, 1.3, 1, 0.7]), Q('paredao', 'Paredão', '🧱', [0.1, 1.4, 1.1, 0.8]), Q('festa', 'Festa', '🎉', [0.1, 1.3, 0.8, 0.5]), Q('confessionario', 'Confessionário', '🎥', [0.1, 1.1, 1, 0.8])],
+  educativo: [Q('letras', 'Aprendendo as letras', '🔤', [1.5, 0.2, 0.3, 0.5]), Q('numeros', 'Conta comigo', '🔢', [1.4, 0.2, 0.3, 0.4]), Q('natureza', 'Bichos e natureza', '🌳', [1.3, 0.5, 0.5, 0.7]), Q('ingles', 'Inglês divertido', '🇬🇧', [1.2, 0.6, 0.4, 0.3])],
+  debate: [Q('politica', 'Debate político', '🏛️', [0, 0.5, 1.3, 1.2]), Q('futebol', 'Mesa de futebol', '⚽', [0.1, 1.1, 1.2, 0.8]), Q('polemica', 'Tema polêmico', '🔥', [0, 1, 1.2, 1]), Q('especialista', 'Convidado especialista', '🎓', [0, 0.6, 1.1, 1.2])],
+  rural: [Q('safra', 'Previsão da safra', '🌾', [0, 0.2, 1, 1.4]), Q('receita', 'Receita da roça', '🍲', [0.2, 0.3, 1, 1.5]), Q('maquina', 'Máquinas do campo', '🚜', [0.4, 0.4, 1.1, 1.1]), Q('modao', 'Moda de viola', '🪕', [0.1, 0.3, 0.9, 1.6])],
+  religioso: [Q('mensagem', 'Mensagem do dia', '🙏', [0.1, 0.3, 0.9, 1.5]), Q('louvor', 'Louvor', '🎶', [0.2, 0.5, 0.9, 1.4]), Q('testemunho', 'Testemunhos', '🥹', [0.1, 0.4, 1, 1.5])],
+  luta: [Q('principal', 'Luta principal', '🥊', [0, 1.4, 1.2, 0.4]), Q('cinturao', 'Disputa de cinturão', '🏆', [0, 1.5, 1.2, 0.5]), Q('pesagem', 'Pesagem e encarada', '⚖️', [0, 1.2, 1, 0.3])],
   bloco_infantil: [Q('brincadeira', 'Brincadeira no estúdio', '🎈', [1.5, 0.3, 0.2, 0.3]), Q('musica', 'Musiquinha', '🎶', [1.4, 0.2, 0.3, 0.4]), Q('ligacao', 'Ligue e ganhe', '☎️', [1.3, 0.4, 0.3, 0.4]), Q('desenhe', 'Desenho do telespectador', '🖍️', [1.3, 0.2, 0.3, 0.5]), Q('fantoches', 'Teatro de fantoches', '🧸', [1.5, 0.1, 0.2, 0.4]), Q('ciencia', 'Experiência de ciência', '🧪', [1.3, 0.6, 0.3, 0.3])],
 };
 
 /** Programa que usa pauta de notícias, quadros ou desenhos? */
 export function tipoDePauta(p: Programa): 'jornal' | 'quadros' | 'bloco' | null {
-  if (p.genero === 'telejornal') return 'jornal';
+  if (p.genero === 'telejornal' || p.genero === 'policialesco') return 'jornal';
   if (p.genero === 'bloco_infantil') return 'bloco';
   if (QUADROS[p.genero]) return 'quadros';
   return null;
@@ -153,7 +158,7 @@ export function diaDaGrade(e: Estado, diaSemana: number) {
 }
 
 /** Desenhos que podem entrar num bloco infantil: séries infantis/anime e filmes de animação do acervo. */
-export const ehDesenho = (p?: Programa) => !!p && (p.genero === 'infantil' || p.genero === 'anime' || p.genero === 'animacao');
+export const ehDesenho = (p?: Programa) => !!p && ['infantil', 'anime', 'animacao', 'pre_escolar', 'infantil_live'].includes(p.genero);
 
 export interface ResultadoPauta { fator: number; itens: { id: string; emoji: string; texto: string }[]; auto: boolean; custo: number }
 

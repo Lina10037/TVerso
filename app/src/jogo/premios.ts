@@ -85,9 +85,9 @@ export function registrarMes(e: Estado, c: Canal, programaId: string | null, pon
   }
 }
 
-const SERIES: GeneroId[] = ['policial', 'sitcom', 'ficcao', 'minisserie', 'reality', 'infantil', 'anime', 'teen', 'dorama', 'classico'];
+const SERIES: GeneroId[] = ['policial', 'sitcom', 'ficcao', 'minisserie', 'reality', 'infantil', 'anime', 'teen', 'dorama', 'classico', 'pre_escolar', 'infantil_live'];
 const FILMES: GeneroId[] = ['acao', 'comedia', 'drama', 'terror', 'documentario', 'animacao', 'romance', 'suspense'];
-const ENTRETENIMENTO: GeneroId[] = ['auditorio', 'talkshow', 'humor', 'culinaria', 'esporte', 'game', 'variedades', 'revista', 'musical', 'bloco_infantil'];
+const ENTRETENIMENTO: GeneroId[] = ['auditorio', 'talkshow', 'humor', 'culinaria', 'esporte', 'game', 'variedades', 'revista', 'musical', 'bloco_infantil', 'educativo', 'religioso', 'rural', 'debate', 'luta'];
 
 /** Cerimônia do mês que acabou. Devolve null se ninguém exibiu nada. */
 export function cerimonia(e: Estado): Cerimonia | null {
@@ -149,7 +149,7 @@ export function cerimonia(e: Estado): Cerimonia | null {
     deProgramas('serie', 'Melhor Série', '🎞️', SERIES),
     deProgramas('filme', 'Melhor Filme Exibido', '🎬', FILMES),
     deProgramas('entretenimento', 'Melhor Programa de Entretenimento', '🎤', ENTRETENIMENTO),
-    deProgramas('jornalismo', 'Melhor Telejornal', '🗞️', ['telejornal']),
+    deProgramas('jornalismo', 'Melhor Telejornal', '🗞️', ['telejornal', 'policialesco']),
     deTalentos('atriz', 'Melhor Atriz', '👩‍🎤', 'atriz', dramaturgia),
     deTalentos('ator', 'Melhor Ator', '🧑‍🎤', 'ator', dramaturgia),
     deTalentos('direcao', 'Melhor Direção', '📣', 'diretor', null),

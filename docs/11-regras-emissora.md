@@ -140,3 +140,16 @@ Em cada telejornal da grade, o botão 📝 abre a pauta da data daquele dia: esc
 **Plantão.** Acontecimentos importantes (incêndio, assalto, temporal, celebridade…) disparam a tela de alerta em qualquer página. Mande uma equipe (repórter, equipe completa ou helicóptero). Se chegar antes da concorrência é **furo**: plantão ao vivo (+40% de audiência por alguns minutos), prestígio e uma matéria **exclusiva** na pauta do telejornal de hoje e amanhã. Se ninguém for, a concorrência dá o furo. Matérias polêmicas podem virar processo; na Redação dá para apagar qualquer matéria.
 
 **Laboratório.** 29 tecnologias em 8 áreas (câmeras, sinal, nicho, áudio, jornalismo, comercial, estúdio e laboratório), com pré-requisitos. Pague para começar; os pesquisadores geram pontos toda hora até concluir. Contrate pesquisadores (salário semanal) e amplie o laboratório (até nível 5) para pesquisar mais rápido.
+
+## Atualização: nichos, pilotos das produtoras e contratos com folha
+
+**Formatos por nicho.** Na criação de produções os formatos ficam organizados por nicho (Infantil, Jovem, Dramaturgia, Filmes, Jornalismo, Entretenimento, Esporte, Nostalgia), com filtro e busca. Novos formatos: Desenho Pré-escolar (11 min, vira sessão tripla/quádrupla), Educativo Infantil, Série Infantil (live-action), Policial (jornalismo popular, com pauta de notícias), Debate/Mesa, Programa Rural, Programa Religioso e Luta/MMA. O Estúdio agora tem abas: Em produção, Lançados, Licenciamento e Nova.
+
+**Pilotos das produtoras.** Produtoras do mercado oferecem pilotos todo dia (ideia, elenco, nota, episódios e pedido por episódio); cada um fica poucos dias. Os pilotos da sua própria produtora (single) também aparecem. O contrato é negociado na folha.
+
+**Contratos de licença.** Toda licença (mercado, pré-estreia, piloto, licenciamento para outra emissora e venda da produtora) gera uma **folha de contrato** com: partes e marcas, modelo (licença paga ou royalty), taxa, royalty por exibição, exibições, validade (30 a 365 dias), direitos e lucro/custo até agora.
+- **Direitos negociáveis:** exibição na aberta, no cabo, reprises (dobra exibições), exclusividade na região (+5% de público; se você licenciar com exclusividade, não pode exibir), venda de produtos e streaming (renda semanal; 15% vai para o dono). Cada direito muda o preço.
+- **Negociação:** proponha um valor; a outra parte aceita, faz contraproposta (cede a cada rodada) ou dá a última oferta.
+- **Assinatura:** quando as duas partes aceitam, a caneta assina e o **carimbo verde APROVADO** cai na folha (≈3 s), com as marcas das duas empresas.
+- **Validade:** 3 dias antes do vencimento chega o aviso. Quando vence, o programa sai do acervo de quem exibe; dá para renovar (e renegociar) em até 7 dias. Nas licenças que você cedeu, a outra emissora pode pedir renovação.
+- Página **Contratos**: ativos, vencendo, vencidos, pedidos de renovação, folha de cada um, renovar ou encerrar antes do prazo.

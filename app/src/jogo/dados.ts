@@ -144,6 +144,22 @@ export const GENEROS: Record<GeneroId, Genero> = {
     palavrasA: ['Fantástico', 'Domingo', 'Revista', 'Repórter', 'Show'], palavrasB: ['Show da Vida', 'Espetacular', 'Semanal', 'Especial', 'Total'] },
   musical: { id: 'musical', nome: 'Programa Musical', emoji: '🎵', formato: 'casa', afinidade: [0.3, 1.4, 0.8, 0.6], horasBoas: [14, 15, 16, 17, 22, 23], duracao: [45, 90], classificacao: [0],
     palavrasA: ['Palco', 'Som', 'Acústico', 'Batida', 'Festival'], palavrasB: ['Brasil', 'ao Vivo', 'Total', 'da Galera', 'Pop'] },
+  pre_escolar: { id: 'pre_escolar', nome: 'Desenho Pré-escolar', emoji: '🐣', formato: 'serie', afinidade: [1.9, 0.1, 0.1, 0.25], horasBoas: [7, 8, 9, 10, 11, 15, 16, 17], duracao: [11, 13], classificacao: [0],
+    palavrasA: ['Bebê', 'Pintinho', 'Ursinho', 'Fadinha', 'Patinho', 'Tatu'], palavrasB: ['Curioso', 'Amarelinho', 'e os Amigos', 'Brincalhão', 'Saltitante', 'Sonhador'] },
+  educativo: { id: 'educativo', nome: 'Educativo Infantil', emoji: '🔤', formato: 'casa', afinidade: [1.4, 0.3, 0.4, 0.5], horasBoas: [8, 9, 10, 11, 14, 15, 16], duracao: [25, 45], classificacao: [0],
+    palavrasA: ['Castelo', 'Rua', 'Clube', 'Mundo', 'Laboratório'], palavrasB: ['do Saber', 'dos Números', 'das Letras', 'da Ciência', 'Curioso'] },
+  infantil_live: { id: 'infantil_live', nome: 'Série Infantil (live-action)', emoji: '🧒', formato: 'serie', afinidade: [1.5, 0.6, 0.3, 0.4], horasBoas: [14, 15, 16, 17, 18], duracao: [22, 30], classificacao: [0, 10],
+    palavrasA: ['Detetives', 'Turma', 'Acampamento', 'Escola', 'Irmãos'], palavrasB: ['Mirins', 'do Bairro', 'Maluco', 'de Magia', 'Aventureiros'] },
+  policialesco: { id: 'policialesco', nome: 'Policial (jornalismo popular)', emoji: '🚓', formato: 'casa', afinidade: [0, 0.7, 1.2, 1.3], horasBoas: [12, 13, 17, 18], duracao: [60, 120], classificacao: [12, 14],
+    palavrasA: ['Cidade', 'Alerta', 'Brasil', 'Plantão', 'Patrulha'], palavrasB: ['Urgente', 'Policial', 'na TV', 'da Cidade', '190'] },
+  debate: { id: 'debate', nome: 'Debate / Mesa', emoji: '🗣️', formato: 'casa', afinidade: [0, 0.6, 1.2, 1.1], horasBoas: [22, 23, 0], duracao: [60, 90], classificacao: [0, 10],
+    palavrasA: ['Roda', 'Mesa', 'Ponto', 'Arena', 'Opinião'], palavrasB: ['Viva', 'de Debate', 'Crítico', 'Aberta', 'Nacional'] },
+  rural: { id: 'rural', nome: 'Programa Rural', emoji: '🚜', formato: 'casa', afinidade: [0.2, 0.3, 1, 1.4], horasBoas: [5, 6, 7], duracao: [30, 60], classificacao: [0],
+    palavrasA: ['Globo', 'Terra', 'Campo', 'Canal', 'Brasil'], palavrasB: ['Rural', 'Fértil', 'e Lavoura', 'do Agro', 'Caipira'] },
+  religioso: { id: 'religioso', nome: 'Programa Religioso', emoji: '🙏', formato: 'casa', afinidade: [0.2, 0.3, 0.8, 1.5], horasBoas: [5, 6, 7, 23, 0], duracao: [30, 60], classificacao: [0],
+    palavrasA: ['Momento', 'Palavra', 'Luz', 'Caminho', 'Hora'], palavrasB: ['de Fé', 'de Paz', 'Divina', 'da Esperança', 'Abençoada'] },
+  luta: { id: 'luta', nome: 'Luta / MMA', emoji: '🥊', formato: 'casa', afinidade: [0, 1.3, 1.1, 0.4], horasBoas: [22, 23, 0], duracao: [90, 150], classificacao: [14, 16],
+    palavrasA: ['Combate', 'Arena', 'Noite', 'Octógono', 'Ringue'], palavrasB: ['Total', 'de Lutas', 'Extremo', 'Brasil', 'Fight'] },
   humor: { id: 'humor', nome: 'Humor', emoji: '🤡', formato: 'casa', afinidade: [0.3, 1.2, 1, 0.7], horasBoas: [20, 21, 22, 23], duracao: [25, 45], classificacao: [10, 12, 14],
     palavrasA: ['Zorra', 'Risada', 'Escolinha', 'Praça', 'Gargalhada'], palavrasB: ['Geral', 'Nossa', 'do Professor', 'da Alegria', 'Total'] },
 };
@@ -155,6 +171,18 @@ export const ANUNCIANTES = [
   'Carros Veloz', 'Pizzaria Napolitana', 'Brinquedos Pipoca', 'Cerveja Litoral', 'Seguros Âncora',
   'Telefonia Conecta', 'Chocolates Doce Lar', 'Farmácias Bem-Estar', 'Moda Aurora', 'Café Serrano',
   'Construtora Pilar', 'Eletro Faísca', 'Biscoitos Crocante', 'Companhia Aérea Céu Azul', 'Shampoo Seda Fina',
+];
+
+/** Nichos para organizar os formatos (um formato pode estar em mais de um). */
+export const NICHOS: { id: string; nome: string; emoji: string; generos: GeneroId[] }[] = [
+  { id: 'infantil', nome: 'Infantil', emoji: '🧸', generos: ['pre_escolar', 'infantil', 'infantil_live', 'educativo', 'bloco_infantil', 'animacao', 'anime'] },
+  { id: 'jovem', nome: 'Jovem', emoji: '🎧', generos: ['teen', 'anime', 'sitcom', 'reality', 'musical', 'luta'] },
+  { id: 'dramaturgia', nome: 'Dramaturgia', emoji: '🎭', generos: ['novela', 'minisserie', 'policial', 'dorama', 'ficcao', 'sitcom'] },
+  { id: 'filmes', nome: 'Filmes', emoji: '🎬', generos: ['acao', 'comedia', 'drama', 'romance', 'suspense', 'terror', 'animacao', 'documentario'] },
+  { id: 'jornalismo', nome: 'Jornalismo', emoji: '🗞️', generos: ['telejornal', 'policialesco', 'revista', 'debate', 'rural'] },
+  { id: 'entretenimento', nome: 'Entretenimento', emoji: '🎤', generos: ['auditorio', 'variedades', 'game', 'talkshow', 'humor', 'culinaria', 'musical', 'religioso'] },
+  { id: 'esporte', nome: 'Esporte', emoji: '⚽', generos: ['esporte', 'luta'] },
+  { id: 'nostalgia', nome: 'Nostalgia', emoji: '📼', generos: ['classico'] },
 ];
 
 /** Tipo de conteúdo de um programa da casa: muda quem assiste e quanto custa. */

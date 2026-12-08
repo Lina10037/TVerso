@@ -22,6 +22,8 @@ import Talentos from '../rede/Talentos';
 import TapeteVermelho from '../comum/TapeteVermelho';
 import PilotosAVenda from './PilotosAVenda';
 import Redacao from '../rede/Redacao';
+import Contratos from '../rede/Contratos';
+import PilotosNPC from '../rede/Pilotos';
 import Laboratorio from '../rede/Laboratorio';
 import AlertaPlantao from '../../components/AlertaPlantao';
 
@@ -29,11 +31,11 @@ const SYNC_MS = 45_000;
 const mil = (v: number) => Math.round(v / 1000) * 1000;
 const fatorDe = (regiao: string) => (REGIOES.find((r) => r.id === regiao)?.pop || 13) / 13;
 
-type Aba = 'central' | 'grade' | 'mercado' | 'publicidade' | 'audiencia' | 'financas' | 'estudio' | 'talentos' | 'pilotos' | 'regiao' | 'premios' | 'redacao' | 'laboratorio';
+type Aba = 'central' | 'grade' | 'mercado' | 'publicidade' | 'audiencia' | 'financas' | 'estudio' | 'talentos' | 'pilotos' | 'regiao' | 'premios' | 'redacao' | 'laboratorio' | 'contratos' | 'pilotosnpc';
 const ABAS: { id: Aba; nome: string }[] = [
   { id: 'central', nome: '📺 Central' }, { id: 'grade', nome: '📅 Grade' }, { id: 'mercado', nome: '🛒 Mercado' },
   { id: 'publicidade', nome: '🤝 Publicidade' }, { id: 'audiencia', nome: '📈 Audiência' }, { id: 'financas', nome: '💰 Finanças' },
-  { id: 'redacao', nome: '📰 Redação' }, { id: 'laboratorio', nome: '🔬 Laboratório' }, { id: 'estudio', nome: '🎥 Estúdio' }, { id: 'talentos', nome: '⭐ Talentos' }, { id: 'pilotos', nome: '🎬 Pilotos' },
+  { id: 'redacao', nome: '📰 Redação' }, { id: 'laboratorio', nome: '🔬 Laboratório' }, { id: 'estudio', nome: '🎥 Estúdio' }, { id: 'talentos', nome: '⭐ Talentos' }, { id: 'pilotosnpc', nome: '🎬 Pilotos' }, { id: 'pilotos', nome: '👥 Pilotos de jogadores' }, { id: 'contratos', nome: '📜 Contratos' },
   { id: 'regiao', nome: '🌍 Região' }, { id: 'premios', nome: '🎖️ Tapete Vermelho' },
 ];
 
@@ -272,6 +274,8 @@ function Conteudo(props: Props) {
     case 'talentos': corpo = <Talentos />; break;
     case 'premios': corpo = <TapeteVermelho />; break;
     case 'redacao': corpo = <Redacao />; break;
+    case 'contratos': corpo = <Contratos />; break;
+    case 'pilotosnpc': corpo = <PilotosNPC />; break;
     case 'laboratorio': corpo = <Laboratorio />; break;
     case 'pilotos': corpo = <PilotosAVenda uid={props.uid} caixa={estado ? jogadorDe(estado).caixa : 0} onMudou={props.recarregar} />; break;
     case 'regiao': corpo = <Regiao {...props} />; break;

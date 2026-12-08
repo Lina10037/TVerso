@@ -10,7 +10,8 @@ export type GeneroId =
   | 'infantil' | 'reality' | 'auditorio' | 'esporte' | 'documentario' | 'talkshow' | 'culinaria'
   | 'ficcao' | 'minisserie' | 'humor'
   | 'bloco_infantil' | 'anime' | 'animacao' | 'romance' | 'suspense' | 'teen' | 'dorama' | 'classico'
-  | 'game' | 'variedades' | 'revista' | 'musical';
+  | 'game' | 'variedades' | 'revista' | 'musical'
+  | 'pre_escolar' | 'educativo' | 'infantil_live' | 'policialesco' | 'debate' | 'rural' | 'religioso' | 'luta';
 
 /** Público-alvo de um canal fechado (TV aberta é sempre livre). */
 export type PublicoCanal = 'livre' | 'infantil' | 'adolescente' | 'adulto' | 'nostalgico';
@@ -62,6 +63,10 @@ export interface ItemAcervo {
   aguardando?: number;
   /** a primeira exibição é estreia exclusiva */
   estreia?: boolean;
+  /** contrato de licença que dá direito a exibir */
+  contrato?: string;
+  /** exclusividade na região (+5% de público) */
+  exclusivo?: boolean;
   /** programa da casa (também formato licenciado): apresentador escolhido por quem exibe */
   apresentador?: string;
   /** cachê combinado com o apresentador (por exibição) */
@@ -227,6 +232,10 @@ export interface Estado {
   pesquisa?: { nivel: number; pesquisadores: number; atual?: { id: string; pontos: number }; feitas: string[] };
   /** jornalismo: plantão ativo, matérias da equipe e plantão no ar */
   redacao?: { ativo: import('./plantao').Plantao | null; materias: import('./plantao').MateriaExclusiva[]; noArAte?: number; furos: number; ignorado?: string };
+  /** contratos de licença (folhas assinadas) */
+  contratosLic?: import('./contratos').ContratoLicenca[];
+  /** pilotos das produtoras à venda */
+  pilotos?: import('./contratos').PilotoNPC[];
   /** licenças dos seus programas para outras emissoras */
   licencas?: Licenca[];
   online?: { id: string; caixaBase: number; importados?: string[] };

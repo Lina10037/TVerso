@@ -1,6 +1,7 @@
 // Função Produtora no single player: você cria programas e vende para as emissoras robôs.
 import { GENEROS, entre, dinheiro } from './dados';
 import { fator, jogadorDe, montarGradeAuto, noticiar, novoJogo, type ConfigJogo } from './motor';
+import { contratoVendaProdutora } from './contratos';
 import { avaliar, custoEpisodio, novaProducao, type Producao } from './producao';
 import type { Estado, OfertaProducao, Programa } from './tipos';
 import type { GeneroId } from './tipos';
@@ -121,7 +122,8 @@ export function aceitarOfertaProducao(e: Estado, ofertaId: string): string | nul
     exibicoes: filme ? 4 : p.episodios, classificacao: p.classificacao, preco: receita, producaoId: p.id,
   };
   e.programas[programa.id] = programa;
-  canal.acervo.push({ programaId: programa.id, restantes: programa.exibicoes, episodio: 1, frescor: 1, exibidos: 0 });
+  const contrato = contratoVendaProdutora(e, p.titulo, p.genero, programa.id, canal, receita, programa.exibicoes);
+  canal.acervo.push({ programaId: programa.id, restantes: programa.exibicoes, episodio: 1, frescor: 1, exibidos: 0, contrato: contrato.id });
   montarGradeAuto(e, canal, false);
 
   p.status = 'vendida';
