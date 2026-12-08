@@ -9,7 +9,7 @@ export default function EscolherModo({ onEscolher }: Props) {
   const navigate = useNavigate();
   const escolher = (modo: 'single' | 'multi') => {
     onEscolher(modo);
-    navigate('/funcao');
+    navigate(modo === 'multi' ? '/multi' : '/funcao');
   };
 
   return (
@@ -33,17 +33,17 @@ export default function EscolherModo({ onEscolher }: Props) {
           <span className="funcao__acao">Jogar single player →</span>
         </button>
 
-        <button className="funcao funcao--breve" style={{ '--cor-funcao': '#7c8cff' } as React.CSSProperties} disabled>
+        <button className="funcao" style={{ '--cor-funcao': '#7c8cff' } as React.CSSProperties} onClick={() => escolher('multi')}>
           <span className="funcao__icone">🌍</span>
-          <h2>Multiplayer <em className="selo-mini">em breve</em></h2>
+          <h2>Multiplayer <em className="selo-mini">beta</em></h2>
           <p>Mundo global e compartilhado, sem máquina: só pessoas. Jogue com o mundo inteiro e com seus amigos.</p>
           <ul>
             <li>Conta com login e senha</li>
             <li>Nome do canal e logo próprios</li>
             <li>Canais abertos por região, cabo e streaming globais</li>
-            <li>Acordos, licenças e figurinhas entre jogadores</li>
+            <li>Beta: conta, emissora e implantação já são online; grade e audiência na próxima fase</li>
           </ul>
-          <span className="funcao__acao">Precisa do servidor (Fase 2)</span>
+          <span className="funcao__acao">Entrar no mundo online →</span>
         </button>
       </div>
     </div>

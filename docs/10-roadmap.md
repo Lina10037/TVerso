@@ -6,7 +6,8 @@
 | **1 — Base** ✅ | App web (React), tema visual, telas, publicação no GitHub Pages, PWA |
 | **1.5 — Emissora jogável** ✅ | CEO da Rede contra a máquina: relógio, grade, mercado, audiência, patrocínios, finanças, TV ao vivo (docs/11) |
 | **1.6 — Implantação** ✅ | Modos single/multi, região, aberta/cabo/dupla, logo própria, emissora nasce fora do ar (concessão, transmissor, operadora), TV com controle remoto e menu (docs/12) |
-| 2 — Servidor e contas | Supabase: login e senha, conta, nome do canal; **multiplayer global** com regiões |
+| **2 — Servidor e contas** ✅ (beta) | Supabase: login com usuário e senha, emissora online, implantação online (concessão, transmissor, operadora) e mundo por região |
+| 2b — Multiplayer jogável | Grade, mercado, relógio global e audiência calculados no servidor |
 | 3 — Talentos | Banco de talentos fictícios com reputação, aceite/recusa/contraproposta |
 | 4 — Produção | Assistente de produção com roteiro, ficha técnica, elenco, orçamento, mídia |
 | 5 — Roteirista IA | Contratação de roteirista e geração de roteiro |

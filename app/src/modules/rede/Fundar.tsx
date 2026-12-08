@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useJogo } from '../../jogo/JogoContext';
 import { REGIOES, dinheiro } from '../../jogo/dados';
 import type { TipoEmissora } from '../../jogo/tipos';
+import type { ConfigJogo } from '../../jogo/motor';
 import LogoEmissora, { lerLogo } from '../../components/LogoEmissora';
 
 const CORES = ['#ff4d58', '#f5c451', '#ff8a3d', '#e84393', '#3ddc97', '#00b8d9'];
@@ -13,8 +14,14 @@ const TIPOS: { id: TipoEmissora | 'web'; nome: string; desc: string; breve?: boo
   { id: 'web', nome: '🌐 Live Web / Site', desc: 'Transmissão pela internet.', breve: true },
 ];
 
-export default function Fundar() {
+interface Props {
+  /** Modo online: envia ao servidor e devolve a mensagem de erro, se houver. */
+  onFundar?: (cfg: ConfigJogo) => Promise<string | null>;
+}
+
+export default function Fundar({ onFundar }: Props = {}) {
   const { iniciar } = useJogo();
+  const [enviando, setEnviando] = useState(false);
   const [nome, setNome] = useState('');
   const [cor, setCor] = useState(CORES[0]);
   const [tipo, setTipo] = useState<TipoEmissora>('aberta');
@@ -36,9 +43,9 @@ export default function Fundar() {
   return (
     <div className="fundar">
       <div className="fundar__cab">
-        <span className="ao-vivo">● NOVA EMISSORA · SINGLE PLAYER</span>
+        <span className="ao-vivo">● NOVA EMISSORA · {onFundar ? 'MULTIPLAYER' : 'SINGLE PLAYER'}</span>
         <h2>Funde sua emissora</h2>
-        <p>Ela nasce <strong>fora do ar</strong>: com o saldo inicial você compra o canal, os equipamentos e a programação. Os rivais da máquina já estão transmitindo.</p>
+        <p>Ela nasce <strong>fora do ar</strong>: com o saldo inicial você compra o canal, os equipamentos e a programação. {onFundar ? 'Seus concorrentes são outros jogadores da mesma região.' : 'Os rivais da máquina já estão transmitindo.'}</p>
       </div>
 
       <div className="fundar__marca">
@@ -85,8 +92,19 @@ export default function Fundar() {
         </div>
       </div>
 
-      <button className="botao botao--principal" disabled={!nome.trim()} onClick={() => iniciar({ nome: nome.trim(), cor, tipo, regiao, logo })}>
-        Fundar emissora 🏢
+      <button
+        className="botao botao--principal"
+        disabled={!nome.trim() || enviando}
+        onClick={async () => {
+          const cfg = { nome: nome.trim(), cor, tipo, regiao, logo };
+          if (!onFundar) return iniciar(cfg);
+          setEnviando(true);
+          const falha = await onFundar(cfg);
+          setEnviando(false);
+          if (falha) setErro(falha);
+        }}
+      >
+        {enviando ? 'Fundando…' : 'Fundar emissora 🏢'}
       </button>
     </div>
   );

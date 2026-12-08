@@ -283,3 +283,11 @@
 }
 .central__lado { min-width: 0; }
 .indicadores--2 { grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); }
+
+/* ===== multiplayer ===== */
+.multi { min-height: 100vh; }
+.multi .topo { gap: 12px; }
+.multi__principal { margin: 0 auto; }
+.conta { max-width: 440px; margin: 20px auto; background: var(--painel); border: 1px solid var(--borda); border-radius: 20px; padding: 22px; }
+.conta__form { display: flex; flex-direction: column; gap: 14px; }
+.logo-trocar { cursor: pointer; display: flex; }
